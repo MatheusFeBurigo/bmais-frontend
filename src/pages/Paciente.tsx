@@ -37,11 +37,23 @@ import { podeExecutar, podeVer, podeVerFichaPaciente } from '../auth/permissions
 import { identificacaoPaciente } from '../lib/texto'
 import { dataBR } from '../lib/datas'
 import { camposIncompletos, type CampoFicha } from '../lib/fichaIncompleta'
-import type { RelatorioItem } from '../types/api'
+import type { InternacaoDados, RelatorioItem } from '../types/api'
 
 // O último card da coluna esquerda ocupa a altura que sobrar quando a coluna da
 // direita é a mais alta. É o de CIDs, ou o de dados quando o de CIDs não aparece.
 const colunaStyles = `.ficha-col>.card:last-child{flex:1}`
+
+/** " desde DD/MM/AAAA" da pausa em curso (03/12/2026); vazio sem a data. */
+function desdeDaPausa(d: InternacaoDados): string {
+  const p = (d.prorrogacao_pausas ?? []).find((x) => !x.fim)
+  return p ? ` desde ${dataBR(p.inicio)}` : ''
+}
+
+/** "03/12/2026 a 05/12/2026, 08/12/2026 a 09/12/2026": as pausas já encerradas. */
+function pausasEncerradas(d: InternacaoDados): string {
+  return (d.prorrogacao_pausas ?? []).filter((x) => x.fim)
+    .map((x) => x.inicio === x.fim ? dataBR(x.inicio) : `${dataBR(x.inicio)} a ${dataBR(x.fim)}`).join(', ')
+}
 
 export default function Paciente() {
   const { id } = useParams<{ id: string }>()
@@ -136,12 +148,17 @@ export default function Paciente() {
             {d.prorrogacao_ate && (
               <> · <span style={{ color: d.prorrogacao_situacao === 'terminou' ? 'var(--danger)' : 'var(--info)', fontWeight: 600 }}>
                 {d.prorrogacao_situacao === 'terminou' ? 'Prorrogação terminou em' : 'Prorrogado até'} {dataBR(d.prorrogacao_ate)}
-                {d.prorrogacao_situacao === 'pausada' ? ' (pausada)' : ''}
+                {d.prorrogacao_situacao === 'pausada' ? ` (pausada${desdeDaPausa(d)})` : ''}
               </span></>
             )}
             {/* Pausa marcada no relatório sem prorrogação em curso (03/12/2026). */}
             {!d.prorrogacao_ate && d.prorrogacao_pausada && (
-              <> · <span style={{ color: 'var(--info)', fontWeight: 600 }}>Prorrogação pausada</span></>
+              <> · <span style={{ color: 'var(--info)', fontWeight: 600 }}>Prorrogação pausada{desdeDaPausa(d)}</span></>
+            )}
+            {/* Períodos em que a prorrogação ficou pausada (03/12/2026): a equipe
+                decide depois o que fazer com eles. A pausa em curso está acima. */}
+            {pausasEncerradas(d) && (
+              <> · <span style={{ color: 'var(--muted)', fontWeight: 600 }}>Pausada de {pausasEncerradas(d)}</span></>
             )}
             {/* Home care (13/11/2026): registrado no relatório, como a
                 prorrogação; o paciente segue internado. Vale o do relatório

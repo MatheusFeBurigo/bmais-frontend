@@ -88,7 +88,7 @@ function RelatorioCard({ r, onAbrir }: { r: RelatorioItem; onAbrir?: () => void 
       )}
       {r.detalhes && <ResumoDetalhes d={r.detalhes} />}
       {r.prorrogacao && <ResumoProrrogacao p={r.prorrogacao} />}
-      {!r.prorrogacao && r.prorrogacao_pausada && <ResumoPausa />}
+      {!r.prorrogacao && r.prorrogacao_pausada && <ResumoPausa inicio={r.prorrogacao_pausa_inicio} />}
       {r.detalhes?.homecare && <ResumoHomecare h={r.detalhes.homecare} />}
       {r.folha_rosa && <ResumoFolhaRosa f={r.folha_rosa} />}
       {r.tem_anexo && (

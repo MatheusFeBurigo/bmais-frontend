@@ -1142,6 +1142,14 @@ export interface PedidoProrrogacao {
   justificativa_desc?: string | null
   complemento?: string | null
   pausada?: boolean
+  /** A partir de quando a prorrogação ficou pausada (03/12/2026, pausa por período). */
+  pausa_inicio?: string | null
+}
+
+/** Um período em que a prorrogação ficou pausada; sem `fim`, é a pausa em curso. */
+export interface PausaProrrogacao {
+  inicio: string
+  fim: string | null
 }
 
 /** Catálogos do Márcia: acomodações e justificativas ativas. */
@@ -1315,6 +1323,8 @@ export interface RelatorioEmAprovacao {
   prorrogacao?: PedidoProrrogacao | null
   /** "Prorrogação pausada" marcada no relatório (03/12/2026), com ou sem pedido. */
   prorrogacao_pausada?: boolean
+  /** A partir de quando (ausente nas marcadas antes da pausa por período). */
+  prorrogacao_pausa_inicio?: string | null
   /** Folha rosa negociada neste relatório. */
   folha_rosa?: FolhaRosa | null
   /** Relatório completo (0054): classificação e blocos marcados. */
@@ -2015,6 +2025,8 @@ export interface InternacaoDados {
   prorrogacao_justificativa_desc?: string | null
   prorrogacao_pausada?: boolean | null
   prorrogacao_situacao?: SituacaoProrrogacao | null
+  /** Os períodos em que a prorrogação ficou pausada, do mais antigo ao mais novo (03/12/2026). */
+  prorrogacao_pausas?: PausaProrrogacao[]
   /** Home care do relatório aprovado mais recente (13/11/2026): no topo da
    *  ficha, como o "Prorrogado até". Ausente com o backend antigo. */
   homecare?: HomecarePaciente | null
@@ -2131,6 +2143,8 @@ export interface RelatorioItem {
   prorrogacao?: PedidoProrrogacao | null
   /** "Prorrogação pausada" marcada no relatório (03/12/2026), com ou sem pedido. */
   prorrogacao_pausada?: boolean
+  /** A partir de quando (ausente nas marcadas antes da pausa por período). */
+  prorrogacao_pausa_inicio?: string | null
   /** Folha rosa negociada neste relatório. */
   folha_rosa?: FolhaRosa | null
   /** Relatório completo (0054): classificação e blocos marcados. */

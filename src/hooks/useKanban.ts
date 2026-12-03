@@ -206,10 +206,13 @@ export function useCatalogosProrrogacao(ativo = true) {
 export function usePausarProrrogacao() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (v: { internacaoId: number; pausada: boolean }) => pausarProrrogacao(v.internacaoId, v.pausada),
+    mutationFn: (v: { internacaoId: number; pausada: boolean; data?: string }) =>
+      pausarProrrogacao(v.internacaoId, v.pausada, v.data),
     onSuccess: (_r, v) => {
       qc.invalidateQueries({ queryKey: queryKeys.kanban() })
       qc.invalidateQueries({ queryKey: queryKeys.internacaoDados(v.internacaoId) })
+      // A pausa e a retomada entram na timeline do paciente (03/12/2026).
+      qc.invalidateQueries({ queryKey: queryKeys.internacaoTimeline(v.internacaoId) })
     },
   })
 }

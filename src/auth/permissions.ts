@@ -211,9 +211,12 @@ const ACOES: Record<AcaoProtegida, readonly UserRole[]> = {
   // Aprovar ou editar o relatório do administrativo (a devolução saiu em
   // 21/10/2026). Espelha ROLES_APROVAR_RELATORIO no backend.
   aprovarRelatorio: ['tecnico', 'coordenador_tecnico', 'gestor', 'admin'],
-  // Pausar e retomar a prorrogação na tabela de Prorrogações (Tarefas): quem
-  // administra. Espelha ROLES_CONTROLE_PRORROGACAO no backend.
-  controlarProrrogacao: ['admin', 'administrativo', 'coordenador_administrativo'],
+  // Pausar e retomar a prorrogação no topo da ficha: quem administra e, desde
+  // 03/12/2026, o técnico (pedido da equipe: "eles que estão lançando o
+  // relatório"), com o coordenador técnico e o gestor, que têm as ações dele.
+  // Espelha ROLES_CONTROLE_PRORROGACAO no backend.
+  controlarProrrogacao: ['admin', 'administrativo', 'coordenador_administrativo', 'tecnico',
+                         'coordenador_tecnico', 'gestor'],
   // Cadastrar convênio na modal de edição do paciente, na conferência do envio:
   // o nome passa a existir para TODAS as telas e leva junto a operadora que o
   // cobre. Desde 11/11/2026 é de quem envia censo (todos menos o analista), como

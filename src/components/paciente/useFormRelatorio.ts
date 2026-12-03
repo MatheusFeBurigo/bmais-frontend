@@ -137,6 +137,9 @@ export function useFormRelatorio(internacaoId: number, {
   // "Prorrogação pausada" (03/12/2026): a segunda opção da seção, com ou sem
   // "Prorrogar" e com ou sem prorrogação em curso; vale quando o relatório vale.
   const [prrPausada, setPrrPausada] = useState(false)
+  // A partir de quando ficou pausada (03/12/2026, pausa por período): ao marcar,
+  // começa na data da visita; quem registra ajusta.
+  const [prrPausaInicio, setPrrPausaInicio] = useState('')
   // Folha rosa (custo evitado negociado com o hospital): fechada até ser marcada.
   const [frAtiva, setFrAtiva] = useState(false)
   const [folha, setFolha] = useState<RascunhoFolhaRosa>(folhaVazia)
@@ -179,6 +182,11 @@ export function useFormRelatorio(internacaoId: number, {
     }
   }
 
+  function alternarPausada(ligar: boolean) {
+    setPrrPausada(ligar)
+    if (ligar && !prrPausaInicio) setPrrPausaInicio(dataVisita)
+  }
+
   function alternarProrrogacao(ligar: boolean) {
     setPrrAtiva(ligar)
     if (ligar && !periodos.itens.length && !periodos.rascunho.acomodacao) {
@@ -213,6 +221,7 @@ export function useFormRelatorio(internacaoId: number, {
     setJustificativa('')
     setComplemento('')
     setPrrPausada(false)
+    setPrrPausaInicio('')
     setFrAtiva(false)
     setFolha(folhaVazia())
     setHcAtivo(false)
@@ -248,6 +257,7 @@ export function useFormRelatorio(internacaoId: number, {
     setJustificativa(prr?.justificativa ?? '')
     setComplemento(prr?.complemento ?? '')
     setPrrPausada(Boolean(prr?.pausada || rel.prorrogacao_pausada))
+    setPrrPausaInicio(paraISO(rel.prorrogacao_pausa_inicio ?? prr?.pausa_inicio ?? '') || '')
     const fr = rel.folha_rosa
     setFrAtiva(Boolean(fr))
     setFolha(fr
@@ -264,6 +274,7 @@ export function useFormRelatorio(internacaoId: number, {
 
   // As mensagens do DePara (seção 7); o backend confere de novo.
   function erroProrrogacao(): string | null {
+    if (marcaPausa && !prrPausaInicio) return 'Informe a partir de quando a prorrogação ficou pausada.'
     if (!pedeProrrogacao) return null
     if (periodos.pendente) return 'Complete a acomodação e as datas do período de prorrogação, ou limpe a linha.'
     if (!periodos.finais().length) return 'Adicione um período de prorrogação.'
@@ -331,10 +342,11 @@ export function useFormRelatorio(internacaoId: number, {
       // Só a pausa vai como pedido sem período nem justificativa.
       ...(pedeProrrogacao
         ? { prorrogacao: {
-            periodos: periodos.finais(), justificativa, complemento, ...(marcaPausa ? { pausada: true } : {}),
+            periodos: periodos.finais(), justificativa, complemento,
+            ...(marcaPausa ? { pausada: true, pausa_inicio: prrPausaInicio } : {}),
           } }
         : marcaPausa
-          ? { prorrogacao: { periodos: [], justificativa: '', complemento: '', pausada: true } }
+          ? { prorrogacao: { periodos: [], justificativa: '', complemento: '', pausada: true, pausa_inicio: prrPausaInicio } }
           : {}),
       ...(aplicaFolha
         ? { folha_rosa: { ...folha, diarias: Number(folha.diarias), obs: folha.obs.trim() } }
@@ -370,7 +382,8 @@ export function useFormRelatorio(internacaoId: number, {
     carregarRelatorio,
     prorrogacao: ctxProrrogacao ? {
       ativa: prrAtiva, alternar: alternarProrrogacao,
-      pausada: prrPausada, alternarPausada: setPrrPausada,
+      pausada: prrPausada, alternarPausada,
+      pausaInicio: prrPausaInicio, setPausaInicio: setPrrPausaInicio,
       periodos,
       justificativa, setJustificativa, complemento, setComplemento,
     } : null,

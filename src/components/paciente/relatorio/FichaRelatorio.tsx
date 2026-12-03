@@ -116,6 +116,8 @@ function Tabela({ titulo, colunas, linhas }: { titulo?: string; colunas: string[
 }
 
 const d = (iso?: string | null) => dataBR(iso) || '—'
+/** "Pausada a partir de DD/MM/AAAA" (03/12/2026); sem a data (marcada antes), "Pausada". */
+const pausadaDesde = (iso?: string | null) => iso ? `Pausada a partir de ${dataBR(iso)}` : 'Pausada'
 
 /** O documento anexado (ex.: o formulário de prorrogação da operadora), com o
  *  download pela URL assinada do backend. */
@@ -262,7 +264,7 @@ export function ConteudoRelatorio({ r, acaoProrrogacao }: {
             <Dados itens={[
               ['Justificativa', prr.justificativa_desc, true],
               ['Complemento', prr.complemento, true],
-              ['Situação', prr.pausada ? 'Pausada' : ''],
+              ['Situação', prr.pausada ? pausadaDesde(prr.pausa_inicio ?? r.prorrogacao_pausa_inicio) : ''],
             ]} />
           </div>
           {r.tem_anexo && <Anexo r={r} />}
@@ -271,7 +273,7 @@ export function ConteudoRelatorio({ r, acaoProrrogacao }: {
       {/* Só "Prorrogação pausada", sem pedido (03/12/2026). */}
       {!prr && r.prorrogacao_pausada && (
         <Secao titulo="Prorrogação">
-          <Dados itens={[['Situação', 'Pausada']]} />
+          <Dados itens={[['Situação', pausadaDesde(r.prorrogacao_pausa_inicio)]]} />
         </Secao>
       )}
       {/* Anexo sem pedido de prorrogação: o do formulário antigo, ou o pedido

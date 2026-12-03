@@ -110,7 +110,7 @@ function resumos(form: FormRelatorio): Record<Grupo, string> {
   return {
     prorrogacao: [
       prr?.ativa ? `Pedida${diarias ? `: ${diarias} ${diarias === 1 ? 'diária' : 'diárias'}` : ''}` : '',
-      prr?.pausada ? 'Pausada' : '',
+      prr?.pausada ? `Pausada${prr.pausaInicio ? ` a partir de ${dataBR(prr.pausaInicio)}` : ''}` : '',
     ].filter(Boolean).join(' · ') || 'Não pedida',
     homecare: form.homecare?.ativo ? 'Registrado' : 'Não registrado',
     visita: [dataBR(form.dataVisita) || 'Sem data', form.medico, c?.enfermeiro].filter(Boolean).join(' · '),

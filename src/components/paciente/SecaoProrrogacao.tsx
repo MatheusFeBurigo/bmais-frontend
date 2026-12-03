@@ -14,8 +14,11 @@
 // que pausamos"): a segunda opção da seção, ao lado de "Prorrogar". Quem
 // registra o relatório marca, com ou sem pedido e com ou sem prorrogação em
 // curso; vale quando o relatório vale, e o paciente entra no filtro
-// "Prorrogação pausada" da Visão Geral. Retomar segue no topo da ficha
-// (`AcaoPausarProrrogacao`, admin e operacional), ou num novo "Prorrogar".
+// "Prorrogação pausada" da Visão Geral. A pausa tem período (03/12/2026, a
+// equipe explicou: prorrogado de 01 a 03, pausado de 03 a 05, prorrogado de novo
+// a partir de 06): marca-se a partir de quando ficou pausada, e ela termina no
+// "Retomar" do topo da ficha (`AcaoPausarProrrogacao`) ou num novo "Prorrogar"
+// aprovado, na véspera do 1º período dele.
 //
 // A Porto Seguro pede o formulário de prorrogação dela junto do pedido
 // (20/10/2026). Ele SAI daqui (22/10/2026): para paciente da Porto, o fim da
@@ -62,25 +65,37 @@ export function SecaoProrrogacao({ form, paciente }: { form: FormRelatorio; paci
         </div>
       </BlocoOpcional>
       <BlocoOpcional titulo="Prorrogação pausada" marcado={prr.pausada} onMarcar={prr.alternarPausada}
-                     desabilitado={form.salvando}>
-        <p className="rr-nota" style={{ marginTop: 0 }}>
-          {form.vaiParaAprovacao
-            ? 'Com o relatório aprovado, o paciente aparece no filtro "Prorrogação pausada" da Visão Geral.'
-            : 'O paciente aparece no filtro "Prorrogação pausada" da Visão Geral.'}
-        </p>
+                     desabilitado={form.salvando}
+                     extra={prr.pausada && prr.pausaInicio ? `a partir de ${dataBR(prr.pausaInicio)}` : ''}>
+        <div className="rr-pilha">
+          <label className="rr-campo" style={{ maxWidth: 220 }}>
+            <span className="form-lbl">Pausada a partir de<span className="req">*</span></span>
+            <input type="date" className="bm-input" value={prr.pausaInicio}
+                   onChange={(e) => prr.setPausaInicio(e.target.value)} disabled={form.salvando} />
+          </label>
+          <p className="rr-nota" style={{ margin: 0 }}>
+            A pausa termina quando alguém retoma a prorrogação na ficha ou quando um novo pedido de
+            prorrogação é aprovado.{' '}
+            {form.vaiParaAprovacao
+              ? 'Com o relatório aprovado, o paciente aparece no filtro "Prorrogação pausada" da Visão Geral.'
+              : 'O paciente aparece no filtro "Prorrogação pausada" da Visão Geral.'}
+          </p>
+        </div>
       </BlocoOpcional>
     </div>
   )
 }
 
 /** "Prorrogação pausada" marcada num relatório sem pedido de prorrogação (03/12/2026). */
-export function ResumoPausa() {
+export function ResumoPausa({ inicio }: { inicio?: string | null }) {
   return (
     <div style={{
       marginTop: 6, padding: '6px 10px', borderRadius: 8, background: 'var(--info-bg)',
       fontSize: 'var(--t-sm)',
     }}>
-      <b style={{ color: 'var(--info)' }}>Prorrogação pausada</b>
+      <b style={{ color: 'var(--info)' }}>
+        Prorrogação pausada{inicio ? ` a partir de ${dataBR(inicio)}` : ''}
+      </b>
     </div>
   )
 }
@@ -94,7 +109,8 @@ export function ResumoProrrogacao({ p, compacto = false }: { p: PedidoProrrogaca
       fontSize: 'var(--t-sm)', color: 'var(--ink-2)', display: 'grid', gap: 2,
     }}>
       <b style={{ color: 'var(--info)' }}>
-        Prorrogação: {total} {total === 1 ? 'diária' : 'diárias'}{p.pausada ? ' (pausada)' : ''}
+        Prorrogação: {total} {total === 1 ? 'diária' : 'diárias'}
+        {p.pausada ? (p.pausa_inicio ? ` (pausada a partir de ${dataBR(p.pausa_inicio)})` : ' (pausada)') : ''}
       </b>
       {p.periodos.map((x, i) => (
         <span key={i}>{x.acomodacao}: {dataBR(x.data_inicio)} a {dataBR(x.data_fim)}</span>

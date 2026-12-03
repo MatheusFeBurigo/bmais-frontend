@@ -215,7 +215,7 @@ export function ModuloPaciente({ irPara }: Props) {
         <tr><Key>Registrar relatório</Key><td>Vale na hora</td><td>Vai para aprovação</td></tr>
         <tr><Key>Aprovar ou editar o relatório do operacional</Key><td><Sim /></td><td><Nao /></td></tr>
         <tr><Key>Adicionar e remover CID</Key><td><Sim /></td><td><Nao /></td></tr>
-        <tr><Key>Pausar e retomar a prorrogação</Key><td><Nao /></td><td><Sim /></td></tr>
+        <tr><Key>Pausar e retomar a prorrogação</Key><td><Sim /></td><td><Sim /></td></tr>
         <tr><Key>Dar e desfazer alta</Key><td><Sim /></td><td><Sim /></td></tr>
         <tr><Key>Juntar ou separar internações da mesma pessoa</Key><td><Sim /></td><td><Sim /></td></tr>
       </Tabela>
@@ -468,11 +468,11 @@ export function ModuloPaciente({ irPara }: Props) {
           como <strong>Alta tardia</strong>. O período seguinte já vem começando na data final do
           anterior. Para paciente da Porto, <strong>Gerar PDF</strong>, no fim da seção, gera o
           formulário de prorrogação dela em PDF, já preenchido, para enviar junto do pedido. Depois
-          que a prorrogação vale, o operacional e o coordenador operacional pausam e retomam pelo
-          botão <strong>Pausar prorrogação</strong> (pausada, ele vira{' '}
-          <strong>Retomar prorrogação</strong>), no topo da ficha. Enquanto ela vale, o subtítulo
-          da ficha mostra <strong>Prorrogado até</strong> e a data final, com{' '}
-          <strong>(pausada)</strong> quando for o caso; passada a data, mostra{' '}
+          que a prorrogação vale, ela pode ser pausada e retomada pelo botão{' '}
+          <strong>Pausar prorrogação</strong> (pausada, ele vira{' '}
+          <strong>Retomar prorrogação</strong>), no topo da ficha, sempre com a data. Enquanto ela
+          vale, o subtítulo da ficha mostra <strong>Prorrogado até</strong> e a data final, com{' '}
+          <strong>(pausada desde ...)</strong> quando for o caso; passada a data, mostra{' '}
           <strong>Prorrogação terminou em</strong>.</li>
         <li><strong>Home care</strong>: marque <strong>Registrar home care</strong> e responda o que
           souber: solicitado, oxigenioterapia, mobilização, nível de consciência, acesso venoso,

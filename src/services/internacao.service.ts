@@ -241,8 +241,11 @@ export function buscarTuss(q: string): Promise<{ itens: ProcedimentoTuss[] }> {
 }
 
 /** Pausa ou retoma a prorrogação vigente do paciente (tabela em Tarefas). */
-export function pausarProrrogacao(internacaoId: number, pausada: boolean): Promise<unknown> {
-  return apiFetch(`/internacao/${internacaoId}/prorrogacao/pausa`, { method: 'POST', body: { pausada } })
+/** Pausar a partir de `data` ou retomar (volta a contar em `data`); sem data, hoje. */
+export function pausarProrrogacao(internacaoId: number, pausada: boolean, data?: string): Promise<unknown> {
+  return apiFetch(`/internacao/${internacaoId}/prorrogacao/pausa`, {
+    method: 'POST', body: { pausada, ...(data ? { data } : {}) },
+  })
 }
 
 /** O técnico aprova o relatório pendente: ele passa a valer como visita. */

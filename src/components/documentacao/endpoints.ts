@@ -111,7 +111,7 @@ export const ACESSOS = {
   },
   controleProrrogacao: {
     guard: 'requer_controle_prorrogacao', rotulo: 'Pausar prorrogação',
-    papeis: ['admin', 'administrativo', 'coordenador_administrativo'],
+    papeis: ['admin', 'administrativo', 'coordenador_administrativo', 'tecnico', 'coordenador_tecnico', 'gestor'],
   },
   aprovarDesfazer: {
     guard: 'requer_aprovar_desfazer_atualizado', rotulo: 'Aprovar desfazer',
@@ -276,7 +276,7 @@ export const GRUPOS_API: GrupoEndpoints[] = [
       { metodo: 'GET', rota: '/api/prorrogacao/catalogos', acesso: 'acesso',
         descricao: 'Acomodações e justificativas da prorrogação; diz se folha rosa (0052) e detalhes (0054) estão no banco.' },
       { metodo: 'POST', rota: '/api/internacao/{id}/prorrogacao/pausa', acesso: 'controleProrrogacao',
-        descricao: 'Pausa ou retoma a prorrogação vigente.', corpo: 'PausarProrrogacao {pausada}' },
+        descricao: 'Pausa (a partir de uma data) ou retoma (volta a contar numa data) a prorrogação.', corpo: 'PausarProrrogacao {pausada, data?}' },
       { metodo: 'GET', rota: '/api/tuss', acesso: 'acesso', query: 'q',
         descricao: 'Procedimentos TUSS por prefixo do código ou palavras do nome, mais usados primeiro: {itens: [{codigo, nome}]}.' },
       { metodo: 'POST', rota: '/api/formulario-porto', acesso: 'detalhePaciente',
