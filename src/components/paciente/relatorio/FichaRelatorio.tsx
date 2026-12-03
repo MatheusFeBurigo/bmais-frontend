@@ -268,6 +268,12 @@ export function ConteudoRelatorio({ r, acaoProrrogacao }: {
           {r.tem_anexo && <Anexo r={r} />}
         </Secao>
       )}
+      {/* Só "Prorrogação pausada", sem pedido (03/12/2026). */}
+      {!prr && r.prorrogacao_pausada && (
+        <Secao titulo="Prorrogação">
+          <Dados itens={[['Situação', 'Pausada']]} />
+        </Secao>
+      )}
       {/* Anexo sem pedido de prorrogação: o do formulário antigo, ou o pedido
           tirado na correção. */}
       {!prr && r.tem_anexo && (

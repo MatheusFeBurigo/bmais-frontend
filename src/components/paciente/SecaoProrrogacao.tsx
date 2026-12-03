@@ -10,10 +10,12 @@
 // livre. A prorrogação só vale com o relatório aprovado, e não muda o prazo do
 // próximo relatório.
 //
-// Pausar e retomar ficam fora daqui (08/10/2026: "o pausar prorrogação só deve
-// aparecer quando eu registrar o relatório"): no topo da ficha, depois que a
-// prorrogação vale (`AcaoPausarProrrogacao`), e no card da coluna "Em
-// prorrogação" de Tarefas. Admin e operacional.
+// "Prorrogação pausada" (03/12/2026, pedido da equipe: "não temos onde marcar
+// que pausamos"): a segunda opção da seção, ao lado de "Prorrogar". Quem
+// registra o relatório marca, com ou sem pedido e com ou sem prorrogação em
+// curso; vale quando o relatório vale, e o paciente entra no filtro
+// "Prorrogação pausada" da Visão Geral. Retomar segue no topo da ficha
+// (`AcaoPausarProrrogacao`, admin e operacional), ou num novo "Prorrogar".
 //
 // A Porto Seguro pede o formulário de prorrogação dela junto do pedido
 // (20/10/2026). Ele SAI daqui (22/10/2026): para paciente da Porto, o fim da
@@ -36,28 +38,50 @@ export function SecaoProrrogacao({ form, paciente }: { form: FormRelatorio; paci
   const total = prr.periodos.finais().reduce((n, p) => n + diariasNoPeriodo(p.data_inicio, p.data_fim), 0)
 
   return (
-    <BlocoOpcional titulo="Prorrogar" marcado={prr.ativa} onMarcar={prr.alternar}
-                   desabilitado={form.salvando}
-                   extra={total > 0 ? `${total} ${total === 1 ? 'diária' : 'diárias'}` : ''}>
-      <div className="rr-pilha">
-        <SecaoPeriodos lista={prr.periodos} acomodacoes={acomodacoes} desabilitado={form.salvando} />
-        <label className="rr-campo">
-          <span className="form-lbl">Justificativa<span className="req">*</span></span>
-          <select className="bm-input bm-select" value={prr.justificativa}
-                  onChange={(e) => prr.setJustificativa(e.target.value)}>
-            <option value="">Escolher o motivo clínico</option>
-            {justificativas.map((j) => <option key={j.codigo} value={j.codigo}>{j.descricao}</option>)}
-          </select>
-        </label>
-        <label className="rr-campo">
-          <span className="form-lbl">Complemento</span>
-          <input className="bm-input" maxLength={1000} value={prr.complemento}
-                 onChange={(e) => prr.setComplemento(e.target.value)} />
-        </label>
-        <ExportarFormularioPorto form={form} paciente={paciente}
-          justificativaDesc={justificativas.find((j) => j.codigo === prr.justificativa)?.descricao ?? ''} />
-      </div>
-    </BlocoOpcional>
+    <div className="rr-blocos">
+      <BlocoOpcional titulo="Prorrogar" marcado={prr.ativa} onMarcar={prr.alternar}
+                     desabilitado={form.salvando}
+                     extra={total > 0 ? `${total} ${total === 1 ? 'diária' : 'diárias'}` : ''}>
+        <div className="rr-pilha">
+          <SecaoPeriodos lista={prr.periodos} acomodacoes={acomodacoes} desabilitado={form.salvando} />
+          <label className="rr-campo">
+            <span className="form-lbl">Justificativa<span className="req">*</span></span>
+            <select className="bm-input bm-select" value={prr.justificativa}
+                    onChange={(e) => prr.setJustificativa(e.target.value)}>
+              <option value="">Escolher o motivo clínico</option>
+              {justificativas.map((j) => <option key={j.codigo} value={j.codigo}>{j.descricao}</option>)}
+            </select>
+          </label>
+          <label className="rr-campo">
+            <span className="form-lbl">Complemento</span>
+            <input className="bm-input" maxLength={1000} value={prr.complemento}
+                   onChange={(e) => prr.setComplemento(e.target.value)} />
+          </label>
+          <ExportarFormularioPorto form={form} paciente={paciente}
+            justificativaDesc={justificativas.find((j) => j.codigo === prr.justificativa)?.descricao ?? ''} />
+        </div>
+      </BlocoOpcional>
+      <BlocoOpcional titulo="Prorrogação pausada" marcado={prr.pausada} onMarcar={prr.alternarPausada}
+                     desabilitado={form.salvando}>
+        <p className="rr-nota" style={{ marginTop: 0 }}>
+          {form.vaiParaAprovacao
+            ? 'Com o relatório aprovado, o paciente aparece no filtro "Prorrogação pausada" da Visão Geral.'
+            : 'O paciente aparece no filtro "Prorrogação pausada" da Visão Geral.'}
+        </p>
+      </BlocoOpcional>
+    </div>
+  )
+}
+
+/** "Prorrogação pausada" marcada num relatório sem pedido de prorrogação (03/12/2026). */
+export function ResumoPausa() {
+  return (
+    <div style={{
+      marginTop: 6, padding: '6px 10px', borderRadius: 8, background: 'var(--info-bg)',
+      fontSize: 'var(--t-sm)',
+    }}>
+      <b style={{ color: 'var(--info)' }}>Prorrogação pausada</b>
+    </div>
   )
 }
 

@@ -226,9 +226,14 @@ export default function InternadosTable({
                         lugar da contagem de dias, que não diz nada enquanto a
                         prorrogação cobre o paciente. Terminada, a contagem volta.
                         Mesma regra do chip "Prorrogados": a pausada conta
-                        mesmo depois da data final, como na coluna de Tarefas. */}
-                    {!alta && p.prorrogacao_ate && etiquetaProrrogacao(p.prorrogacao_ate, p.prorrogacao_pausada) ? (
-                      <span className="badge info" title={`Prorrogado até ${dataBR(p.prorrogacao_ate)}${p.prorrogacao_pausada ? ' (pausada)' : ''}`}>
+                        mesmo depois da data final, como na coluna de Tarefas.
+                        A pausa marcada no relatório sem prorrogação em curso
+                        (03/12/2026) também, como no chip "Prorrogação pausada". */}
+                    {!alta && (p.prorrogacao_pausada
+                      || (p.prorrogacao_ate && etiquetaProrrogacao(p.prorrogacao_ate, p.prorrogacao_pausada))) ? (
+                      <span className="badge info" title={p.prorrogacao_ate
+                        ? `Prorrogado até ${dataBR(p.prorrogacao_ate)}${p.prorrogacao_pausada ? ' (pausada)' : ''}`
+                        : 'Prorrogação pausada'}>
                         {p.prorrogacao_pausada ? 'Prorrogação pausada' : 'Prorrogado'}
                       </span>
                     ) : (

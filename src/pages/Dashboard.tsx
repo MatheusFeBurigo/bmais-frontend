@@ -128,8 +128,9 @@ export default function Dashboard() {
   // Só vale para internados: na lista de altas o chip some.
   const [prorrogOn, setProrrogOn] = useState(false)
   const soProrrogados = prorrogOn && !vendoAltas
-  // Prorrogação pausada (24/11/2026): só as pausadas, dentro das prorrogadas.
-  // Como "Prorrogados", só vale para internados.
+  // Prorrogação pausada (24/11/2026): só as pausadas. Desde 03/12/2026 a pausa
+  // marcada no relatório vale também sem prorrogação em curso, então o recorte
+  // é a marca do paciente. Como "Prorrogados", só vale para internados.
   const [pausadaOn, setPausadaOn] = useState(false)
   const soPausadas = pausadaOn && !vendoAltas
   // Evento adverso (24/11/2026): internação com evento adverso num relatório
@@ -361,8 +362,7 @@ export default function Dashboard() {
       const okUti = !utiOn || (p.tipo_leito || '').toUpperCase() === 'UTI'
       const okProrrog = !soProrrogados
         || (!ehAlta(p.status_relatorio) && etiquetaProrrogacao(p.prorrogacao_ate, p.prorrogacao_pausada, hoje) != null)
-      const okPausada = !soPausadas
-        || (!ehAlta(p.status_relatorio) && Boolean(etiquetaProrrogacao(p.prorrogacao_ate, p.prorrogacao_pausada, hoje)?.pausada))
+      const okPausada = !soPausadas || (!ehAlta(p.status_relatorio) && Boolean(p.prorrogacao_pausada))
       const okEvento = !eventoOn || Boolean(p.evento_adverso)
       const okAprovacao = !aprovacaoOn || Boolean(p.relatorio_em_aprovacao)
       // Sem data de internação não há como contar dias: sai do recorte.

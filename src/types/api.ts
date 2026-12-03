@@ -1313,6 +1313,8 @@ export interface RelatorioEmAprovacao {
   anexo_nome?: string | null
   /** Pedido de prorrogação; esses cards vêm primeiro na coluna. */
   prorrogacao?: PedidoProrrogacao | null
+  /** "Prorrogação pausada" marcada no relatório (03/12/2026), com ou sem pedido. */
+  prorrogacao_pausada?: boolean
   /** Folha rosa negociada neste relatório. */
   folha_rosa?: FolhaRosa | null
   /** Relatório completo (0054): classificação e blocos marcados. */
@@ -2127,6 +2129,8 @@ export interface RelatorioItem {
   recusa_motivo?: string | null
   /** Pedido de prorrogação deste relatório. */
   prorrogacao?: PedidoProrrogacao | null
+  /** "Prorrogação pausada" marcada no relatório (03/12/2026), com ou sem pedido. */
+  prorrogacao_pausada?: boolean
   /** Folha rosa negociada neste relatório. */
   folha_rosa?: FolhaRosa | null
   /** Relatório completo (0054): classificação e blocos marcados. */

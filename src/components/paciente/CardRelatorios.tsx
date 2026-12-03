@@ -14,7 +14,7 @@ import type { InternacaoDados, RelatorioItem, TimelineEvento } from '../../types
 import { ModalRelatorio } from './relatorio/ModalRelatorio'
 import { ResumoDetalhes } from './relatorio/ResumoDetalhes'
 import { ResumoFolhaRosa } from './SecaoFolhaRosa'
-import { ResumoProrrogacao } from './SecaoProrrogacao'
+import { ResumoPausa, ResumoProrrogacao } from './SecaoProrrogacao'
 import { ResumoHomecare } from './SecaoHomecare'
 import { useFormRelatorio, type ContextoFolhaRosa, type ContextoProrrogacao } from './useFormRelatorio'
 
@@ -88,6 +88,7 @@ function RelatorioCard({ r, onAbrir }: { r: RelatorioItem; onAbrir?: () => void 
       )}
       {r.detalhes && <ResumoDetalhes d={r.detalhes} />}
       {r.prorrogacao && <ResumoProrrogacao p={r.prorrogacao} />}
+      {!r.prorrogacao && r.prorrogacao_pausada && <ResumoPausa />}
       {r.detalhes?.homecare && <ResumoHomecare h={r.detalhes.homecare} />}
       {r.folha_rosa && <ResumoFolhaRosa f={r.folha_rosa} />}
       {r.tem_anexo && (

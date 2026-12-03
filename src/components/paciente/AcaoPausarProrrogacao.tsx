@@ -20,11 +20,13 @@ export function AcaoPausarProrrogacao({ d, onFeito }: {
 }) {
   const pausar = usePausarProrrogacao()
   // Prorrogação valendo: ativa, no último dia ou pausada. A que terminou não
-  // tem o que pausar.
-  const vigente = Boolean(d.prorrogacao_ate)
-    && ['ativa', 'termina_hoje', 'pausada'].includes(d.prorrogacao_situacao ?? '')
+  // tem o que pausar. A pausa marcada no relatório sem prorrogação em curso
+  // (03/12/2026) só oferece o retomar.
+  const pausaSemPeriodo = !d.prorrogacao_ate && Boolean(d.prorrogacao_pausada)
+  const vigente = (Boolean(d.prorrogacao_ate)
+    && ['ativa', 'termina_hoje', 'pausada'].includes(d.prorrogacao_situacao ?? '')) || pausaSemPeriodo
   if (!vigente) return null
-  const pausada = d.prorrogacao_situacao === 'pausada'
+  const pausada = d.prorrogacao_situacao === 'pausada' || pausaSemPeriodo
 
   return (
     <>

@@ -134,7 +134,8 @@ export function useFormRelatorio(internacaoId: number, {
   )
   const [justificativa, setJustificativa] = useState('')
   const [complemento, setComplemento] = useState('')
-  // A pausa que o pedido corrigido já trazia (a modal não pausa; ver a ficha).
+  // "Prorrogação pausada" (03/12/2026): a segunda opção da seção, com ou sem
+  // "Prorrogar" e com ou sem prorrogação em curso; vale quando o relatório vale.
   const [prrPausada, setPrrPausada] = useState(false)
   // Folha rosa (custo evitado negociado com o hospital): fechada até ser marcada.
   const [frAtiva, setFrAtiva] = useState(false)
@@ -148,6 +149,7 @@ export function useFormRelatorio(internacaoId: number, {
   const detalhesNoBanco = Boolean(useCatalogosProrrogacao(Boolean(ctxCompleto)).data?.detalhes)
 
   const pedeProrrogacao = Boolean(ctxProrrogacao) && prrAtiva
+  const marcaPausa = Boolean(ctxProrrogacao) && prrPausada
   const aplicaFolha = Boolean(ctxFolhaRosa) && frAtiva
   const comDetalhes = Boolean(ctxCompleto) && detalhesNoBanco
   // O home care vai no relatório completo: sem a 0054, a seção não aparece.
@@ -245,7 +247,7 @@ export function useFormRelatorio(internacaoId: number, {
     })))
     setJustificativa(prr?.justificativa ?? '')
     setComplemento(prr?.complemento ?? '')
-    setPrrPausada(Boolean(prr?.pausada))
+    setPrrPausada(Boolean(prr?.pausada || rel.prorrogacao_pausada))
     const fr = rel.folha_rosa
     setFrAtiva(Boolean(fr))
     setFolha(fr
@@ -326,11 +328,14 @@ export function useFormRelatorio(internacaoId: number, {
     const pedido: RelatorioRapido = {
       data_visita: dataVisita, medico, descricao: obs,
       cids: todosCids.map((c) => c.codigo),
+      // Só a pausa vai como pedido sem período nem justificativa.
       ...(pedeProrrogacao
         ? { prorrogacao: {
-            periodos: periodos.finais(), justificativa, complemento, ...(prrPausada ? { pausada: true } : {}),
+            periodos: periodos.finais(), justificativa, complemento, ...(marcaPausa ? { pausada: true } : {}),
           } }
-        : {}),
+        : marcaPausa
+          ? { prorrogacao: { periodos: [], justificativa: '', complemento: '', pausada: true } }
+          : {}),
       ...(aplicaFolha
         ? { folha_rosa: { ...folha, diarias: Number(folha.diarias), obs: folha.obs.trim() } }
         : {}),
@@ -365,6 +370,7 @@ export function useFormRelatorio(internacaoId: number, {
     carregarRelatorio,
     prorrogacao: ctxProrrogacao ? {
       ativa: prrAtiva, alternar: alternarProrrogacao,
+      pausada: prrPausada, alternarPausada: setPrrPausada,
       periodos,
       justificativa, setJustificativa, complemento, setComplemento,
     } : null,

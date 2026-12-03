@@ -139,6 +139,10 @@ export default function Paciente() {
                 {d.prorrogacao_situacao === 'pausada' ? ' (pausada)' : ''}
               </span></>
             )}
+            {/* Pausa marcada no relatório sem prorrogação em curso (03/12/2026). */}
+            {!d.prorrogacao_ate && d.prorrogacao_pausada && (
+              <> · <span style={{ color: 'var(--info)', fontWeight: 600 }}>Prorrogação pausada</span></>
+            )}
             {/* Home care (13/11/2026): registrado no relatório, como a
                 prorrogação; o paciente segue internado. Vale o do relatório
                 aprovado mais recente; as respostas ficam no balão. */}

@@ -42,11 +42,17 @@ export const AprovacaoCard = memo(function AprovacaoCard({ tarefa: t, onAbrir, o
       {rel.autor && (
         <div className="kb-card-meta"><span>Enviado por {nomeDePessoa(rel.autor_nome, rel.autor)}</span></div>
       )}
-      {(rel.prorrogacao || prorrogado || rel.tem_anexo) && (
+      {(rel.prorrogacao || rel.prorrogacao_pausada || prorrogado || rel.tem_anexo) && (
         <div className="kb-tags">
           {rel.prorrogacao && (
             <span className="kb-tag" style={{ color: 'var(--info)', background: 'var(--info-bg)' }}>
               Prorrogação {diariasPedidas} {diariasPedidas === 1 ? 'diária' : 'diárias'}
+            </span>
+          )}
+          {/* "Prorrogação pausada" marcada neste relatório (03/12/2026). */}
+          {rel.prorrogacao_pausada && (
+            <span className="kb-tag" style={{ color: 'var(--muted)', background: 'var(--surface-3)' }}>
+              Marca prorrogação pausada
             </span>
           )}
           {prorrogado && (

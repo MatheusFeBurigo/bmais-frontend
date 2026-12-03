@@ -13,8 +13,9 @@
 //      pela UTI e voltou) vira card na timeline quando o relatório vale.
 //   4. No período: procedimentos, alto custo, evento adverso e a folha rosa (a
 //      troca de acomodação do portal; voltou da Negociação em 09/10/2026).
-//   5. Prorrogação: o pedido (períodos por acomodação e justificativa). Pausar
-//      e retomar ficam fora da modal: no topo da ficha, depois de valer.
+//   5. Prorrogação: o pedido (períodos por acomodação e justificativa) e, ao
+//      lado, "Prorrogação pausada" (03/12/2026), que vale com ou sem pedido.
+//      Retomar fica no topo da ficha.
 //   5b. Home care (13/11/2026): as perguntas do portal antigo, nenhuma
 //      obrigatória (marcar já registra). Saiu da alta (onde era o motivo
 //      Homecare) e veio para cá, como a prorrogação: o paciente segue internado.
@@ -32,8 +33,6 @@
 // o erro que não é de seção nenhuma (ex.: a rede).
 // A alta não é bloco: é o botão "Alta" do rodapé, ao lado de "Registrar
 // relatório" (o mesmo do topo da ficha), e vale na hora, sem esperar o relatório.
-// Com "Prorrogar" marcado, o rodapé ganha "Pausar prorrogação" (admin e
-// operacional): a pausa vai no pedido e vale quando o relatório vale.
 //
 // Cada seção termina num "OK" (20/10/2026): confere os campos dela, fecha e abre
 // a seguinte, rolando até ela. Registrar continua valendo de qualquer ponto.
@@ -109,9 +108,10 @@ function resumos(form: FormRelatorio): Record<Grupo, string> {
   const atual = c ? [...c.acomodacoesFinais()].reverse().find((a) => !a.data_saida) : undefined
   const marcados = (pares: [boolean, string][]) => pares.filter(([on]) => on).map(([, t]) => t).join(' · ') || 'Nada marcado'
   return {
-    prorrogacao: prr?.ativa
-      ? `Pedida${diarias ? `: ${diarias} ${diarias === 1 ? 'diária' : 'diárias'}` : ''}`
-      : 'Não pedida',
+    prorrogacao: [
+      prr?.ativa ? `Pedida${diarias ? `: ${diarias} ${diarias === 1 ? 'diária' : 'diárias'}` : ''}` : '',
+      prr?.pausada ? 'Pausada' : '',
+    ].filter(Boolean).join(' · ') || 'Não pedida',
     homecare: form.homecare?.ativo ? 'Registrado' : 'Não registrado',
     visita: [dataBR(form.dataVisita) || 'Sem data', form.medico, c?.enfermeiro].filter(Boolean).join(' · '),
     internacao: c
