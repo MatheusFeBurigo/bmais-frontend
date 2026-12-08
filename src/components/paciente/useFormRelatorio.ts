@@ -71,6 +71,19 @@ export interface RascunhoFolhaRosa {
   obs: string
 }
 
+/** Documento do relatório (07/12/2026): o que o servidor aceita, conferido já
+ *  na escolha (ele confere de novo). */
+export const ANEXO_ACEITOS = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,application/pdf,image/*'
+const ANEXO_EXTENSOES = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif']
+const ANEXO_MAX_MB = 25
+
+function erroDoAnexo(f: File): string | null {
+  const nome = f.name.toLowerCase()
+  if (!ANEXO_EXTENSOES.some((ext) => nome.endsWith(ext))) return 'Escolha uma foto ou um PDF.'
+  if (f.size > ANEXO_MAX_MB * 1024 * 1024) return `O arquivo passa de ${ANEXO_MAX_MB} MB. Escolha um menor.`
+  return null
+}
+
 /** As seções da modal, na ordem dela. O "OK" de cada uma confere só a sua. */
 export type SecaoRelatorio = 'visita' | 'internacao' | 'quadro' | 'periodo' | 'prorrogacao' | 'homecare' | 'negociacao'
 
@@ -146,6 +159,11 @@ export function useFormRelatorio(internacaoId: number, {
   // Home care: fechado até ser marcado; as perguntas abrem vazias.
   const [hcAtivo, setHcAtivo] = useState(false)
   const [homecare, setHomecare] = useState<RascunhoHomecare>(homecareVazio)
+  // Documento do relatório (07/12/2026, pedido: "ainda não temos o botão de
+  // anexar documento dentro do Registro de relatório"): um arquivo, só no
+  // registro novo; a correção mantém o documento que o relatório já tem.
+  const [anexo, setAnexo] = useState<File | null>(null)
+  const [erroAnexo, setErroAnexo] = useState<string | null>(null)
   // Relatório completo: o estado existe sempre (regra dos hooks), mas só a
   // modal o usa. Sem a 0054 os blocos não aparecem e nada vai no pedido.
   const det = useDetalhesRelatorio()
@@ -194,6 +212,19 @@ export function useFormRelatorio(internacaoId: number, {
     }
   }
 
+  /** Escolhe (ou, com null, tira) o documento. Fora do tipo ou do tamanho, o
+   *  aviso aparece no campo e o documento anterior continua. */
+  function escolherAnexo(f: File | null) {
+    if (!f) {
+      setAnexo(null)
+      setErroAnexo(null)
+      return
+    }
+    const e = erroDoAnexo(f)
+    setErroAnexo(e)
+    if (!e) setAnexo(f)
+  }
+
   function adicionarCid(c: CidEscolhido) {
     setCids((atual) => atual.some((x) => x.codigo === c.codigo) ? atual : [...atual, c])
   }
@@ -226,6 +257,8 @@ export function useFormRelatorio(internacaoId: number, {
     setFolha(folhaVazia())
     setHcAtivo(false)
     setHomecare(homecareVazio())
+    setAnexo(null)
+    setErroAnexo(null)
     det.iniciar(ctxCompleto?.ultimo ?? null, ctxCompleto?.dataEntrada, ctxCompleto?.censo)
   }
 
@@ -270,6 +303,8 @@ export function useFormRelatorio(internacaoId: number, {
     const hc = rel.detalhes?.homecare
     setHcAtivo(Boolean(hc))
     setHomecare(hc ? homecareParaRascunho(hc) : homecareVazio())
+    setAnexo(null)
+    setErroAnexo(null)
   }
 
   // As mensagens do DePara (seção 7); o backend confere de novo.
@@ -362,12 +397,15 @@ export function useFormRelatorio(internacaoId: number, {
       if (editandoId != null) {
         await editar.mutateAsync({ relatorioId: editandoId, internacaoId, aprovar, rel: pedido })
       } else {
-        await registrar.mutateAsync(pedido)
+        await registrar.mutateAsync({ rel: pedido, arquivo: anexo })
       }
       // Um CID novo passou a ser do paciente: o card de CIDs da ficha relê.
       if (todosCids.length) qc.invalidateQueries({ queryKey: queryKeys.internacaoCids(internacaoId) })
       setCids([])
       setCidPrincipal(null)
+      // Só depois de gravado: se o envio falha, o documento continua escolhido.
+      setAnexo(null)
+      setErroAnexo(null)
       onRegistrado(editandoId != null ? !aprovar : vaiParaAprovacao)
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha ao registrar')
@@ -397,6 +435,8 @@ export function useFormRelatorio(internacaoId: number, {
     homecare: comDetalhes ? {
       ativo: hcAtivo, alternar: setHcAtivo, valores: homecare, mudar: setHomecare,
     } : null,
+    // Documento do relatório (07/12/2026): só no registro novo.
+    anexo: editandoId == null ? { arquivo: anexo, erro: erroAnexo, escolher: escolherAnexo } : null,
     erro, salvando: registrar.isPending || editar.isPending, salvar, limpar,
     conferirSecao, concluirSecao,
   }

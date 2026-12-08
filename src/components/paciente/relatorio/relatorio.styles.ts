@@ -43,6 +43,7 @@ export const estilosRelatorio = `
 .rr-grupo-nota{font-size:var(--t-xs);font-weight:500;color:var(--muted);background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:1px 9px}
 .rr-grupo-resumo{font-size:var(--t-sm);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rr-grupo-corpo{padding:2px 2px 24px}
+.rr-anexo{display:grid;gap:10px;padding:16px 2px 8px 28px}
 .rr-grupo-erro{margin:0 0 16px;padding:8px 12px;border-radius:var(--r-sm);background:var(--danger-bg);color:var(--danger-2);font-size:var(--t-sm)}
 .rr-grupo-ok{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:20px}
 .rr-grupo-prox{font-size:var(--t-sm);color:var(--muted)}

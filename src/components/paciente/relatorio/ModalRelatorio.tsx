@@ -53,6 +53,7 @@ import { identificacaoPaciente } from '../../../lib/texto'
 import type { InternacaoDados } from '../../../types/api'
 import { Modal } from '../../ui'
 import { AcaoAlta } from '../AcaoAlta'
+import { CampoAnexoRelatorio } from '../CampoAnexoRelatorio'
 import { SecaoFolhaRosa } from '../SecaoFolhaRosa'
 import { SecaoProrrogacao } from '../SecaoProrrogacao'
 import { SecaoHomecare } from '../SecaoHomecare'
@@ -410,6 +411,14 @@ export function ModalRelatorio({ form, paciente, medicos, enfermeiros, onAviso, 
       <div className="rr-raiz">
       <DadosPaciente p={paciente} />
       <div className="rr-grupos">{ordem.map((g) => <Fragment key={g}>{secoes[g]}</Fragment>)}</div>
+      {/* Documento (07/12/2026): fora das seções e sempre à vista, para não
+          ficar escondido numa seção fechada. Só no registro novo. */}
+      {form.anexo && (
+        <section className="rr-anexo" aria-label="Documento">
+          <span className="rr-grupo-tit">Documento</span>
+          <CampoAnexoRelatorio form={form} comRotulo={false} />
+        </section>
+      )}
       </div>
     </Modal>
   )

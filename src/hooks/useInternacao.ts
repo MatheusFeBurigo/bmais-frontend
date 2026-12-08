@@ -13,6 +13,7 @@ import {
   fetchInternacaoRelatorios,
   fetchInternacaoTimeline,
   fetchSugestoesPessoa,
+  registrarRelatorioComAnexo,
   registrarRelatorioRapido,
   responderSugestaoPessoa,
   type InternacaoEdicao,
@@ -108,7 +109,9 @@ export function useEditarInternacao(id: number) {
 export function useRegistrarRelatorio(id: number) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (rel: RelatorioRapido) => registrarRelatorioRapido(id, rel),
+    // Com documento (07/12/2026), o mesmo registro vai pela rota multipart.
+    mutationFn: ({ rel, arquivo }: { rel: RelatorioRapido; arquivo?: File | null }) =>
+      arquivo ? registrarRelatorioComAnexo(id, rel, arquivo) : registrarRelatorioRapido(id, rel),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.internacaoRelatorios(id) })
       qc.invalidateQueries({ queryKey: queryKeys.internacaoTimeline(id) })

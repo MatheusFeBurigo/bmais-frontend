@@ -2,6 +2,7 @@
 // Só apresentação: o estado vem de `useFormRelatorio`.
 import MedicoCombobox from '../MedicoCombobox'
 import { CalendarioVisita } from '../kanban/CalendarioVisita'
+import { CampoAnexoRelatorio } from './CampoAnexoRelatorio'
 import { CampoCidRelatorio } from './CampoCidRelatorio'
 import type { FormRelatorio } from './useFormRelatorio'
 
@@ -35,6 +36,7 @@ export function CamposRelatorio({ form, medicos, ladoALado = false }: {
           value={form.obs} onChange={(e) => form.setObs(e.target.value)}
         />
       </div>
+      <CampoAnexoRelatorio form={form} />
       {form.vaiParaAprovacao && (
         <div className="t-muted" style={{ fontSize: 'var(--t-sm)' }}>
           O relatório vai para aprovação do técnico.

@@ -211,6 +211,18 @@ export function registrarRelatorioRapido(id: number, rel: RelatorioRapido): Prom
   })
 }
 
+/** O mesmo registro com um documento anexado (07/12/2026): foto ou PDF, até
+ *  25 MB. A rota é multipart: o corpo JSON vai no campo `dados`. */
+export function registrarRelatorioComAnexo(id: number, rel: RelatorioRapido, arquivo: File): Promise<unknown> {
+  const fd = new FormData()
+  fd.append('dados', JSON.stringify({ autor: 'operador', ...rel }))
+  fd.append('arquivo', arquivo)
+  return apiFetch(`/internacao/${id}/relatorio-com-anexo`, {
+    method: 'POST',
+    body: fd,
+  })
+}
+
 /** Quem aprova corrige o relatório pendente: com `aprovar`, aprova no mesmo
  *  passo; sem, só salva e ele segue pendente (21/10/2026). O conteúdo inteiro
  *  vai, como no registro. A rota é multipart (o corpo JSON no campo `dados`);
