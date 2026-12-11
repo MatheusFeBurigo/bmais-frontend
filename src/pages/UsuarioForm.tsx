@@ -8,7 +8,7 @@
 // reaberta clicando no título. Na edição tudo já vem preenchido, então as
 // etapas começam concluídas e só a primeira aberta.
 //
-// A etapa de escopo depende do papel: o técnico escolhe cidades e hospitais; o
+// A etapa de escopo depende do papel: o técnico escolhe hospitais; o
 // operacional escolhe OPERADORAS e atende todos os hospitais delas (0053).
 import { useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, Navigate } from 'react-router-dom'
@@ -226,7 +226,7 @@ export default function UsuarioForm() {
     nivel: { titulo: 'Nível de acesso', icone: IconNivel },
     escopo: porOperadora
       ? { titulo: 'Operadoras', icone: IconOperadoras }
-      : { titulo: 'Cidades e hospitais', icone: IconEscopo },
+      : { titulo: 'Hospitais', icone: IconEscopo },
   }
 
   function Etapa({ p, children }: { p: Passo; children: React.ReactNode }) {
@@ -339,7 +339,7 @@ export default function UsuarioForm() {
           ),
         })}
 
-        {/* Escopo de dados: operadoras para o operacional, cidades e hospitais
+        {/* Escopo de dados: operadoras para o operacional, hospitais
             para o técnico (gestor/diretor/admin veem tudo). */}
         {temEscopo && Etapa({
           p: 'escopo',
