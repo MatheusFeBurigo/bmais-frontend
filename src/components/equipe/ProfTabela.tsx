@@ -2,6 +2,10 @@
 // (UsuariosAcesso): colunas fixas, atalhos na linha (Senha / Pedir troca /
 // Editar) e o menu "⋮" com as ações de acesso: desativar (reversível) ou
 // excluir (definitivo).
+//
+// Coluna Serviços (01/12/2026, pedido do usuário: "colocar dentro de operações os
+// serviços que o auditor presta"): os serviços dos postos que valem hoje, com o mesmo
+// selo da lista de Auditores. Fica ao lado de Hospitais: o que ele faz e onde.
 import type { MouseEvent, ReactNode } from 'react'
 import type { Profissional } from '../../types/api'
 import { Badge } from '../ui'
@@ -44,17 +48,18 @@ export default function ProfTabela({ lista, vazio, onAbrir, acoes }: {
       {children}
     </button>
   )
-  const colunas = acoes ? 5 : 3
+  const colunas = acoes ? 6 : 4
 
   return (
     <div className="card" style={{ padding: 0 }}>
       <div style={{ overflow: 'auto', maxHeight: 35 * 58 + 38 }}>
-        <table className="bmais-table" style={{ minWidth: acoes ? 760 : 420 }}>
+        <table className="bmais-table" style={{ minWidth: acoes ? 900 : 560 }}>
           <thead>
             <tr>
               <th>Nome</th>
               <th>Tipo</th>
               {acoes && <th>E-mail de acesso</th>}
+              <th>Serviços</th>
               <th>Hospitais</th>
               {acoes && <th style={{ width: 1 }}></th>}
             </tr>
@@ -73,6 +78,11 @@ export default function ProfTabela({ lista, vazio, onAbrir, acoes }: {
                   {acoes && (
                     <td>{p.acesso_email ?? <span style={{ color: 'var(--muted-2)' }}>Sem acesso</span>}</td>
                   )}
+                  <td>
+                    {p.servicos?.length
+                      ? <div className="ops-tags">{p.servicos.map((s) => <Badge key={s} variant="muted">{s}</Badge>)}</div>
+                      : <span style={{ color: 'var(--muted-2)' }}>—</span>}
+                  </td>
                   <td style={{ fontVariantNumeric: 'tabular-nums' }}>
                     {p.n_hospitais ? p.n_hospitais : <span style={{ color: 'var(--muted-2)' }}>—</span>}
                   </td>
