@@ -4,6 +4,7 @@ import type {
   AcessoProfissional, EquipePayload, ProfissionalDetalhe, ProfissionalCriado, ProfTipo, Hospital,
 } from '../types/api'
 import type { EntradaEscala } from './escala.service'
+import type { NovosPostos } from './postos.service'
 
 /** Lista de profissionais + resumo da equipe. */
 export function fetchEquipe(): Promise<EquipePayload> {
@@ -37,11 +38,15 @@ export interface CredenciaisAcesso {
  *  recém-criado, e devolve quantos entraram e quais não entraram; a conta que
  *  não pôde ser criada vem em `acesso_erro`, com o cadastro já gravado. */
 export function criarProfissional(
-  nome: string, tipo: ProfTipo, escala: EntradaEscala[] = [], acesso?: CredenciaisAcesso,
+  nome: string, tipo: ProfTipo, escala: EntradaEscala[] = [], acesso?: CredenciaisAcesso, postos?: NovosPostos,
 ): Promise<ProfissionalCriado> {
-  const body = acesso
-    ? { nome, tipo, escala, acesso: { email: acesso.email.trim(), password: acesso.password } }
-    : { nome, tipo, escala }
+  // `postos` (01/12/2026): hospitais × serviços a partir de um dia, gravados na agenda
+  // com as datas. `escala` fica para quem ainda manda um serviço só, sem datas.
+  const body = {
+    nome, tipo, escala,
+    ...(acesso ? { acesso: { email: acesso.email.trim(), password: acesso.password } } : {}),
+    ...(postos && postos.itens.length ? { postos } : {}),
+  }
   return apiFetch<ProfissionalCriado>('/profissionais', { method: 'POST', body })
 }
 

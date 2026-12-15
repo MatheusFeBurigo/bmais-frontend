@@ -1,6 +1,7 @@
-// Módulo 2 > Agenda de serviços (17/11/2026, migration 0066): os postos de cada
-// auditor (hospital, operadora, serviço, de quando a quando). É o que o App do
-// auditor lê nas abas Senhas, Contas e Visitas. Backend: routes/postos.py.
+// Os postos de cada auditor (hospital, operadora, serviço, de quando a quando;
+// 17/11/2026, migration 0066). É o que o App do auditor lê nas abas Senhas, Contas e
+// Visitas. Desde 01/12/2026 a tela é Operações: a ficha do auditor e a aba "Agenda por
+// hospital". Backend: routes/postos.py.
 import { apiFetch } from '../api/client'
 
 /** vigente (vale hoje), futuro (começa depois), encerrado (já terminou), desfeito (saiu antes de começar). */
@@ -117,4 +118,59 @@ export interface AgendaDoAuditor {
 
 export function fetchAgendaDoAuditor(id: number): Promise<AgendaDoAuditor> {
   return apiFetch(`/postos/auditor/${id}`)
+}
+
+// ── A ficha do auditor em Operações (01/12/2026) ──
+
+export interface ServicoOpcao { codigo: string; nome: string }
+
+export interface PostosDaFicha {
+  /** Falso enquanto as datas dos postos não existirem no banco: lê, mas não grava. */
+  disponivel: boolean
+  pode_gerir: boolean
+  hoje: string
+  auditor: { id: number; nome: string; tipo: string | null; ativo: boolean }
+  /** Valendo, vão começar e encerrados (sem os desfeitos). */
+  postos: Posto[]
+  /** Os outros auditores ativos do mesmo tipo, para a troca. */
+  colegas: PessoaOpcao[]
+  servicos: ServicoOpcao[]
+  tipos_dia: { codigo: TipoDia; nome: string }[]
+}
+
+/** Um hospital numa operadora (a linha do cadastro de hospitais). */
+export interface ItemPosto { hospital_key: string; operadora_key: string }
+
+export interface NovosPostos {
+  itens: ItemPosto[]
+  servicos: string[]
+  data_inicio: string
+  tipo_dia: TipoDia | null
+}
+
+export function fetchPostosDaFicha(id: number): Promise<PostosDaFicha> {
+  return apiFetch(`/postos/auditor/${id}/postos`)
+}
+
+export function adicionarAoAuditor(id: number, body: NovosPostos): Promise<{ postos: Posto[]; ja_estavam: number }> {
+  return apiFetch(`/postos/auditor/${id}/adicionar`, { method: 'POST', body })
+}
+
+export function ajustarNoHospital(id: number, body: {
+  ids: number[]; desejados: (ItemPosto & { servico: string })[]; a_partir_de: string; tipo_dia: TipoDia | null
+  /** Falso: o tipo de dia das Senhas que ficam não muda (mudar os serviços de todos os hospitais). */
+  mudar_tipo_dia?: boolean
+}): Promise<{ entraram: Posto[]; sairam: Posto[]; mudaram: Posto[] }> {
+  return apiFetch(`/postos/auditor/${id}/ajustar`, { method: 'POST', body })
+}
+
+export function trocarNoHospital(id: number, body: {
+  ids: number[]; profissional_id: number; a_partir_de: string; motivo: string | null
+}): Promise<{ saiu: Posto[]; entrou: Posto[]; substituto: PessoaOpcao }> {
+  return apiFetch(`/postos/auditor/${id}/trocar`, { method: 'POST', body })
+}
+
+export function encerrarNoHospital(id: number, body: { ids: number[]; ultimo_dia: string; motivo: string | null }):
+  Promise<{ postos: Posto[] }> {
+  return apiFetch(`/postos/auditor/${id}/encerrar`, { method: 'POST', body })
 }

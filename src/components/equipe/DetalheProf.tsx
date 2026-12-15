@@ -1,15 +1,17 @@
-// Painel de detalhe/edição de um profissional (dados + escala + ativar/desativar).
-// Extraído de pages/Equipe.tsx.
-import { useMemo, useState } from 'react'
+// Painel de detalhe/edição de um profissional (dados + hospitais e serviços +
+// ativar/desativar). Extraído de pages/Equipe.tsx.
+//
+// 01/12/2026: "Escala de Hospitais" virou "Hospitais e serviços" (PostosDoAuditor), com
+// datas, troca e encerramento; nada mais se apaga daqui. Dois blocos com título próprio
+// (dados e acesso; hospitais e serviços), cada um com a sua ação.
+import { useState } from 'react'
 import type { ProfTipo, ProfissionalDetalhe } from '../../types/api'
 import { Badge } from '../ui'
 import { atualizarProfissional, criarAcessoProfissional, definirAtivoProfissional } from '../../services/equipe.service'
-import { adicionarEscala } from '../../services/escala.service'
 import { useTodosHospitais } from '../../hooks/useEquipe'
 import { TIPO_LABEL, isAtivo } from './equipe.styles'
-import { IconPlus, IconCheck } from './icons'
-import EscalaList from './EscalaList'
-import SeletorEscala from './SeletorEscala'
+import { IconCheck } from './icons'
+import PostosDoAuditor from './PostosDoAuditor'
 
 export default function DetalheProf({ detalhe, opsLista, onToast, onChanged }: {
   detalhe: ProfissionalDetalhe
@@ -28,18 +30,11 @@ export default function DetalheProf({ detalhe, opsLista, onToast, onChanged }: {
   const gereContas = detalhe.acesso !== undefined
   const [email, setEmail] = useState('')
   const [senhaInicial, setSenhaInicial] = useState('')
-  const [formEscala, setFormEscala] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  // Hospitais: a escala se agrupa pela cidade de cada um, e o seletor usa a
-  // mesma lista. Só busca quando há o que mostrar; o cache é o mesmo da modal
-  // de cadastro e da aba de usuários.
-  const { data: hospitais, isLoading: carregandoHospitais } = useTodosHospitais(formEscala || detalhe.escala.length > 0)
-
-  const jaNaEscala = useMemo(
-    () => detalhe.escala.map((e) => e.hospital_key).filter(Boolean) as string[],
-    [detalhe.escala],
-  )
+  // Hospitais do cadastro: a cidade de cada um e as operadoras que ele atende
+  // (o mesmo cache da modal de cadastro e do seletor).
+  const { data: hospitais } = useTodosHospitais()
 
   async function salvarEdicao() {
     const n = nome.trim()
@@ -91,7 +86,8 @@ export default function DetalheProf({ detalhe, opsLista, onToast, onChanged }: {
       </div>
 
       {/* Campos editáveis */}
-      <div style={{ display: 'grid', gap: 10, marginBottom: 16, padding: 14, background: 'var(--surface-3)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)' }}>
+      <div className="ops-ficha-t"><h3>Dados e acesso</h3></div>
+      <div style={{ display: 'grid', gap: 10, marginBottom: 20, padding: 14, background: 'var(--surface-3)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)' }}>
         <div className="edit-field">
           <label>Nome completo</label>
           <input type="text" className="bm-input" style={{ fontSize: 'var(--t-sm)' }} value={nome} onChange={(e) => setNome(e.target.value)} />
@@ -132,51 +128,9 @@ export default function DetalheProf({ detalhe, opsLista, onToast, onChanged }: {
         </div>
       </div>
 
-      {/* Escala de Hospitais */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div className="section-label" style={{ marginBottom: 0 }}>Escala de Hospitais</div>
-        <button className="btn btn-outline btn-sm" onClick={() => setFormEscala((v) => !v)}>
-          {IconPlus}
-          Adicionar
-        </button>
-      </div>
-
-      {formEscala && (
-        <SeletorEscala
-          hospitais={hospitais ?? []}
-          opsLista={opsLista}
-          jaNaEscala={jaNaEscala}
-          loading={carregandoHospitais}
-          onAdicionar={async (entradas) => {
-            // Um POST por entrada: a API grava uma linha de escala por vez e
-            // não há transação (PostgREST). Se uma falhar, as outras já estão
-            // gravadas, então o aviso conta o que entrou em vez de dizer só
-            // "erro" e deixar a pessoa sem saber o que refazer.
-            let ok = 0
-            const falhas: string[] = []
-            for (const entrada of entradas) {
-              try {
-                await adicionarEscala({ ...entrada, profissional_id: p.id })
-                ok += 1
-              } catch {
-                falhas.push(entrada.hospital_nome)
-              }
-            }
-            onChanged()
-            if (falhas.length === 0) {
-              onToast(`✓ ${ok} ${ok === 1 ? 'hospital adicionado' : 'hospitais adicionados'} à escala`)
-              setFormEscala(false)
-            } else {
-              const nomes = Array.from(new Set(falhas)).join(', ')
-              onToast(`${ok} ${ok === 1 ? 'hospital entrou' : 'hospitais entraram'} na escala. Não foi possível incluir: ${nomes}. Tente de novo.`)
-            }
-          }}
-          onClose={() => setFormEscala(false)}
-        />
-      )}
-
+      {/* Hospitais e serviços: onde e o que ele faz (01/12/2026) */}
       <div style={{ marginBottom: 16 }}>
-        <EscalaList escala={detalhe.escala} hospitais={hospitais ?? []} opsLista={opsLista} profissionalId={p.id} onToast={onToast} onChanged={onChanged} />
+        <PostosDoAuditor profissionalId={p.id} nome={p.nome} hospitais={hospitais ?? []} opsLista={opsLista} onToast={onToast} />
       </div>
 
       {/* Ações */}

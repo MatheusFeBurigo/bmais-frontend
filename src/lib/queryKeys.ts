@@ -123,6 +123,8 @@ export const queryKeys = {
   /** Na tela Auditores: os serviços de cada um (lista) e a agenda de um (ficha). */
   postosServicos: () => ['postos', 'servicos'] as const,
   postosDoAuditor: (id: number) => ['postos', 'auditor', id] as const,
+  /** Operações > ficha do auditor: os postos dele (valendo, vão começar, encerrados). */
+  postosDaFicha: (id: number) => ['postos', 'ficha', id] as const,
 
   /** Módulo 2 > Ausências: os pedidos de ausência dos auditores. */
   ausencias: () => ['ausencias', 'lista'] as const,
