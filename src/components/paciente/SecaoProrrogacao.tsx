@@ -30,6 +30,7 @@ import type { InternacaoDados, PedidoProrrogacao } from '../../types/api'
 import { ExportarFormularioPorto } from '../porto/ExportarFormularioPorto'
 import { BlocoOpcional } from './relatorio/BlocoOpcional'
 import { SecaoPeriodos } from './relatorio/SecoesListas'
+import { CaixaNegociacao } from './relatorio/SecoesOcorrencias'
 import type { FormRelatorio } from './useFormRelatorio'
 
 export function SecaoProrrogacao({ form, paciente }: { form: FormRelatorio; paciente: InternacaoDados }) {
@@ -73,6 +74,7 @@ export function SecaoProrrogacao({ form, paciente }: { form: FormRelatorio; paci
             <input type="date" className="bm-input" value={prr.pausaInicio}
                    onChange={(e) => prr.setPausaInicio(e.target.value)} disabled={form.salvando} />
           </label>
+          <CaixaNegociacao marcada={prr.negociada} onMudar={prr.setNegociada} desabilitada={form.salvando} />
           <p className="rr-nota" style={{ margin: 0 }}>
             A pausa termina quando alguém retoma a prorrogação na ficha ou quando um novo pedido de
             prorrogação é aprovado.{' '}

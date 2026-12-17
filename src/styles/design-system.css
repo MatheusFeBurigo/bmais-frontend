@@ -630,29 +630,66 @@ button.sb-item{width:calc(100% - 16px);border:0;background:transparent;font-fami
 .malha-dep-tabela td:first-child{min-width:170px;white-space:normal}
 .malha-dep-digitar{display:grid;gap:4px;width:100%;font-size:var(--t-sm);color:var(--ink-2)}
 
-/* ── Quick filters ── */
-.quick-filters{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);flex-wrap:wrap}
-/* Painel: chips à esquerda (quebram entre si) e ferramentas à direita, sempre na 1ª linha. */
-.qf-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1 1 0;min-width:0}
-.qf-ferramentas{display:flex;align-items:center;gap:6px;flex-shrink:0;align-self:flex-start}
-@media (max-width:760px){.qf-chips{flex-basis:100%}.qf-ferramentas{flex:1 1 100%}}
+/* ── Dropdown: campo de escolha com a lista do próprio sistema (components/Dropdown) ── */
+.dd{position:relative;min-width:0}
+.dd .dd-campo{display:flex;align-items:center;gap:4px;height:34px;padding:0 7px 0 9px;font-size:var(--t-sm);text-align:left;cursor:pointer}
+.dd .dd-campo:hover{border-color:var(--primary-3)}
+.dd .dd-campo.aberto{border-color:var(--primary-3);box-shadow:0 0 0 3px rgba(21,92,168,.1)}
+.dd .dd-campo.on{background:var(--primary-soft);border-color:var(--primary-3);color:var(--primary);font-weight:600}
+.dd-texto{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd-seta{flex-shrink:0;color:var(--muted);transition:transform .15s}
+.dd-campo.aberto .dd-seta{transform:rotate(180deg)}
+.dd-campo.on .dd-seta{color:inherit}
+.dd-painel{position:absolute;top:calc(100% + 5px);left:0;z-index:30;min-width:100%;width:max-content;max-width:280px;max-height:320px;overflow-y:auto;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);animation:dd-abre .12s ease-out}
+.dd-painel.acima{top:auto;bottom:calc(100% + 5px)}
+.dd-painel.direita{left:auto;right:0}
+.dd-item{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:34px;padding:0 10px;border-radius:7px;font-size:var(--t-sm);color:var(--ink);white-space:nowrap;cursor:pointer}
+.dd-item.foco,.dd-caixa:hover:not(.off),.dd-caixa:has(input:focus-visible){background:var(--surface-3)}
+.dd-item[aria-selected="true"]{color:var(--primary);font-weight:600}
+.dd-marca{flex-shrink:0}
+.dd-caixa{position:relative;justify-content:flex-start;gap:9px}
+.dd-caixa input{position:absolute;opacity:0;pointer-events:none}
+.dd-quadro{display:grid;place-items:center;flex-shrink:0;width:16px;height:16px;border:1px solid var(--border-strong);border-radius:4px;background:var(--surface);color:#fff}
+.dd-quadro .dd-marca{width:11px;height:11px;visibility:hidden}
+.dd-caixa input:checked + .dd-quadro{background:var(--primary);border-color:var(--primary)}
+.dd-caixa input:checked + .dd-quadro .dd-marca{visibility:visible}
+.dd-caixa.off{color:var(--muted-2);cursor:not-allowed}
+.dd-caixa.off .dd-quadro{background:var(--surface-3)}
+.dd-caixa.separado{margin-top:9px}
+.dd-caixa.separado::before{content:"";position:absolute;left:8px;right:8px;top:-5px;border-top:1px solid var(--border)}
+@keyframes dd-abre{from{opacity:0;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.dd-painel{animation:none}.dd-seta{transition:none}}
+
+/* ── Filtros da Visão Geral (FiltrosDaLista) ──
+   Campos de largura fixa: escolher um filtro não muda o tamanho nem o lugar de nada.
+   As colunas seguem o maior texto de cada campo. */
+.quick-filters{container-type:inline-size;position:relative;z-index:4;margin-top:14px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md)}
+.fl-linha{display:flex;align-items:center;gap:6px}
+.fl-campos{display:grid;grid-template-columns:129fr 98fr 142fr 158fr 150fr;gap:6px;flex:1 1 0;min-width:0;max-width:1060px}
+/* A busca aberta fica no lugar do Limpar e do Ordenar. */
+.fl-ferramentas{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:0 0 clamp(234px,25%,300px);min-width:0;margin-left:auto}
+.fl .fl-limpar{flex-shrink:0;padding:0 6px;color:var(--muted)}
+.fl .fl-ordem{flex:1 1 0}
+.fl .bx{flex:0 0 40px}
+.fl .bx.aberta{flex:1 1 auto}
+.fl-ferramentas:has(.bx.aberta) .fl-limpar,.fl-ferramentas:has(.bx.aberta) .fl-ordem{display:none}
+/* Tela estreita: duas linhas, sempre as mesmas, com ou sem filtro ligado. */
+@container (max-width:920px){
+  .fl-linha{flex-wrap:wrap}
+  .fl-campos{flex-basis:100%;max-width:none}
+  .fl-ferramentas{flex:1 1 100%}
+  .fl .fl-ordem{flex:0 1 220px}
+}
+@container (max-width:640px){
+  .fl-campos{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
+}
+
+/* ── Chip de filtro ── */
 .qf-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;background:var(--surface-3);border:1px solid var(--border);font-size:var(--t-sm);color:var(--ink-2);cursor:pointer;transition:background .12s,border-color .12s,color .12s;white-space:nowrap}
 .qf-chip:hover{border-color:var(--ink-3)}
 .qf-chip.active{background:var(--primary-soft);border-color:var(--primary-3);color:var(--primary)}
 /* button.qf-chip: sem herdar a altura de linha, ficaria mais baixo que o chip em <span>. */
 button.qf-chip{line-height:inherit}
-.qf-opcoes{display:inline-flex;align-items:center;gap:4px;animation:qf-opcoes-in .14s ease-out}
-.qf-opcoes .qf-chip{padding:4px 8px}
-@keyframes qf-opcoes-in{from{opacity:0;transform:translateX(-4px)}}
-/* Chip com escolha (Longa permanência): o rótulo reabre as opções e o "x" tira o
-   filtro. São dois botões dentro de um chip, porque botão não pode conter botão. */
-.qf-grupo{display:inline-flex;align-items:center;gap:6px}
-.qf-chip.qf-composto{padding:0}
-.qf-composto>button{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:none;border:0;border-radius:99px;font:inherit;line-height:inherit;color:inherit;cursor:pointer}
-.qf-composto>button.qf-remover{padding:4px 8px 4px 2px}
-.qf-composto>button:first-child:not(:last-child){padding-right:4px}
-.qf-remover svg{opacity:.65;transition:opacity .12s}
-.qf-remover:hover svg{opacity:1}
 
 /* Lista da Visão Geral: quando um filtro muda, as linhas entram em cascata e a
    contagem pisca. Sem isso a lista trocava de uma vez e passava despercebida. */
@@ -663,7 +700,6 @@ button.qf-chip{line-height:inherit}
 .filtro-tag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:99px;background:var(--primary-soft);color:var(--primary);font-size:var(--t-xs);font-weight:600;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){
   .lista-entra tbody tr{animation-name:lista-entra-parado}
-  .qf-opcoes{animation:none}
 }
 @keyframes lista-entra-parado{from{opacity:0}}
 

@@ -22,6 +22,7 @@ import { useLiberacaoRelatorio } from '../hooks/useAutorizacoes'
 import { AlertaInternacaoMaisRecente, AlertaSugestoesPessoa } from '../components/paciente/AlertasPessoa'
 import { CardCids } from '../components/paciente/CardCids'
 import { CardDadosPaciente } from '../components/paciente/CardDadosPaciente'
+import { CardNegociacao } from '../components/paciente/CardNegociacao'
 import { CardRelatorios } from '../components/paciente/CardRelatorios'
 import { CorrigirRelatorio } from '../components/paciente/relatorio/CorrigirRelatorio'
 import { FichaRelatorio, type AlvoRelatorio } from '../components/paciente/relatorio/FichaRelatorio'
@@ -230,6 +231,9 @@ export default function Paciente() {
         {/* min-height:0 permite o card Timeline encolher e rolar por dentro em
             vez de esticar a coluna. */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, minHeight: 0 }}>
+          {/* Evento adverso e prorrogação pausada (17/12/2026): a negociação terminou? */}
+          <CardNegociacao d={d} podeEditar={!foraDaArea && podeExecutar(role, 'controlarProrrogacao')}
+                          onAviso={setToast} />
           <CardRelatorios
             internacaoId={internacaoId}
             paciente={d}

@@ -43,7 +43,7 @@ export function ModuloOperacional({ irPara }: Props) {
         passos={[
           { n: 1, titulo: "Escolha a operadora, ou deixe todas", corpo: <>A tela abre com todas as operadoras juntas. Troque aqui para ver só uma delas, ou clique nela na lista sob <strong>Visão Geral</strong>, no menu.</> },
           { n: 2, titulo: "Clique no cartão da situação que quer atacar", corpo: <><strong>Sem Relatório</strong> e <strong>Atrasado</strong> são os mais urgentes. O cartão clicado ganha um contorno e a lista passa a mostrar só aqueles pacientes. Clique de novo para voltar a ver todos.</> },
-          { n: 3, titulo: "Afine com os filtros rápidos, se precisar", corpo: <>Por exemplo, <strong>UTI / CTI</strong> para começar pelos leitos de terapia intensiva, ou{' '} <strong>Longa permanência</strong> e depois a partir de quantos dias (3, 7, 10, 15 ou 30) para ver quem está internado há mais tempo.</> },
+          { n: 3, titulo: "Afine com os filtros, se precisar", corpo: <>Por exemplo, <strong>UTI / CTI</strong> no campo <strong>Leito</strong>, para começar pela terapia intensiva, ou a partir de quantos dias no campo <strong>Permanência</strong>, para ver quem está internado há mais tempo. O campo com filtro ligado fica azul.</> },
           { n: 4, titulo: "Clique na linha do paciente", corpo: ACOES_NO_PAINEL
             ? <>Abre a ficha rápida ao lado, sem sair da lista. É ali que se registra o relatório e se agenda a visita (veja{' '} <button type="button" className="aj-link" onClick={() => irPara('ficha-do-paciente')}>Ficha do Paciente</button>).</>
             : <>Abre a ficha rápida ao lado, sem sair da lista. Para registrar o relatório, clique em <strong>Detalhes</strong>: a ficha completa tem o botão <strong>Registrar</strong> (veja{' '} <button type="button" className="aj-link" onClick={() => irPara('ficha-do-paciente')}>Ficha do Paciente</button>).</> },
@@ -58,9 +58,9 @@ export function ModuloOperacional({ irPara }: Props) {
       <ComoFazer
         titulo="Encontrar um paciente específico"
         passos={[
-          { n: 1, titulo: "Clique na lupa e digite", corpo: <>A lupa fica no fim dos filtros rápidos e abre o campo de busca. Vale o nome do segurado, o número de atendimento ou a senha de autorização. Não precisa digitar o nome inteiro.</> },
+          { n: 1, titulo: "Clique na lupa e digite", corpo: <>A lupa fica no fim da linha dos filtros e abre o campo de busca. Vale o nome do segurado, o número de atendimento ou a senha de autorização. Não precisa digitar o nome inteiro.</> },
           { n: 2, titulo: "Quem já saiu aparece junto", corpo: <>A partir de três letras, a busca procura também entre as altas: quem já saiu entra no fim da lista, com o selo <strong>Alta</strong> e a data da alta. Com um card de status do topo escolhido, a busca fica só nos internados.</> },
-          { n: 3, titulo: "Clique na linha para abrir a ficha", corpo: <>Se nem assim aparecer, confira se a operadora e o hospital escolhidos no topo são os dele, e se não ficou ligado um período ou um filtro rápido: a busca procura só dentro da lista já recortada.</> },
+          { n: 3, titulo: "Clique na linha para abrir a ficha", corpo: <>Se nem assim aparecer, confira se a operadora e o hospital escolhidos no topo são os dele, e se não ficou ligado um período ou outro filtro: a busca procura só dentro da lista já recortada.</> },
         ]}
       >
         <Tela nome="Painel Operacional" largura={1120}
@@ -141,14 +141,18 @@ export function ModuloOperacional({ irPara }: Props) {
         )}
         <tr><Key>Hospital</Key><td>Restringe a uma unidade. Cada opção já mostra quantos internados e quantos alertas ela tem. Na visão consolidada, os hospitais aparecem agrupados por operadora. <strong>Limpar filtro</strong> volta a todos.</td></tr>
         <tr><Key>Período</Key><td><strong>Internação de</strong> e <strong>até</strong>: recorta a lista pela data de internação. Na lista de altas vira <strong>Alta de</strong> e recorta pela data da alta. Digite a data ou escolha no calendário; <strong>Limpar datas</strong> tira o recorte.</td></tr>
-        <tr><Key>Busca</Key><td>A lupa, no fim dos filtros rápidos, abre o campo de busca. Procura por nome do segurado, número de atendimento e senha de autorização, entre os internados e também entre as altas (sem precisar ligar o filtro <strong>Altas</strong>). Aberta, ocupa o espaço que sobra na linha dos filtros. Esc limpa e fecha; com o campo vazio, um novo clique na lupa também fecha.</td></tr>
-        <tr><Key>UTI / CTI</Key><td>Mantém apenas leitos de terapia intensiva.</td></tr>
-        <tr><Key>Longa permanência</Key><td>Escolha a partir de quantos dias de internação: 3, 7, 10, 15 ou 30. O chip fica marcado com o corte escolhido. Clique nele para trocar, ou no x para tirar o filtro. Na lista de altas, conta os dias até a alta.</td></tr>
-        <tr><Key>Prorrogados</Key><td>Mantém apenas os internados com prorrogação aprovada que ainda não terminou, inclusive as pausadas. Quem teve a prorrogação encerrada sai do filtro. Não aparece na lista de altas.</td></tr>
-        <tr><Key>Pendentes de aprovação</Key><td>Mantém apenas os pacientes da lista com relatório aguardando aprovação. Na lista de internados, quem já saiu só aparece pela busca: para ver também as altas com relatório pendente, ligue <strong>Altas</strong>.</td></tr>
-        <tr><Key>Altas</Key><td>Troca a base da lista para os pacientes que já saíram, em vez dos internados. A tabela vira <strong>Pacientes com Alta</strong> e ganha a coluna <strong>Alta</strong>, com a data e o motivo da alta; <strong>Dias internado</strong> vira <strong>Dias</strong>, contados até a alta.</td></tr>
+        <tr><Key>Busca</Key><td>A lupa, no fim da linha dos filtros, abre o campo de busca. Procura por nome do segurado, número de atendimento e senha de autorização, entre os internados e também entre as altas (sem precisar escolher <strong>Altas</strong>). Aberta, fica no lugar da ordenação. Esc limpa e fecha; com o campo vazio, um novo clique na lupa também fecha.</td></tr>
+        <tr><Key>Situação</Key><td><strong>Internados</strong>, como a tela abre, ou <strong>Altas</strong>: a lista passa a ser a dos pacientes que já saíram, vira <strong>Pacientes com Alta</strong> e ganha a coluna <strong>Alta</strong>, com a data e o motivo; <strong>Dias internado</strong> vira <strong>Dias</strong>, contados até a alta. Com <strong>Prorrogação pausada</strong> ou <strong>Evento adverso</strong> marcados, a lista traz <strong>Internados e altas</strong>.</td></tr>
+        <tr><Key>Leito</Key><td><strong>UTI / CTI</strong> mantém apenas leitos de terapia intensiva.</td></tr>
+        <tr><Key>Permanência</Key><td>A partir de quantos dias de internação: 3, 7, 10, 15 ou 30. Na lista de altas, conta os dias até a alta.</td></tr>
+        <tr><Key>Relatório</Key><td><strong>Pendentes de aprovação</strong> mantém apenas os pacientes da lista com relatório aguardando aprovação. Para ver as altas com relatório pendente, escolha também <strong>Altas</strong>.</td></tr>
+        <tr><Key>Ocorrências</Key><td>Abre uma lista de caixas. Marcando mais de uma ocorrência, ficam só os pacientes que têm todas.</td></tr>
+        <tr><Key>Prorrogados</Key><td>Em <strong>Ocorrências</strong>. Mantém apenas os internados com prorrogação aprovada que ainda não terminou, inclusive as pausadas. Quem teve a prorrogação encerrada sai do filtro. Não vale na lista de altas.</td></tr>
+        <tr><Key>Prorrogação pausada</Key><td>Em <strong>Ocorrências</strong>. Mantém apenas os pacientes com a prorrogação pausada, internados ou de alta, inclusive os que tiveram a pausa marcada no relatório sem prorrogação em curso. Saem do filtro quando a prorrogação é retomada.</td></tr>
+        <tr><Key>Evento adverso</Key><td>Em <strong>Ocorrências</strong>. Mantém apenas os pacientes com evento adverso registrado num relatório aprovado, internados ou de alta.</td></tr>
+        <tr><Key>Negociação finalizada</Key><td>Em <strong>Ocorrências</strong>, vale com <strong>Prorrogação pausada</strong> ou <strong>Evento adverso</strong> marcados. Desmarcada, a lista mostra as negociações em aberto; marcada, as finalizadas. Quem marca a negociação é a equipe, na ficha do paciente (cartão <strong>Negociação</strong>) ou no próprio relatório. Um evento adverso novo, ou uma pausa nova, volta a ficar em aberto.</td></tr>
         <tr><Key>Ordenação</Key><td>Padrão, mais dias sem relatório, ou mais dias internado. Na primeira opção, quem nunca teve relatório vai ao topo.</td></tr>
-        <tr><Key>Limpar</Key><td>Aparece com algum filtro rápido ligado ou outra ordenação escolhida, e desfaz tudo isso de uma vez, inclusive <strong>Altas</strong>. A busca, o período e o hospital ficam como estão.</td></tr>
+        <tr><Key>Limpar</Key><td>Aparece com algum desses campos ligado ou outra ordenação escolhida, e desfaz tudo isso de uma vez, inclusive <strong>Altas</strong>. A busca, o período e o hospital ficam como estão.</td></tr>
       </Tabela>
 
       <h3>Colunas da tabela</h3>

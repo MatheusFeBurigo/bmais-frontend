@@ -600,7 +600,7 @@ export function ModuloRegras() {
         Esses marcadores aparecem na coluna de permanência do Painel
         Operacional<SoGestao>, nos indicadores da Diretoria</SoGestao> e na etiqueta{' '}
         <strong>Longa permanência</strong> dos cards de Tarefas. São calculados apenas para
-        pacientes ainda internados. O filtro rápido <strong>Longa permanência</strong>, do Painel
+        pacientes ainda internados. O campo <strong>Permanência</strong>, do Painel
         Operacional, é outro corte: um mínimo de dias escolhido na hora (3, 7, 10, 15 ou 30), igual
         para todas as operadoras.
       </p>

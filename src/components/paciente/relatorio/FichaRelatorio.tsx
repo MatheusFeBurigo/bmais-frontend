@@ -249,6 +249,7 @@ export function ConteudoRelatorio({ r, acaoProrrogacao }: {
               <Dados itens={[
                 ['Data', d(det.evento_adverso.data)],
                 ['O que aconteceu', det.evento_adverso.descricao, true],
+                ['Negociação', det.evento_adverso.negociacao_finalizada ? 'Finalizada' : ''],
               ]} />
             </>
           )}
@@ -265,6 +266,7 @@ export function ConteudoRelatorio({ r, acaoProrrogacao }: {
               ['Justificativa', prr.justificativa_desc, true],
               ['Complemento', prr.complemento, true],
               ['Situação', prr.pausada ? pausadaDesde(prr.pausa_inicio ?? r.prorrogacao_pausa_inicio) : ''],
+              ['Negociação', r.prorrogacao_negociacao_finalizada ? 'Finalizada' : ''],
             ]} />
           </div>
           {r.tem_anexo && <Anexo r={r} />}
@@ -273,7 +275,10 @@ export function ConteudoRelatorio({ r, acaoProrrogacao }: {
       {/* Só "Prorrogação pausada", sem pedido (03/12/2026). */}
       {!prr && r.prorrogacao_pausada && (
         <Secao titulo="Prorrogação">
-          <Dados itens={[['Situação', pausadaDesde(r.prorrogacao_pausa_inicio)]]} />
+          <Dados itens={[
+            ['Situação', pausadaDesde(r.prorrogacao_pausa_inicio)],
+            ['Negociação', r.prorrogacao_negociacao_finalizada ? 'Finalizada' : ''],
+          ]} />
         </Secao>
       )}
       {/* Anexo sem pedido de prorrogação: o do formulário antigo, ou o pedido

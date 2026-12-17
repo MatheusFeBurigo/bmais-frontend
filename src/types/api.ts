@@ -1163,6 +1163,17 @@ export interface PedidoProrrogacao {
   pausada?: boolean
   /** A partir de quando a prorrogação ficou pausada (03/12/2026, pausa por período). */
   pausa_inicio?: string | null
+  /** A negociação da pausa já terminou (17/12/2026). Só no envio. */
+  negociacao_finalizada?: boolean
+}
+
+/** Em que pé está a negociação de uma ocorrência do paciente (17/12/2026). */
+export interface NegociacaoOcorrencia {
+  ocorrencia: 'evento_adverso' | 'prorrogacao_pausada'
+  finalizada: boolean
+  /** Quando e por quem foi finalizada (o nome). */
+  em: string | null
+  por: string | null
 }
 
 /** Um período em que a prorrogação ficou pausada; sem `fim`, é a pausa em curso. */
@@ -1204,6 +1215,8 @@ export interface AltoCustoRelatorio {
 export interface EventoAdversoRelatorio {
   data: string
   descricao: string
+  /** A negociação do evento já tinha terminado no registro (17/12/2026). */
+  negociacao_finalizada?: boolean
 }
 
 /** Acomodação utilizada: entrada e, quando saiu, a saída (vazia = ainda nela). */
@@ -1344,6 +1357,8 @@ export interface RelatorioEmAprovacao {
   prorrogacao_pausada?: boolean
   /** A partir de quando (ausente nas marcadas antes da pausa por período). */
   prorrogacao_pausa_inicio?: string | null
+  /** "Negociação finalizada" marcada na pausa (17/12/2026). */
+  prorrogacao_negociacao_finalizada?: boolean
   /** Folha rosa negociada neste relatório. */
   folha_rosa?: FolhaRosa | null
   /** Relatório completo (0054): classificação e blocos marcados. */
@@ -2058,6 +2073,9 @@ export interface InternacaoDados {
   prorrogacao_situacao?: SituacaoProrrogacao | null
   /** Os períodos em que a prorrogação ficou pausada, do mais antigo ao mais novo (03/12/2026). */
   prorrogacao_pausas?: PausaProrrogacao[]
+  /** Evento adverso e prorrogação pausada: a negociação de cada um (17/12/2026).
+   *  Vazio = o paciente não tem nenhum dos dois. */
+  negociacoes?: NegociacaoOcorrencia[]
   /** Home care do relatório aprovado mais recente (13/11/2026): no topo da
    *  ficha, como o "Prorrogado até". Ausente com o backend antigo. */
   homecare?: HomecarePaciente | null
@@ -2176,6 +2194,8 @@ export interface RelatorioItem {
   prorrogacao_pausada?: boolean
   /** A partir de quando (ausente nas marcadas antes da pausa por período). */
   prorrogacao_pausa_inicio?: string | null
+  /** "Negociação finalizada" marcada na pausa (17/12/2026). */
+  prorrogacao_negociacao_finalizada?: boolean
   /** Folha rosa negociada neste relatório. */
   folha_rosa?: FolhaRosa | null
   /** Relatório completo (0054): classificação e blocos marcados. */

@@ -72,6 +72,12 @@ const NOVIDADES: readonly Novidade[] = [
     icone: svg(<><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" /></>),
   },
   {
+    id: 'nv-filtros-painel', titulo: 'Evento adverso e Prorrogação pausada', cor: 'warning',
+    resumo: 'Internados e altas juntos, pela situação da negociação',
+    onde: 'Painel Operacional', quem: 'Todos os perfis',
+    icone: svg(<><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" /></>),
+  },
+  {
     id: 'nv-previa', titulo: 'Desfazer com prévia', cor: 'danger',
     resumo: 'Mostra quem sai e quem fica antes de desfazer um envio',
     onde: 'Movimentações', quem: 'Quem desfaz envios',
@@ -344,6 +350,21 @@ export function ModuloNovidades({ irPara }: Props) {
         <li>Cada filtro mostra quantos pacientes do período estão naquela situação.</li>
         <li>Dá para decidir pelo próprio painel, sem abrir paciente por paciente.</li>
       </Bloco>}
+
+      <Bloco id="nv-filtros-painel" ver={<Link para="painel-operacional">Painel Operacional</Link>}
+        palco={
+          <div className="nv-m-row" style={{ flexWrap: 'wrap' }}>
+            <span className="nv-pill on">Ocorrências</span>
+            <span><span className="nv-check">✓</span> Evento adverso</span>
+            <span><span className="nv-check">✓</span> Negociação finalizada</span>
+          </div>
+        }>
+        <li>Os filtros da lista agora são cinco campos: situação, leito, permanência, relatório e ocorrências. Os dois ficam em <strong>Ocorrências</strong>.</li>
+        <li><strong>Prorrogação pausada</strong>: os pacientes com a prorrogação pausada, inclusive a pausa marcada no relatório.</li>
+        <li><strong>Evento adverso</strong>: os pacientes com evento adverso num relatório aprovado.</li>
+        <li>Os dois trazem internados e altas. A caixa <strong>Negociação finalizada</strong> separa as negociações em aberto das finalizadas.</li>
+        <li>Marca-se a negociação na ficha do paciente, no cartão <strong>Negociação</strong>, ou no relatório.</li>
+      </Bloco>
 
       <Bloco id="nv-previa" ver={<Link para="movimentacoes">Movimentações</Link>}
         antesAgora={<AntesAgora antes={'Desfazer o reenvio de um arquivo dizia "Lote desfeito" mesmo sem tirar ninguém.'}

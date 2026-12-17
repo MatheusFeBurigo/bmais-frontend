@@ -28,6 +28,7 @@ import { Alerta, alertaStyles } from '../Alerta'
 import { estilosCids } from '../paciente/CardCids'
 import { ColunaInfo } from '../kanban/ColunaInfo'
 import Tabs from '../Tabs'
+import { Dropdown } from '../Dropdown'
 import { BlocoOpcional } from '../paciente/relatorio/BlocoOpcional'
 import { GrupoRecolhivel } from '../paciente/relatorio/GrupoRecolhivel'
 import { estilosRelatorio } from '../paciente/relatorio/relatorio.styles'
@@ -117,6 +118,11 @@ const ATUALIZADO_EM = new Date(2026, 8, 25, 9, 41, 12).getTime()
 type MarcaPainel = 'operadora' | 'kpi' | 'hospital' | 'filtros' | 'busca' | 'linha' | 'hospitalLink'
   | 'exportar' | 'adicionar' | 'alta' | 'escopo' | 'foraDaArea'
 
+/** Um Dropdown do Painel, fechado. */
+const CampoFechado = ({ texto, ligado, classe }: { texto: string; ligado?: boolean; classe?: string }) => (
+  <Dropdown rotulo={texto} classe={classe} ligado={ligado} valor="" opcoes={[{ valor: '', texto }]} onMudar={nada} />
+)
+
 /** O Painel Operacional como ele abre: operadora, cartões, filtros e a lista. */
 export function ReplicaPainel({ marcas = {}, kpiAtivo, uti, busca, verTodos }: {
   marcas?: Partial<Record<MarcaPainel, number>>
@@ -125,7 +131,7 @@ export function ReplicaPainel({ marcas = {}, kpiAtivo, uti, busca, verTodos }: {
   verTodos?: boolean
   /** Cartão já clicado (filtro ligado). */
   kpiAtivo?: 'sem_relatorio' | 'vencido' | 'proximo' | 'em_dia'
-  /** Chip "UTI / CTI" ligado. */
+  /** "UTI / CTI" escolhido no campo do leito. */
   uti?: boolean
   /** Texto digitado na busca: recorta pelo nome e traz as altas no fim. */
   busca?: string
@@ -221,31 +227,30 @@ export function ReplicaPainel({ marcas = {}, kpiAtivo, uti, busca, verTodos }: {
         </div>
       </div>
 
-      <div className="quick-filters" style={{ marginTop: 14 }}>
-        {marcar(marcas.filtros, (
-          <span className="row" style={{ gap: 8 }}>
-            <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Filtros rápidos:</span>
-            <span className={`qf-chip${uti ? ' active' : ''}`}>UTI / CTI</span>
-            <span className="qf-chip">Longa permanência</span>
-            <span className="qf-chip">Prorrogados</span>
-            <span className="qf-chip">Pendentes de aprovação</span>
-            <span className="qf-chip">Altas</span>
-          </span>
-        ))}
-        <select className="bm-input bm-select" style={{ width: 'auto', minWidth: 180 }} value="" onChange={nada}>
-          <option value="">Ordenar: padrão</option>
-        </select>
-        <div style={{ flex: 1 }} />
-        {/* A busca real abre de uma lupa (BuscaExpansivel); aqui, já aberta. */}
-        {marcar(marcas.busca, (
-          <span className="row" style={{ gap: 8, alignItems: 'center' }}>
-            <span style={{ width: 40, height: 40, borderRadius: 99, border: '1px solid var(--border-strong)', display: 'grid', placeItems: 'center', color: 'var(--ink)' }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5" /><path d="m21 21-4.6-4.6" /></svg>
-            </span>
-            <input type="text" className="bm-input" style={{ width: 220 }} readOnly value={busca ?? ''}
-              placeholder="Buscar segurado, atendimento (e altas)…" />
-          </span>
-        ))}
+      <div className="quick-filters fl">
+        <div className="fl-linha">
+          {marcar(marcas.filtros, (
+            <div className="fl-campos">
+              <CampoFechado texto="Internados" />
+              <CampoFechado texto={uti ? 'UTI / CTI' : 'Leito: todos'} ligado={uti} />
+              <CampoFechado texto="Permanência: todas" />
+              <CampoFechado texto="Relatório: todos" />
+              <CampoFechado texto="Ocorrências: todas" />
+            </div>
+          ), true)}
+          <div className="fl-ferramentas">
+            {marcas.busca == null && <CampoFechado texto="Ordenar: padrão" classe="fl-ordem" />}
+            {/* A busca real abre de uma lupa (BuscaExpansivel), no lugar do Ordenar. */}
+            {marcar(marcas.busca, (
+              <span className="row" style={{ gap: 8, alignItems: 'center' }}>
+                <span style={{ width: 40, height: 40, flexShrink: 0, borderRadius: 99, border: '1px solid var(--border-strong)', display: 'grid', placeItems: 'center', color: 'var(--ink)' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5" /><path d="m21 21-4.6-4.6" /></svg>
+                </span>
+                {marcas.busca != null && <input type="text" className="bm-input" readOnly value={busca ?? ''} placeholder="Buscar segurado, atendimento (e altas)…" />}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="card" style={{ marginTop: 14, overflow: 'visible' }}>

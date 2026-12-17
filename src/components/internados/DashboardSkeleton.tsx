@@ -74,14 +74,17 @@ export default function DashboardSkeleton() {
         </div>
       </div>
 
-      {/* Filtros rápidos */}
-      <div className="quick-filters" style={{ marginTop: 14 }}>
-        <Skeleton w={80} h={13} />
-        <Skeleton w={72} h={26} radius={999} />
-        <Skeleton w={140} h={26} radius={999} />
-        <Skeleton w={54} h={26} radius={999} />
-        <div style={{ flex: 1 }} />
-        <Skeleton w={260} h={32} radius={8} />
+      {/* Filtros da lista */}
+      <div className="quick-filters fl">
+        <div className="fl-linha">
+          <div className="fl-campos">
+            {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} w="100%" h={34} radius={8} />)}
+          </div>
+          <div className="fl-ferramentas">
+            <Skeleton w={130} h={34} radius={8} />
+            <Skeleton w={40} h={40} radius={999} />
+          </div>
+        </div>
       </div>
 
       <TabelaSkeleton />

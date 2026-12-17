@@ -4,7 +4,7 @@ import type { FolhaPortoValores } from '../components/porto/folhaPorto.model'
 import type { MotivoAlta } from '../lib/motivoAlta'
 import type {
   CatalogosProrrogacao, Cid, FolhaRosa, HomecareRelatorio, InternacaoCids, InternacaoDados,
-  InternacaoRelatorios, InternacaoTimeline, PedidoProrrogacao, ProcedimentoTuss, SugestaoPessoa,
+  InternacaoRelatorios, InternacaoTimeline, NegociacaoOcorrencia, PedidoProrrogacao, ProcedimentoTuss, SugestaoPessoa,
 } from '../types/api'
 
 export interface RelatorioRapido {
@@ -258,6 +258,13 @@ export function pausarProrrogacao(internacaoId: number, pausada: boolean, data?:
   return apiFetch(`/internacao/${internacaoId}/prorrogacao/pausa`, {
     method: 'POST', body: { pausada, ...(data ? { data } : {}) },
   })
+}
+
+/** Finaliza ou reabre a negociação do evento adverso ou da prorrogação pausada. */
+export function marcarNegociacao(
+  internacaoId: number, ocorrencia: NegociacaoOcorrencia['ocorrencia'], finalizada: boolean,
+): Promise<unknown> {
+  return apiFetch(`/internacao/${internacaoId}/negociacao`, { method: 'POST', body: { ocorrencia, finalizada } })
 }
 
 /** O técnico aprova o relatório pendente: ele passa a valer como visita. */

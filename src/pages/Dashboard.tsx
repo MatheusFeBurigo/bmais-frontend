@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { usePageHeader } from '../components/PageHeader'
 import PacienteDrawer from '../components/PacienteDrawer'
@@ -8,7 +8,7 @@ import { ehSomenteLeitura, podeVer } from '../auth/permissions'
 import ExportarModal from '../components/dashboard/ExportarModal'
 import StatusAtualizacao from '../components/dashboard/StatusAtualizacao'
 import CampoDataFiltro from '../components/dashboard/CampoDataFiltro'
-import { BuscaExpansivel } from '../components/dashboard/BuscaExpansivel'
+import { FiltrosDaLista } from '../components/dashboard/FiltrosDaLista'
 import Toast from '../components/Toast'
 import { Spinner, Skeleton, opInitial } from '../components/ui'
 import { Deferred } from '../components/Deferred'
@@ -25,7 +25,7 @@ import {
   NOME_TODAS, OPERADORA_TODAS, PACIENTES_POR_PAGINA, type EscopoPacientes,
 } from '../services/dashboard.service'
 import { dataBR, hojeISO } from '../lib/datas'
-import type { FiltrosLista, OrdemLista } from '../lib/listaPainel'
+import { SEM_ESCOLHAS, type FiltrosLista, type OrdemLista } from '../lib/listaPainel'
 import type {
   DashboardOverview, DashboardOverviewOperadora, DashboardStats, Hospital, Internacao,
 } from '../types/api'
@@ -65,11 +65,6 @@ const SEM_HOSPITAIS: Hospital[] = []
 const SEM_INTERNACOES: Internacao[] = []
 const POR_PAGINA = PACIENTES_POR_PAGINA
 
-// Mínimos de dias oferecidos pelo chip "Longa permanência". Substituem os chips
-// "Longa 10d+", "Longa 30d+" e "> 30 dias", que se sobrepunham (30d+ e > 30 dias
-// davam quase a mesma lista) e não deixavam escolher outro corte.
-const OPCOES_PERMANENCIA = [3, 7, 10, 15, 30] as const
-
 // Filtros do servidor que não são cards do topo (os cards dão o próprio
 // rótulo): o chip "Altas" e os que só chegam por URL antiga.
 const ROTULO_FILTRO: Record<string, string> = {
@@ -78,14 +73,6 @@ const ROTULO_FILTRO: Record<string, string> = {
   longa_10: 'Longa 10d+',
   longa_30: 'Longa 30d+',
 }
-
-const IconChevron = ({ aberto }: { aberto: boolean }) => (
-  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: aberto ? 'rotate(180deg)' : undefined, transition: 'transform .12s' }}><path d="m6 9 6 6 6-6" /></svg>
-)
-
-const IconFechar = () => (
-  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-)
 
 // Ícone do avatar no modo consolidado (mesma grade da "Visão Geral" na sidebar).
 const IconTodas = () => (
@@ -120,33 +107,14 @@ export default function Dashboard() {
   const [busca, setBusca] = useState('')
   // A procura sai quando a pessoa para de digitar, e não a cada tecla.
   const buscaPedida = useDebounce(busca.trim(), 300)
-  const [utiOn, setUtiOn] = useState(false)
-  // Prorrogados ("Em prorrogação" até 21/10/2026, renomeado a pedido do
-  // usuário): ativa, termina hoje ou pausada (`etiquetaProrrogacao`).
-  // Só vale para internados: na lista de altas o chip some.
-  const [prorrogOn, setProrrogOn] = useState(false)
-  const soProrrogados = prorrogOn && !vendoAltas
-  // Prorrogação pausada (24/11/2026): só as pausadas. Desde 03/12/2026 a pausa
-  // marcada no relatório vale também sem prorrogação em curso, então o recorte
-  // é a marca do paciente. Como "Prorrogados", só vale para internados.
-  const [pausadaOn, setPausadaOn] = useState(false)
-  const soPausadas = pausadaOn && !vendoAltas
-  // Evento adverso (24/11/2026): internação com evento adverso num relatório
-  // aprovado (`evento_adverso` da linha). Vale nas duas listas, como
-  // "Pendentes de aprovação".
-  const [eventoOn, setEventoOn] = useState(false)
-  // Longa permanência: mínimo de dias escolhido (null = sem recorte). Compara com
-  // `dias` da linha, e não com as marcas longa_10/longa_30: essas só existem nos
-  // dois limites da operadora e zeram com a alta. `dias` conta até hoje, ou até
-  // a alta no modo "Altas", então o mesmo chip serve às duas listas.
-  const [permanencia, setPermanencia] = useState<number | null>(null)
-  // Relatórios pendentes de aprovação (20/10/2026): quem tem relatório esperando
-  // quem aprova. Vale nas duas listas (o paciente pode ter tido alta depois).
-  const [aprovacaoOn, setAprovacaoOn] = useState(false)
-  // Opções de dias à mostra. Escolher uma recolhe as opções; o chip fica marcado
-  // com o corte escolhido.
-  const [permAberta, setPermAberta] = useState(false)
-  const permRef = useRef<HTMLSpanElement>(null)
+  // Campos de filtro (FiltrosDaLista). Evento adverso e prorrogação pausada não
+  // dependem da situação da internação: a lista traz internados e altas, e o que
+  // separa é a negociação (desmarcada, as em aberto; marcada, as finalizadas).
+  const [escolhas, setEscolhas] = useState(SEM_ESCOLHAS)
+  const { uti: utiOn, pausadas: pausadaOn, evento: eventoOn, aprovacao: aprovacaoOn, diasMin: permanencia, negociacaoFim } = escolhas
+  // Prorrogação em curso é só de internado: na lista de altas não recorta.
+  const soProrrogados = escolhas.prorrogados && !vendoAltas
+  const porOcorrencia = pausadaOn || eventoOn
   // Ordenação da lista: '' (padrão do backend), 'sem_rel' (mais dias sem relatório
   // primeiro) ou 'dias' (mais dias internado primeiro). Ajuda a priorizar.
   const [ordenar, setOrdenar] = useState<OrdemLista>('')
@@ -174,7 +142,8 @@ export default function Dashboard() {
 
   // A lista vem uma página por vez, já filtrada e na ordem pedida (17/12/2026).
   const filtros: FiltrosLista = {
-    busca: buscaPedida, uti: utiOn, prorrogados: soProrrogados, pausadas: soPausadas, evento: eventoOn,
+    busca: buscaPedida, uti: utiOn, prorrogados: soProrrogados, pausadas: pausadaOn, evento: eventoOn,
+    negociacao: !porOcorrencia ? '' : negociacaoFim ? 'finalizada' : 'aberta',
     aprovacao: aprovacaoOn, diasMin: permanencia, ordenar, de: dataDe, ate: dataAte,
   }
   const visao = { operadora, filtro, hospital, escopo, filtros }
@@ -330,7 +299,7 @@ export default function Dashboard() {
 
   // A exportação com os filtros da tela leva a lista inteira, não só a página.
   const recortada = filtro !== 'todos' || Boolean(hospital) || busca.trim() !== '' || utiOn || soProrrogados
-    || soPausadas || eventoOn || aprovacaoOn || permanencia != null || Boolean(dataDe || dataAte)
+    || porOcorrencia || aprovacaoOn || permanencia != null || Boolean(dataDe || dataAte)
   const { data: idsDaLista, isError: idsFalharam } = useIdsDaLista(visao, exportOpen && recortada)
   useEffect(() => {
     if (!idsFalharam) return
@@ -343,18 +312,22 @@ export default function Dashboard() {
   // busca fica de fora para não animar a cada tecla, e o polling também, porque
   // não mexe na chave. Num filtro do backend a chave só vira quando a lista nova
   // chega: enquanto `trocando`, a tela ainda mostra a anterior, esmaecida.
-  const assinaturaLista = [operadora, filtro, hospital, escopo, dataDe, dataAte, utiOn, soProrrogados, soPausadas, eventoOn, aprovacaoOn, permanencia, ordenar, paginaAtual].join('|')
+  const assinaturaLista = [operadora, filtro, hospital, escopo, dataDe, dataAte, utiOn, soProrrogados, pausadaOn, eventoOn, porOcorrencia && negociacaoFim, aprovacaoOn, permanencia, ordenar, paginaAtual].join('|')
   const [chaveLista, setChaveLista] = useState(assinaturaLista)
   if (!trocando && chaveLista !== assinaturaLista) setChaveLista(assinaturaLista)
 
-  // Recortes ligados, ditos ao lado da contagem da tabela.
-  const filtrosAtivos: string[] = []
+  // Ao lado da contagem da tabela, só o que os campos de filtro não dizem por
+  // inteiro: quais são as ocorrências e em que pé está a negociação.
+  const naLista: string[] = []
+  if (soProrrogados) naLista.push('Prorrogados')
+  if (pausadaOn) naLista.push('Prorrogação pausada')
+  if (eventoOn) naLista.push('Evento adverso')
+  if (porOcorrencia) naLista.push(negociacaoFim ? 'Negociação finalizada' : 'Negociação em aberto')
+  if (data?.com_altas && buscaPedida) naLista.push('Busca inclui altas')
+  // A exportação diz todos os recortes ligados.
+  const filtrosAtivos = [...naLista]
   if (utiOn) filtrosAtivos.push('UTI / CTI')
-  if (soProrrogados) filtrosAtivos.push('Prorrogados')
-  if (soPausadas) filtrosAtivos.push('Prorrogação pausada')
-  if (eventoOn) filtrosAtivos.push('Evento adverso')
   if (aprovacaoOn) filtrosAtivos.push('Pendentes de aprovação')
-  if (data?.com_altas && buscaPedida) filtrosAtivos.push('Busca inclui altas')
   if (permanencia != null) filtrosAtivos.push(`Longa permanência ${permanencia}d+`)
   if (dataDe || dataAte) {
     filtrosAtivos.push(
@@ -362,34 +335,6 @@ export default function Dashboard() {
         : dataDe ? `Desde ${dataBR(dataDe)}` : `Até ${dataBR(dataAte)}`,
     )
   }
-
-  // O chip abre e fecha as opções sem mexer no corte escolhido; quem tira o
-  // filtro é o "x" do chip (ou o "Limpar" da barra).
-  function escolherPermanencia(n: number) {
-    // Clicar no corte já marcado desliga o filtro.
-    setPermanencia((v) => (v === n ? null : n))
-    setPermAberta(false)
-  }
-  function removerPermanencia() {
-    setPermanencia(null)
-    setPermAberta(false)
-  }
-  // Opções abertas: clique fora ou Esc recolhem, como um menu.
-  useEffect(() => {
-    if (!permAberta) return
-    function fora(e: MouseEvent) {
-      if (permRef.current && !permRef.current.contains(e.target as Node)) setPermAberta(false)
-    }
-    function esc(e: KeyboardEvent) {
-      if (e.key === 'Escape') setPermAberta(false)
-    }
-    document.addEventListener('mousedown', fora)
-    document.addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('mousedown', fora)
-      document.removeEventListener('keydown', esc)
-    }
-  }, [permAberta])
 
   const kpis: Array<[string, number, string, string, string]> = [
     ['sem_relatorio', Number(stats.sem_relatorio || 0), 'danger', 'Sem Relatório', 'nunca registrado'],
@@ -595,138 +540,18 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Quick filters — os status (Sem relatório/Vencidos) saíram daqui: os
-              cards KPI do topo já são o atalho clicável desses status. Estes chips
-              cobrem o que a tabela mostra mas o topo não filtra: leito, permanência
-              e ordenação por urgência. */}
-          {/* Duas áreas (24/11/2026): os chips à esquerda quebram linha entre si
-              quando falta espaço; Ordenar, Limpar e a lupa ficam sempre na
-              primeira linha, à direita. Numa linha só, com os chips "Prorrogação
-              pausada" e "Evento adverso", a lupa descia sozinha para uma linha
-              nova e deixava um vão na barra. */}
-          <div className="quick-filters" style={{ marginTop: 14 }}>
-            <div className="qf-chips">
-            <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)', flexShrink: 0 }}>Filtros rápidos:</span>
-            <span className={`qf-chip${utiOn ? ' active' : ''}`} onClick={() => setUtiOn((v) => !v)}>UTI / CTI</span>
-            {/* Longa permanência: o chip abre os cortes de dias; escolher um
-                recolhe as opções e o chip fica marcado com o corte ("10d+").
-                Clicar de novo reabre para trocar; o "x" tira o filtro. */}
-            <span ref={permRef} className="qf-grupo">
-              <span className={`qf-chip qf-composto${permanencia != null ? ' active' : ''}`}>
-                <button
-                  type="button"
-                  aria-expanded={permAberta}
-                  onClick={() => setPermAberta((v) => !v)}
-                  title={permanencia != null ? 'Trocar o mínimo de dias' : 'Escolher o mínimo de dias'}
-                >
-                  {permanencia != null ? <>Longa permanência: <strong>{permanencia}d+</strong></> : 'Longa permanência'}
-                  <IconChevron aberto={permAberta} />
-                </button>
-                {permanencia != null && (
-                  <button
-                    type="button"
-                    className="qf-remover"
-                    onClick={removerPermanencia}
-                    title="Remover filtro"
-                    aria-label="Remover filtro de longa permanência"
-                  >
-                    <IconFechar />
-                  </button>
-                )}
-              </span>
-              {permAberta && (
-                <span className="qf-opcoes" role="radiogroup" aria-label="Mínimo de dias">
-                  {OPCOES_PERMANENCIA.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      role="radio"
-                      aria-checked={permanencia === n}
-                      className={`qf-chip${permanencia === n ? ' active' : ''}`}
-                      title={vendoAltas ? `Ficou ${n} dias ou mais` : `Internado há ${n} dias ou mais`}
-                      onClick={() => escolherPermanencia(n)}
-                    >
-                      {n}d+
-                    </button>
-                  ))}
-                </span>
-              )}
-            </span>
-            {!vendoAltas && (
-              <span className={`qf-chip${prorrogOn ? ' active' : ''}`} onClick={() => setProrrogOn((v) => !v)}
-                    title="Internados com prorrogação aprovada que ainda não terminou, inclusive as pausadas">
-                Prorrogados
-              </span>
-            )}
-            {!vendoAltas && (
-              <span className={`qf-chip${pausadaOn ? ' active' : ''}`} onClick={() => setPausadaOn((v) => !v)}
-                    title="Internados com a prorrogação pausada">
-                Prorrogação pausada
-              </span>
-            )}
-            <span
-              className={`qf-chip${eventoOn ? ' active' : ''}`}
-              onClick={() => setEventoOn((v) => !v)}
-              title="Pacientes com evento adverso registrado num relatório aprovado"
-            >
-              Evento adverso
-            </span>
-            {/* Relatórios pendentes de aprovação (20/10/2026): o mesmo "Aguardando
-                aprovação" da coluna Relatório, que quem aprova procurava linha a linha. */}
-            <span
-              className={`qf-chip${aprovacaoOn ? ' active' : ''}`}
-              onClick={() => setAprovacaoOn((v) => !v)}
-              title="Pacientes com relatório esperando aprovação"
-            >
-              Pendentes de aprovação
-            </span>
-            {/* Altas: troca a BASE da lista (altas no lugar de internados ativos),
-                por isso vai na URL como filtro do backend e não é um recorte
-                client-side como os chips acima. Sem ele, um paciente que recebeu
-                alta não é alcançável por esta tela nem pela busca. */}
-            <span
-              className={`qf-chip${vendoAltas ? ' active' : ''}`}
-              onClick={() => applyFilter('altas')}
-              title="Listar pacientes que já receberam alta (inclui a busca por nome, atendimento e senha)"
-            >
-              Altas
-            </span>
-            </div>
-            <div className="qf-ferramentas">
-            <select
-              className="bm-input bm-select"
-              style={{ width: 'auto', minWidth: 160 }}
-              value={ordenar}
-              onChange={(e) => setOrdenar(e.target.value as OrdemLista)}
-              title="Ordenar a lista"
-            >
-              <option value="">{vendoAltas ? 'Ordenar: alta mais recente' : 'Ordenar: padrão'}</option>
-              <option value="sem_rel">Mais dias sem relatório</option>
-              <option value="dias">{vendoAltas ? 'Mais dias internado (até a alta)' : 'Mais dias internado'}</option>
-            </select>
-            {(utiOn || soProrrogados || soPausadas || eventoOn || aprovacaoOn || permanencia != null || ordenar !== '' || vendoAltas) && (
-              <button
-                className="btn btn-ghost btn-sm"
-                style={{ color: 'var(--muted)' }}
-                onClick={() => {
-                  setUtiOn(false); setProrrogOn(false); setPausadaOn(false); setEventoOn(false); setAprovacaoOn(false); setPermanencia(null); setPermAberta(false); setOrdenar('')
-                  // "Altas" mora na URL (é filtro de backend): limpar também o desfaz,
-                  // senão o botão some e a lista continua mostrando altas.
-                  if (vendoAltas) applyFilter('altas')
-                }}
-              >
-                Limpar
-              </button>
-            )}
-            {/* Busca recolhida numa lupa (22/10/2026): fechada, os filtros cabem
-                numa linha; o clique abre o campo com transição. */}
-            <BuscaExpansivel
-              valor={busca}
-              onChange={setBusca}
-              placeholder={vendoAltas ? 'Buscar entre as altas…' : 'Buscar segurado, atendimento (e altas)…'}
-            />
-            </div>
-          </div>
+          {/* Os status (Sem relatório, Atrasado…) são os cards do topo; aqui ficam os
+              outros recortes, a ordem e a busca. */}
+          <FiltrosDaLista
+            escolhas={escolhas}
+            onMudar={setEscolhas}
+            altas={vendoAltas}
+            onAltas={() => applyFilter('altas')}
+            ordenar={ordenar}
+            onOrdenar={setOrdenar}
+            busca={busca}
+            onBusca={setBusca}
+          />
 
           {/* Tabela — bloco pesado adiado para depois do primeiro paint dos KPIs
               e filtros. Enquanto o detalhe (data) não chegou, mostra um skeleton
@@ -752,8 +577,9 @@ export default function Dashboard() {
                     porPagina={POR_PAGINA}
                     mostrarOperadora={todas}
                     vendoAltas={vendoAltas}
+                    comAltas={porOcorrencia && filtro === 'todos'}
                     chaveLista={chaveLista}
-                    filtrosAtivos={filtrosAtivos}
+                    filtrosAtivos={naLista}
                     // No filtro "Todos os pacientes" a lista é de consulta: o
                     // export seguiria recortado pela área (sairia menor que a
                     // tela) e adicionar paciente é ação, que segue pela área.

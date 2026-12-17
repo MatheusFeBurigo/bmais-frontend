@@ -5,6 +5,22 @@
 import { hojeISO } from '../../../lib/datas'
 import type { DetalhesForm } from './useDetalhesRelatorio'
 
+/** "Negociação finalizada" (17/12/2026), no evento adverso e na prorrogação
+ *  pausada: vale quando o relatório vale. Depois, muda-se na ficha. */
+export function CaixaNegociacao({ marcada, onMudar, desabilitada }: {
+  marcada: boolean
+  onMudar: (v: boolean) => void
+  desabilitada?: boolean
+}) {
+  return (
+    <label className="rr-negociacao">
+      <input type="checkbox" checked={marcada} disabled={desabilitada}
+             onChange={(e) => onMudar(e.target.checked)} />
+      Negociação finalizada
+    </label>
+  )
+}
+
 export function SecaoEventoAdverso({ c }: { c: DetalhesForm }) {
   const v = c.evento
   return (
@@ -19,6 +35,7 @@ export function SecaoEventoAdverso({ c }: { c: DetalhesForm }) {
         <input className="bm-input" maxLength={2000} value={v.descricao}
                onChange={(e) => c.setEvento({ ...v, descricao: e.target.value })} />
       </label>
+      <CaixaNegociacao marcada={v.negociada} onMudar={(negociada) => c.setEvento({ ...v, negociada })} />
     </div>
   )
 }

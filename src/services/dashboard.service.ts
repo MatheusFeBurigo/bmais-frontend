@@ -29,7 +29,7 @@ export interface DashboardParams {
 export const PACIENTES_POR_PAGINA = 50
 
 export const SEM_FILTROS: FiltrosLista = {
-  busca: '', uti: false, prorrogados: false, pausadas: false, evento: false, aprovacao: false,
+  busca: '', uti: false, prorrogados: false, pausadas: false, evento: false, negociacao: '', aprovacao: false,
   diasMin: null, ordenar: '', de: '', ate: '',
 }
 
@@ -55,6 +55,7 @@ function qsDaLista({ operadora, filtro, hospital, escopo, filtros: f = SEM_FILTR
   por('prorrogados', f.prorrogados)
   por('pausadas', f.pausadas)
   por('evento', f.evento)
+  por('negociacao', f.negociacao)
   por('aprovacao', f.aprovacao)
   por('dias_min', f.diasMin)
   por('ordenar', f.ordenar)

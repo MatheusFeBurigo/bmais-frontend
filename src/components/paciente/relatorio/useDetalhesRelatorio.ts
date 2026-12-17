@@ -56,7 +56,7 @@ export function useDetalhesRelatorio() {
   const [enfermeiro, setEnfermeiro] = useState('')
   const [analise, setAnalise] = useState('')
   const [marcados, setMarcados] = useState<Set<Bloco>>(new Set())
-  const [evento, setEvento] = useState({ data: hojeISO(), descricao: '' })
+  const [evento, setEvento] = useState({ data: hojeISO(), descricao: '', negociada: false })
 
   const acomodacoes = useLista(acomodacaoVazia,
     (a) => Boolean(a.acomodacao) && Boolean(a.data_entrada) && (!a.data_saida || a.data_saida >= a.data_entrada))
@@ -158,7 +158,7 @@ export function useDetalhesRelatorio() {
     setEnfermeiro('')
     setAnalise('')
     setMarcados(new Set())
-    setEvento({ data: hojeISO(), descricao: '' })
+    setEvento({ data: hojeISO(), descricao: '', negociada: false })
     for (const l of [procedimentos, negados, altoCusto, glosas, medNegadas, trocas]) l.carregar([])
   }
 
@@ -202,8 +202,11 @@ export function useDetalhesRelatorio() {
       data: txt(t.data),
     })))
     setEvento(d?.evento_adverso
-      ? { data: d.evento_adverso.data, descricao: d.evento_adverso.descricao }
-      : { data: hojeISO(), descricao: '' })
+      ? {
+          data: d.evento_adverso.data, descricao: d.evento_adverso.descricao,
+          negociada: Boolean(d.evento_adverso.negociacao_finalizada),
+        }
+      : { data: hojeISO(), descricao: '', negociada: false })
     const preenchidos: [Bloco, unknown][] = [
       ['procedimentos', d?.procedimentos?.length], ['altoCusto', d?.alto_custo?.length],
       ['evento', d?.evento_adverso], ['glosas', d?.glosas?.length],
@@ -311,7 +314,12 @@ export function useDetalhesRelatorio() {
       alto_custo: ligado('altoCusto')
         ? altoCusto.finais().map((a) => ({ ...a, medicacao: a.medicacao.trim(), dose: a.dose.trim() }))
         : [],
-      evento_adverso: ligado('evento') ? { data: evento.data, descricao: evento.descricao.trim() } : null,
+      evento_adverso: ligado('evento')
+        ? {
+            data: evento.data, descricao: evento.descricao.trim(),
+            ...(evento.negociada ? { negociacao_finalizada: true } : {}),
+          }
+        : null,
       glosas: ligado('glosas') ? glosas.finais().map((g) => ({ ...g, diarias: g.diarias.trim() })) : [],
       medicacoes_negadas: ligado('medNegadas')
         ? medNegadas.finais().map((m) => ({ ...m, nome: m.nome.trim(), qtde: m.qtde.trim(), unidade: m.unidade.trim() }))

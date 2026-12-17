@@ -153,6 +153,8 @@ export function useFormRelatorio(internacaoId: number, {
   // A partir de quando ficou pausada (03/12/2026, pausa por período): ao marcar,
   // começa na data da visita; quem registra ajusta.
   const [prrPausaInicio, setPrrPausaInicio] = useState('')
+  // A negociação da pausa já terminou (17/12/2026).
+  const [prrNegociada, setPrrNegociada] = useState(false)
   // Folha rosa (custo evitado negociado com o hospital): fechada até ser marcada.
   const [frAtiva, setFrAtiva] = useState(false)
   const [folha, setFolha] = useState<RascunhoFolhaRosa>(folhaVazia)
@@ -253,6 +255,7 @@ export function useFormRelatorio(internacaoId: number, {
     setComplemento('')
     setPrrPausada(false)
     setPrrPausaInicio('')
+    setPrrNegociada(false)
     setFrAtiva(false)
     setFolha(folhaVazia())
     setHcAtivo(false)
@@ -291,6 +294,7 @@ export function useFormRelatorio(internacaoId: number, {
     setComplemento(prr?.complemento ?? '')
     setPrrPausada(Boolean(prr?.pausada || rel.prorrogacao_pausada))
     setPrrPausaInicio(paraISO(rel.prorrogacao_pausa_inicio ?? prr?.pausa_inicio ?? '') || '')
+    setPrrNegociada(Boolean(rel.prorrogacao_negociacao_finalizada))
     const fr = rel.folha_rosa
     setFrAtiva(Boolean(fr))
     setFolha(fr
@@ -371,6 +375,9 @@ export function useFormRelatorio(internacaoId: number, {
     setErro(null)
     // O principal vai primeiro; o relatório do administrativo não leva CID.
     const todosCids = vaiParaAprovacao ? [] : [...(cidPrincipal ? [cidPrincipal] : []), ...cids]
+    const pausa = {
+      pausada: true, pausa_inicio: prrPausaInicio, ...(prrNegociada ? { negociacao_finalizada: true } : {}),
+    }
     const pedido: RelatorioRapido = {
       data_visita: dataVisita, medico, descricao: obs,
       cids: todosCids.map((c) => c.codigo),
@@ -378,10 +385,10 @@ export function useFormRelatorio(internacaoId: number, {
       ...(pedeProrrogacao
         ? { prorrogacao: {
             periodos: periodos.finais(), justificativa, complemento,
-            ...(marcaPausa ? { pausada: true, pausa_inicio: prrPausaInicio } : {}),
+            ...(marcaPausa ? pausa : {}),
           } }
         : marcaPausa
-          ? { prorrogacao: { periodos: [], justificativa: '', complemento: '', pausada: true, pausa_inicio: prrPausaInicio } }
+          ? { prorrogacao: { periodos: [], justificativa: '', complemento: '', ...pausa } }
           : {}),
       ...(aplicaFolha
         ? { folha_rosa: { ...folha, diarias: Number(folha.diarias), obs: folha.obs.trim() } }
@@ -422,6 +429,7 @@ export function useFormRelatorio(internacaoId: number, {
       ativa: prrAtiva, alternar: alternarProrrogacao,
       pausada: prrPausada, alternarPausada,
       pausaInicio: prrPausaInicio, setPausaInicio: setPrrPausaInicio,
+      negociada: prrNegociada, setNegociada: setPrrNegociada,
       periodos,
       justificativa, setJustificativa, complemento, setComplemento,
     } : null,

@@ -18,6 +18,9 @@ export interface FiltrosLista {
   prorrogados: boolean
   pausadas: boolean
   evento: boolean
+  /** Negociação do evento adverso ou da prorrogação pausada (17/12/2026); '' =
+   *  nenhum dos dois filtros ligado. Só o servidor novo sabe dizer. */
+  negociacao: '' | 'aberta' | 'finalizada'
   aprovacao: boolean
   /** Mínimo de dias de internação (null = sem recorte). */
   diasMin: number | null
@@ -25,6 +28,23 @@ export interface FiltrosLista {
   /** Período (AAAA-MM-DD): da internação, ou da alta no filtro "Altas". */
   de: string
   ate: string
+}
+
+/** O que se escolhe nos campos da Visão Geral (a situação, internados ou altas,
+ *  mora na URL). */
+export interface EscolhasDaLista {
+  uti: boolean
+  diasMin: number | null
+  aprovacao: boolean
+  prorrogados: boolean
+  pausadas: boolean
+  evento: boolean
+  /** As negociações finalizadas, no lugar das que seguem em aberto. */
+  negociacaoFim: boolean
+}
+
+export const SEM_ESCOLHAS: EscolhasDaLista = {
+  uti: false, diasMin: null, aprovacao: false, prorrogados: false, pausadas: false, evento: false, negociacaoFim: false,
 }
 
 function passa(p: Internacao, f: FiltrosLista, vendoAltas: boolean, hoje: string): boolean {
@@ -35,7 +55,7 @@ function passa(p: Internacao, f: FiltrosLista, vendoAltas: boolean, hoje: string
   if (f.uti && (p.tipo_leito || '').toUpperCase() !== 'UTI') return false
   if (f.prorrogados && (ehAlta(p.status_relatorio)
     || etiquetaProrrogacao(p.prorrogacao_ate, p.prorrogacao_pausada, hoje) == null)) return false
-  if (f.pausadas && (ehAlta(p.status_relatorio) || !p.prorrogacao_pausada)) return false
+  if (f.pausadas && !p.prorrogacao_pausada) return false
   if (f.evento && !p.evento_adverso) return false
   if (f.aprovacao && !p.relatorio_em_aprovacao) return false
   // Sem data de internação não há como contar dias: sai do recorte.

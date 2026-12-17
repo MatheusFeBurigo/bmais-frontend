@@ -65,6 +65,8 @@ export const estilosRelatorio = `
 .rr-saida .bm-input{padding-right:30px}
 .rr-saida-limpar{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:2px 4px;cursor:pointer}
 .rr-saida-limpar:hover{color:var(--ink)}
+.rr-negociacao{grid-column:1/-1;display:inline-flex;align-items:center;gap:8px;justify-self:start;font-size:var(--t-sm);color:var(--ink-2);cursor:pointer}
+.rr-negociacao input{width:16px;height:16px;margin:0;accent-color:var(--primary)}
 .rr-nota{font-size:var(--t-sm);color:var(--muted);margin-top:8px}
 .rr-seg{display:flex;height:38px;border:1px solid var(--border-strong);border-radius:8px;overflow:hidden;width:max-content}
 .rr-seg-op{position:relative;display:inline-flex;align-items:center;padding:0 18px;font-size:var(--t-base);color:var(--ink-2);cursor:pointer;background:var(--surface)}

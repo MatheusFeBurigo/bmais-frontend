@@ -42,6 +42,9 @@ export interface InternadosTableProps {
    *  e acrescenta a coluna "Alta" — sem ela, a data que define a linha não
    *  apareceria em lugar nenhum da tabela. */
   vendoAltas?: boolean
+  /** A lista junta internados e altas (filtros "Evento adverso" e "Prorrogação
+   *  pausada", 17/12/2026): só muda o título. */
+  comAltas?: boolean
   /** Muda quando um filtro, a ordem ou a página mudam a lista: refaz a entrada
    *  das linhas e o destaque da contagem, para a troca ficar visível. */
   chaveLista?: string
@@ -65,6 +68,7 @@ export default function InternadosTable({
   onNext,
   mostrarOperadora = false,
   vendoAltas = false,
+  comAltas = false,
   chaveLista,
   filtrosAtivos = [],
 }: InternadosTableProps) {
@@ -72,14 +76,15 @@ export default function InternadosTable({
   return (
     <div className="card" style={{ marginTop: 14 }}>
       <div className="card-header" style={{ alignItems: 'center', paddingBottom: 14 }}>
-        <div>
-          <div className="card-title">{vendoAltas ? 'Pacientes com Alta' : 'Todos os Internados'}</div>
-          <div className="card-sub row" style={{ gap: 0, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ minWidth: 0 }}>
+          <div className="card-title">{vendoAltas ? 'Pacientes com Alta' : comAltas ? 'Internados e altas' : 'Todos os Internados'}</div>
+          {/* Uma linha só: filtro ligado não empurra a tabela. */}
+          <div className="card-sub row" style={{ gap: 0, alignItems: 'center', height: 18, whiteSpace: 'nowrap', overflow: 'hidden' }}>
             <span key={chaveLista} className="mono fw-6 contagem-pulso">{totalVisiveis}</span>&nbsp;de&nbsp;
             <span className="mono fw-6">{totalVisao}</span>
             <span className="dot-sep" />
             {filtrosAtivos.length > 0 ? (
-              <span className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
+              <span className="row" style={{ gap: 4 }}>
                 {filtrosAtivos.map((f) => <span key={f} className="filtro-tag">{f}</span>)}
               </span>
             ) : (
@@ -89,7 +94,7 @@ export default function InternadosTable({
         </div>
         {/* Sem seletor de situação do relatório aqui: repetia os cards do topo
             (mesmo `filtro` da URL), que já recortam a lista e mostram a contagem. */}
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="row" style={{ gap: 8, alignItems: 'center', flexShrink: 0 }}>
           {onExportar && <button className="btn btn-outline btn-sm" onClick={onExportar}>Exportar</button>}
           {onAdicionarPaciente && (
             <button className="btn btn-primary btn-sm" onClick={onAdicionarPaciente}
@@ -278,7 +283,7 @@ export default function InternadosTable({
                   <div className="empty-state">
                     <div style={{ fontSize: 32, opacity: 0.25, marginBottom: 8 }}>📋</div>
                     <div style={{ fontWeight: 600, marginBottom: 4 }}>
-                      {vendoAltas ? 'Nenhuma alta encontrada' : 'Nenhum internado encontrado'}
+                      {vendoAltas ? 'Nenhuma alta encontrada' : comAltas ? 'Nenhum paciente encontrado' : 'Nenhum internado encontrado'}
                     </div>
                     <div style={{ fontSize: 'var(--t-sm)' }}>Tente outro filtro ou operadora.</div>
                   </div>

@@ -1,7 +1,7 @@
 // Hook de estado de servidor do domínio "kanban" (tarefas do analista).
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { opcoesAutoRefresh } from '../lib/autoRefresh'
-import { queryKeys } from '../lib/queryKeys'
+import { queryKeys, queryRoots } from '../lib/queryKeys'
 import {
   anotarCenso, decidirDesfazerCenso, desfazerAtualizado, desfazerCobranca, fetchKanban,
   fetchPedidosDesfazerCenso, fetchTimelineCenso, marcarAtualizado, marcarCobrado,
@@ -9,10 +9,10 @@ import {
 } from '../services/kanban.service'
 import {
   aprovarRelatorio, editarRelatorio, fetchCatalogosProrrogacao, recusarRelatorio,
-  pausarProrrogacao, type RelatorioRapido,
+  marcarNegociacao, pausarProrrogacao, type RelatorioRapido,
 } from '../services/internacao.service'
 import { invalidarPorEvento } from '../lib/invalidation'
-import type { EstadoCenso, KanbanPayload, KanbanTarefa } from '../types/api'
+import type { EstadoCenso, KanbanPayload, KanbanTarefa, NegociacaoOcorrencia } from '../types/api'
 
 // O quadro reflete pendências, status de relatório e o fluxo de censos: dado que
 // muda ao importar censos ou registrar relatórios. O envio feito NESTA aba já
@@ -207,6 +207,20 @@ export function useCatalogosProrrogacao(ativo = true) {
     queryFn: fetchCatalogosProrrogacao,
     staleTime: (q) => (q.state.data?.acomodacoes.length ? Infinity : 0),
     enabled: ativo,
+  })
+}
+
+// A negociação finalizada muda a ficha, a timeline e a lista da Visão Geral (17/12/2026).
+export function useMarcarNegociacao(internacaoId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { ocorrencia: NegociacaoOcorrencia['ocorrencia']; finalizada: boolean }) =>
+      marcarNegociacao(internacaoId, v.ocorrencia, v.finalizada),
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: queryKeys.internacaoDados(internacaoId) }),
+      qc.invalidateQueries({ queryKey: queryKeys.internacaoTimeline(internacaoId) }),
+      qc.invalidateQueries({ queryKey: queryRoots.dashboard }),
+    ]),
   })
 }
 
