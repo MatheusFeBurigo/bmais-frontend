@@ -129,6 +129,11 @@ export function ModuloGestor() {
         <strong>Gestão e diretoria</strong>. É a tela em que o gestor acompanha o movimento sem
         trabalhar a lista de pacientes um a um. Os perfis de operação não entram.
       </p>
+      <p>
+        As abas do topo separam a <strong>Visão geral</strong>, descrita a seguir, da aba{' '}
+        <strong>Prorrogação, negociação e home care</strong>, explicada no fim deste módulo. Os
+        filtros de operadora, hospital e período valem nas duas.
+      </p>
 
       <h3>Passo a passo</h3>
       <ComoFazer
@@ -254,6 +259,12 @@ export function ModuloGestor() {
           intervalo.</li>
         <li><strong>Faixa de permanência</strong>, em pastilhas ao lado da tabela, sincronizadas com
           os indicadores do topo e com o gráfico de rosca.</li>
+        <li><strong>Situação</strong>, em pastilhas com a contagem de cada uma:{' '}
+          <strong>Prorrogados</strong> (prorrogação aprovada que ainda não terminou, inclusive as
+          pausadas), <strong>Negociação</strong> (folha rosa num relatório aprovado),{' '}
+          <strong>Aguardando aceite</strong> (a negociação mais recente ainda espera o hospital) e{' '}
+          <strong>Homecare</strong> (home care registrado no relatório). Recortam a lista de
+          pacientes.</li>
         <li>Todos os filtros ativos aparecem como pastilhas removíveis, com a opção de limpar tudo.</li>
       </ul>
 
@@ -270,6 +281,31 @@ export function ModuloGestor() {
         Abaixo dos gráficos, a lista acompanha exatamente os filtros aplicados, e o título diz o
         recorte em vigor. Clicar num paciente abre a ficha rápida.
       </p>
+
+      <h3>Aba Prorrogação, negociação e home care</h3>
+      <p>
+        A parte gráfica só dos pacientes que estão prorrogados, em negociação com o hospital ou em
+        home care, com os mesmos filtros de operadora, hospital e período da visão geral.
+      </p>
+      <Tabela cabecalho={['Bloco', 'O que mostra e como se usa']} larguras={['210px']}>
+        <tr><Key>Indicadores</Key><td><strong>Em acompanhamento</strong> (todos, sem repetir quem
+          está em mais de uma situação), <strong>Prorrogados</strong>, <strong>Negociação</strong>,{' '}
+          <strong>Aguardando aceite</strong> e <strong>Home care</strong>. Clicar num deles recorta
+          a lista de pacientes do fim da aba; <strong>Em acompanhamento</strong> volta a mostrar
+          todos.</td></tr>
+        <tr><Key>Por hospital</Key><td>Prorrogação, negociação e home care empilhados por hospital.
+          Clicar numa barra filtra o painel por aquele hospital.</td></tr>
+        <tr><Key>Quando as prorrogações terminam</Key><td>As prorrogações em curso por prazo: termina
+          hoje, em 1 a 3 dias, 4 a 7, 8 a 15, 16 ou mais, e as pausadas à parte.</td></tr>
+        <tr><Key>Negociação (folha rosa)</Key><td>A negociação mais recente de cada paciente, pelo{' '}
+          <strong>Aceite do hospital</strong> (as que ainda esperam ficam em destaque) e pela{' '}
+          <strong>Troca de acomodação</strong>, com quantos pacientes e diárias em cada uma.</td></tr>
+        <tr><Key>Home care</Key><td>O que o paciente precisa, pelas respostas do home care no
+          relatório aprovado mais recente.</td></tr>
+        <tr><Key>Pacientes em acompanhamento</Key><td>Os pacientes do recorte, com a situação de
+          cada um. <strong>Mostrar todos</strong> tira o recorte do indicador. Clicar num paciente
+          abre a ficha rápida.</td></tr>
+      </Tabela>
     </>
   )
 }

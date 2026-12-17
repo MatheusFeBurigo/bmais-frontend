@@ -10,7 +10,7 @@ import { lazy, type ComponentType } from 'react'
 import type { UserRole } from '../../types/api'
 import {
   IconAjustes, IconBalanca, IconEnvio, IconEquilibrio, IconFluxo,
-  IconGrafico, IconHistorico, IconNovidades, IconObra, IconPaciente, IconPerfis, IconPulso,
+  IconGrafico, IconHistorico, IconLinhaDoTempo, IconNovidades, IconObra, IconPaciente, IconPerfis, IconPulso,
   IconQuadro, IconRede, IconVisao,
 } from './modulos'
 import type { ModuloAjuda } from './tipos'
@@ -163,6 +163,17 @@ export const MODULOS: readonly ModuloAjuda[] = [
     screen: 'logs',
     icone: IconHistorico,
     corpo: lazyCorpo(administracao, 'ModuloMovimentacoes'),
+  },
+  {
+    // Linha do tempo (24/11/2026): a mesma trilha de Movimentações, em ordem e por
+    // área. Mesmo público (admin e analista): segue a tela `linhaDoTempo`.
+    id: 'linha-do-tempo',
+    titulo: 'Linha do tempo',
+    subtitulo: 'O que a equipe fez, em ordem, dia a dia',
+    secao: 'Administração',
+    screen: 'linhaDoTempo',
+    icone: IconLinhaDoTempo,
+    corpo: lazyCorpo(administracao, 'ModuloLinhaDoTempo'),
   },
 
   {

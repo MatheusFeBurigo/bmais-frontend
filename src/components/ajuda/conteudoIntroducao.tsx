@@ -95,11 +95,12 @@ export function ModuloVisao({ irPara }: Props) {
             <Link para="operacoes">Operações</Link>,{' '}
             <Link para="configuracoes">Configurações</Link>,{' '}
             <Link para="movimentacoes">Movimentações</Link>,{' '}
+            <Link para="linha-do-tempo">Linha do tempo</Link>,{' '}
             <Link para="progresso">Progresso</Link>
           </td>
           <td>Os cadastros que sustentam o resto: equipe, contas de acesso, hospitais,
-            operadoras, as regras de prazo, a trilha do que cada pessoa fez e o avanço da
-            construção da própria plataforma.</td>
+            operadoras, as regras de prazo, a trilha do que cada pessoa fez, a mesma trilha em
+            ordem, dia a dia, e o avanço da construção da própria plataforma.</td>
         </tr>
         <tr>
           <Key>Acesso</Key>
@@ -173,10 +174,24 @@ export function ModuloVisao({ irPara }: Props) {
       <p>
         O que esta documentação não responder vai ao suporte por um chamado: use{' '}
         <strong>Abrir chamado</strong>, no fim de cada módulo, ou o balão no rodapé da barra
-        lateral, que ocupa o lugar da interrogação enquanto a Ajuda está aberta. Dá para anexar
-        imagens e arquivos, ou colar um print direto na mensagem. A resposta chega no próprio
-        chamado, que também mostra a etapa em que ele está, e um ponto no ícone avisa quando há
-        mensagem nova.
+        lateral, que ocupa o lugar da interrogação enquanto a Ajuda está aberta. A resposta chega
+        no próprio chamado, e um ponto no ícone avisa quando há mensagem nova.
+      </p>
+      <p>
+        Para mandar arquivos, cole um print na mensagem, arraste o arquivo até ela ou clique em{' '}
+        <strong>Anexar</strong> (na conversa, o clipe). São até 5 por mensagem, de até 25 MB cada:
+        imagem, PDF, planilha, Word, texto ou e-mail do Outlook.
+      </p>
+      <p>O chamado mostra em que etapa o pedido está:</p>
+      <Tabela cabecalho={['Etapa', 'O que significa']} larguras={['175px']}>
+        <tr><Key>Recebido</Key><td>O pedido chegou ao suporte.</td></tr>
+        <tr><Key>Em andamento</Key><td>O pedido está sendo feito.</td></tr>
+        <tr><Key>Feito</Key><td>Ficou pronto e espera a liberação.</td></tr>
+        <tr><Key>Liberado</Key><td>Já está disponível na plataforma.</td></tr>
+      </Tabela>
+      <p>
+        Quando uma atualização é publicada, um aviso aparece no alto das telas por até 7 dias, ou
+        até ser fechado. Todas ficam em <Link para="o-que-ha-de-novo">O que há de novo</Link>.
       </p>
     </>
   )
@@ -210,6 +225,8 @@ const TELAS_MATRIZ: { tela: string; acesso: string; gestao?: boolean }[] = [
   { tela: 'Configurações', acesso: 'NNSSNNN' },
   { tela: 'Operações', acesso: 'NNNNSNN' },
   { tela: 'Movimentações', acesso: 'NNNNSNN' },
+  // Linha do tempo (24/11/2026): o mesmo público de Movimentações (EXCLUSIVAS.linhaDoTempo).
+  { tela: 'Linha do tempo', acesso: 'NNNNSNN' },
   { tela: 'Progresso', acesso: 'NNNSNNN' },
 ]
 
@@ -296,8 +313,8 @@ export function ModuloNavegacao() {
         )}
         <tr>
           <Key>Analista interno</Key>
-          <td>Acompanha o Painel Operacional, as Tarefas e as Movimentações sem alterar nada
-            nelas, e mantém os cadastros da tela Operações: auditores, contas de acesso,
+          <td>Acompanha o Painel Operacional, as Tarefas, as Movimentações e a Linha do tempo sem
+            alterar nada nelas, e mantém os cadastros da tela Operações: auditores, contas de acesso,
             hospitais e operadoras. Não registra relatório, não envia censo e não abre a ficha
             completa do paciente.</td>
         </tr>

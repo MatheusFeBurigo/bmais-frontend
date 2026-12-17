@@ -63,6 +63,10 @@ export const IconNovidades = () => (
   <Svg><path d="M10 3.5 11.6 8.4 16.5 10 11.6 11.6 10 16.5 8.4 11.6 3.5 10 8.4 8.4Z" />
     <path d="M18 14.5 18.8 16.7 21 17.5 18.8 18.3 18 20.5 17.2 18.3 15 17.5 17.2 16.7Z" /></Svg>
 )
+/** Linha do tempo: o relógio da tela, como no menu. */
+export const IconLinhaDoTempo = () => (
+  <Svg><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Svg>
+)
 export const IconObra = () => (
   <Svg><path d="M3 20h18" /><path d="M5.5 20V9.5l6.5-4.5 6.5 4.5V20" />
     <path d="M9.2 20v-5.2h5.6V20" /></Svg>

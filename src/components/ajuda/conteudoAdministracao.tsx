@@ -46,7 +46,7 @@ function passosDaConta(papel: UserRole): PassoAjuda[] {
           {porOperadora
             ? <>Este papel <strong>tem escopo por operadora</strong>: a etapa de operadoras abre em seguida.</>
             : escopo
-              ? <>Este papel <strong>tem escopo por hospital</strong>: a etapa de cidades e hospitais abre em seguida.</>
+              ? <>Este papel <strong>tem escopo por hospital</strong>: a etapa de hospitais abre em seguida.</>
               : naDistribuicao
                 ? <>Este papel <strong>recebe os hospitais na Distribuição de tarefas</strong>, e não aqui: a etapa de hospitais não aparece. Enquanto não tiver nenhum, enxerga a operação inteira; com hospitais, vê só os pacientes, censos e tarefas deles.</>
                 : <>Este papel <strong>não tem escopo</strong>: enxerga a operação inteira, e a etapa de hospitais ou operadoras não aparece.</>}
@@ -63,8 +63,8 @@ function passosDaConta(papel: UserRole): PassoAjuda[] {
   } else if (escopo) {
     passos.push({
       n: 4,
-      titulo: 'Escolha as cidades e os hospitais',
-      corpo: <>A pessoa verá só os pacientes, censos e tarefas desses hospitais. Clicar na linha da cidade marca todos os hospitais dela; a seta à direita abre a lista para marcar só alguns. <strong>Sem nenhum marcado, ela vê a operação inteira.</strong></>,
+      titulo: 'Escolha os hospitais',
+      corpo: <>A pessoa verá só os pacientes, censos e tarefas desses hospitais. Busque pelo nome e marque cada um; o hospital que atende várias operadoras aparece uma vez só e vale para todas. Se marcar ou limpar a lista inteira sem querer, <strong>Desfazer</strong> volta ao que estava antes. <strong>Sem nenhum marcado, ela vê a operação inteira.</strong></>,
     })
   }
   passos.push({
@@ -106,7 +106,7 @@ function CadastroDeConta() {
         </Tela>
         <Tela nome="Novo usuário de acesso" largura={720}
           descricao={escopo
-            ? `Dados de acesso concluídos. ${ROLE_LABEL[papel]} tem escopo de ${porOperadora ? 'operadoras' : 'cidades e hospitais'}.`
+            ? `Dados de acesso concluídos. ${ROLE_LABEL[papel]} tem escopo de ${porOperadora ? 'operadoras' : 'hospitais'}.`
             : naDistribuicao
               ? `Dados de acesso concluídos. ${ROLE_LABEL[papel]} não tem etapa de escopo: os hospitais vêm da Distribuição de tarefas.`
               : `Dados de acesso concluídos. ${ROLE_LABEL[papel]} não tem escopo: enxerga a operação inteira.`}>
@@ -117,7 +117,7 @@ function CadastroDeConta() {
           <Tela nome="Novo usuário de acesso" largura={720}
             descricao={porOperadora
               ? 'Última etapa: as operadoras que a pessoa vai atender.'
-              : 'Última etapa: as cidades e os hospitais que a pessoa vai enxergar.'}>
+              : 'Última etapa: os hospitais que a pessoa vai enxergar.'}>
             <ReplicaNovoUsuario papel={papel} aberta="escopo" marcas={{ escopo: 4, criar: 5 }} />
           </Tela>
         )}
@@ -342,8 +342,8 @@ export function ModuloOperacoes() {
           <strong>Sem hospital</strong>, que não aparece nas listas de cadastro, não recebe censo
           e só é visto por quem não tem recorte de hospital ou de operadora. A escala do hospital
           sai junto.</li>
-        <li>A <strong>cidade</strong> é o que agrupa os hospitais nas telas de escolha de escopo e
-          de escala.<SoGestao> No painel do Gestor, o recorte geográfico é a região, que no
+        <li>A <strong>cidade</strong> é o que agrupa os hospitais na escolha da
+          escala.<SoGestao> No painel do Gestor, o recorte geográfico é a região, que no
           hospital cadastrado por aqui nasce igual à cidade.</SoGestao></li>
       </ul>
     </>
@@ -477,6 +477,7 @@ export function ModuloMovimentacoes() {
       <p>
         O perfil analista, que existe justamente para observar. Os demais perfis não acessam a
         trilha. As contas de administrador e o que elas fizeram aparecem só para o administrador.
+        A mesma trilha aparece, em ordem e por área, na tela <strong>Linha do tempo</strong>.
       </p>
 
       <Callout tipo="info" titulo="O que a trilha registra">
@@ -532,6 +533,68 @@ export function ModuloMovimentacoes() {
   )
 }
 
+// Linha do tempo (24/11/2026): a trilha de Movimentações em ordem, por área. As
+// áreas do Módulo 2 (Senhas, Contas, Fechamentos, Auditores) existem na tela, mas
+// ficam fora deste texto até o módulo ser apresentado (pedido do usuário, 03/12/2026).
+export function ModuloLinhaDoTempo() {
+  return (
+    <>
+      <h3>Objetivo</h3>
+      <p>
+        Mostrar o que a equipe fez, em ordem, dia a dia: o ritmo dos registros, as áreas em que
+        eles aconteceram e quem fez o quê. É a trilha de{' '}
+        <strong>Movimentações</strong> em forma de linha do tempo, para acompanhar o dia, e não para
+        investigar um registro.
+      </p>
+
+      <h3>Quem acessa</h3>
+      <p>
+        O perfil analista, o mesmo público de Movimentações. No menu, fica no grupo{' '}
+        <strong>Painel</strong>. As contas de administrador e o que elas fizeram aparecem só para o
+        administrador.
+      </p>
+
+      <h3>Como a tela se organiza</h3>
+      <Tabela cabecalho={['Parte', 'O que mostra e como se usa']} larguras={['175px']}>
+        <tr><Key>Ritmo</Key>
+          <td>Registros por hora, no período <strong>Hoje</strong>, ou por dia, em 7 e 14 dias, com o
+            fim de semana mais claro. Clicar numa coluna mostra só aquele trecho; o recorte aparece
+            acima da lista, e o <strong>x</strong> o tira.</td></tr>
+        <tr><Key>Áreas</Key>
+          <td>Uma ficha por área, como Pacientes, Censos, Tarefas, Cadastros, Regras, Distribuição e
+            Usuários, com o número de registros de cada uma. Clicar numa ficha recorta a lista;{' '}
+            <strong>Tudo</strong> volta a mostrar todas.</td></tr>
+        <tr><Key>Filtros</Key>
+          <td>Período (<strong>Hoje</strong>, <strong>7 dias</strong> ou <strong>14 dias</strong>),{' '}
+            <strong>Operadora</strong>, <strong>Quem fez</strong> e a busca por paciente, hospital ou
+            texto. Os filtros se somam.</td></tr>
+        <tr><Key>Lista</Key>
+          <td>Os registros separados por dia, cada um com a hora, o ícone da área, o que foi feito e,
+            embaixo, quem fez, o papel, o hospital e a operadora. A lista vem em partes:{' '}
+            <strong>Mostrar mais</strong> traz as seguintes.</td></tr>
+        <tr><Key>Quem mais registrou</Key>
+          <td>As pessoas com mais registros no filtro. Clicar numa delas mostra só os registros
+            dela.</td></tr>
+        <tr><Key>Onde</Key>
+          <td>Os hospitais com mais registros no filtro.</td></tr>
+      </Tabela>
+
+      <h3>Como ler cada registro</h3>
+      <ul>
+        <li>O ícone mostra a área, e a cor dele, o tipo do registro: verde para algo{' '}
+          <strong>feito ou aprovado</strong>, amarelo para um <strong>ajuste, troca ou
+          pedido</strong> e vermelho para uma <strong>recusa</strong>. O quadro{' '}
+          <strong>Como ler</strong>, ao lado da lista, lembra isso.</li>
+        <li>O registro <strong>riscado</strong> foi desfeito depois, e a etiqueta diz a hora em que
+          isso aconteceu: uma alta desfeita, uma cobrança de censo desfeita ou um envio de censo
+          revertido inteiro.</li>
+        <li>A tela é de consulta: nada se altera por aqui. Para os detalhes completos de um
+          registro, use Movimentações.</li>
+      </ul>
+    </>
+  )
+}
+
 export function ModuloRegras() {
   return (
     <>
@@ -561,7 +624,19 @@ export function ModuloRegras() {
         O relatório registrado pelo operacional ou pelo coordenador operacional só conta depois de
         aprovado: até lá, o prazo segue o último relatório aprovado. Enquanto ele espera, a
         pastilha do paciente internado mostra <strong>Aguardando aprovação</strong> no lugar do
-        status, no Painel Operacional e na ficha do paciente.
+        status, no Painel Operacional e na ficha do paciente. O relatório <strong>recusado</strong>{' '}
+        nunca conta: o prazo continua no último relatório aprovado.
+      </Callout>
+
+      <Callout tipo="info" titulo="Prorrogação">
+        A prorrogação aprovada não muda a pastilha: o status segue o último relatório. Ela muda o
+        quadro de Tarefas. Enquanto corre, o paciente fica em <strong>Prorrogados</strong>, na aba
+        Acompanhamento; quando a data final passa, ele volta para <strong>Sem relatório</strong>{' '}
+        mesmo com o relatório no prazo, porque acabou a cobertura pedida. A prorrogação{' '}
+        <strong>pausada</strong> não termina na data final e não devolve o paciente à fila; ao ser
+        retomada, se a data final já passou, ela termina. A pausa marcada no relatório sem
+        prorrogação em curso só marca o paciente
+        (filtro <strong>Prorrogação pausada</strong> do Painel Operacional) e não muda o status.
       </Callout>
 
       <h3>Pacientes com alta</h3>

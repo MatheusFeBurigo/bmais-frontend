@@ -1277,73 +1277,119 @@ export function ReplicaConferencia() {
   )
 }
 
-// ── Adicionar paciente (modal do Painel Operacional) ─────────────────────────
+// ── Adicionar pacientes (modal do Painel Operacional) ────────────────────────
 
-const rotulo = { display: 'block', marginBottom: 5, fontSize: 10, letterSpacing: '.1em', fontWeight: 600 } as const
+const rotulo = { display: 'block', marginBottom: 4, fontSize: 10, letterSpacing: '.1em', fontWeight: 600 } as const
 
-/** O modal de cadastro manual, já preenchido, como fica antes de "Adicionar".
- *  A situação vem em Alta de propósito: é o único jeito de mostrar o campo da
- *  data de alta, que só aparece com ela marcada. */
-export function ReplicaAdicionarPaciente({ marcas = {} }: {
-  marcas?: Partial<Record<'origem' | 'paciente' | 'situacao' | 'opcionais' | 'adicionar', number>>
-}) {
-  const campo = (nome: string, valor: string, opts: { select?: boolean; placeholder?: string } = {}) => (
-    <div>
-      <label className="uppercase t-muted" style={rotulo}>{nome}</label>
-      {opts.select
-        ? <select className="bm-input bm-select" value="v" onChange={nada}><option value="v">{valor || opts.placeholder}</option></select>
-        : <input className="bm-input" readOnly value={valor} placeholder={opts.placeholder} />}
+/** Título numerado de cada parte do modal (① ② ③ do AddPacienteModal). */
+function ParteModal({ n, titulo, dica }: { n: number; titulo: string; dica?: string }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, letterSpacing: '.1em', fontWeight: 700,
+      textTransform: 'uppercase', color: 'var(--ink-2)' }}>
+      <span style={{ display: 'inline-grid', placeItems: 'center', width: 20, height: 20, borderRadius: '50%',
+        background: 'var(--primary-soft)', color: 'var(--primary)', fontSize: 11, letterSpacing: 0 }}>{n}</span>
+      {titulo}
+      {dica && <span style={{ fontWeight: 500, letterSpacing: 0, textTransform: 'none', color: 'var(--muted)',
+        fontSize: 'var(--t-xs)' }}>· {dica}</span>}
     </div>
   )
+}
+
+/** O modal "Adicionar pacientes" (planilha, 24/11/2026), já preenchido, como fica
+ *  antes de salvar: dois pacientes do mesmo hospital, um internado e outro só com
+ *  a senha e já com alta, mais a linha em branco que o Enter abre. */
+export function ReplicaAdicionarPaciente({ marcas = {} }: {
+  marcas?: Partial<Record<'local' | 'pacientes' | 'mais' | 'censo' | 'salvar', number>>
+}) {
+  const grade = {
+    display: 'grid', gridTemplateColumns: 'minmax(140px,1fr) 92px 86px 100px 100px 96px 26px 26px',
+    columnGap: 6, alignItems: 'center',
+  } as const
+  const pequeno = { padding: '6px 8px', fontSize: 'var(--t-sm)' } as const
+  const ico = (t: string, on = false) => (
+    <span style={{ display: 'inline-grid', placeItems: 'center', width: 26, height: 26, borderRadius: 6,
+      color: on ? 'var(--primary)' : 'var(--muted)', background: on ? 'var(--primary-soft)' : 'transparent' }}>{t}</span>
+  )
+  const linhas: { nome: string; senha: string; atend: string; entrada: string; alta: string; leito: string; mais?: boolean }[] = [
+    { nome: 'Beatriz Almeida Rocha', senha: '', atend: '771502', entrada: '30/09/2026', alta: '', leito: 'Apartamento', mais: true },
+    { nome: '', senha: '84210377', atend: '', entrada: '24/09/2026', alta: '26/09/2026', leito: 'UTI' },
+    { nome: '', senha: '', atend: '', entrada: '', alta: '', leito: '—' },
+  ]
   return (
     <ModalReplica
-      titulo="Adicionar paciente"
-      largura={460}
+      titulo="Adicionar pacientes"
+      largura={880}
       rodape={
         <>
           <span className="btn btn-outline">Cancelar</span>
-          {marcar(marcas.adicionar, <span className="btn btn-primary">Adicionar</span>)}
+          {marcar(marcas.salvar, <span className="btn btn-primary">Salvar 2 pacientes</span>)}
         </>
       }
     >
-      <div style={{ display: 'grid', gap: 12 }}>
-        {marcar(marcas.origem, (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            {campo('Operadora *', 'CarePlus', { select: true })}
-            {campo('Hospital *', 'Hospital Santa Clara')}
-          </div>
-        ), true)}
-        {marcar(marcas.paciente, (
-          <div style={{ display: 'grid', gap: 12 }}>
-            {campo('Nome do paciente', 'Beatriz Almeida Rocha')}
-            {campo('Senha', '84210377')}
-            {campo('Atendimento', '771502')}
-          </div>
-        ), true)}
-        {marcar(marcas.situacao, (
-          <div style={{ display: 'grid', gap: 12 }}>
-            <div>
-              <label className="uppercase t-muted" style={rotulo}>Situação *</label>
-              <div className="ops-seg">
-                <span className="ops-seg-btn">Internado</span>
-                <span className="ops-seg-btn active">Alta</span>
+      <div style={{ display: 'grid', gap: 18 }}>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <ParteModal n={1} titulo="Operadora e hospital" />
+          {marcar(marcas.local, (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, maxWidth: 560, paddingLeft: 28 }}>
+              <div>
+                <label className="uppercase t-muted" style={rotulo}>Operadora *</label>
+                <select className="bm-input bm-select" value="v" onChange={nada}><option value="v">CarePlus</option></select>
+              </div>
+              <div>
+                <label className="uppercase t-muted" style={rotulo}>Hospital *</label>
+                <input className="bm-input" readOnly value="Hospital Santa Clara" />
               </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              {campo('Data de entrada *', '24/09/2026')}
-              {campo('Data de alta *', '26/09/2026')}
-            </div>
+          ), true)}
+        </div>
+
+        <div style={{ display: 'grid', gap: 8 }}>
+          <ParteModal n={2} titulo="Pacientes" dica="informe o nome ou a senha · Enter vai para a próxima linha" />
+          <div style={{ paddingLeft: 28, display: 'grid' }}>
+            {marcar(marcas.pacientes, (
+              <div style={{ display: 'grid' }}>
+                <div style={grade}>
+                  {['Nome', 'Senha', 'Atendimento', 'Entrada *', 'Alta', 'Leito'].map((c) => (
+                    <span key={c} className="uppercase t-muted" style={rotulo}>{c}</span>
+                  ))}
+                  <span /><span />
+                </div>
+                {linhas.map((l, i) => (
+                  <div key={i} style={{ ...grade, padding: '4px 0', borderTop: i ? '1px dashed var(--border)' : undefined }}>
+                    <input className="bm-input" style={pequeno} readOnly value={l.nome} placeholder="Nome completo" />
+                    <input className="bm-input" style={pequeno} readOnly value={l.senha} placeholder="Sem nome, obrigatória" />
+                    <input className="bm-input" style={pequeno} readOnly value={l.atend} placeholder="Opcional" />
+                    <input className="bm-input" style={pequeno} readOnly value={l.entrada} placeholder="dd/mm/aaaa" />
+                    <input className="bm-input" style={pequeno} readOnly value={l.alta} placeholder="dd/mm/aaaa" />
+                    <select className="bm-input bm-select" style={pequeno} value="v" onChange={nada}><option value="v">{l.leito}</option></select>
+                    {i === 0 ? marcar(marcas.mais, ico('⋯', true)) : ico('⋯')}
+                    {ico('✕')}
+                  </div>
+                ))}
+              </div>
+            ), true)}
+            <span style={{ justifySelf: 'start', marginTop: 4, color: 'var(--accent)', fontWeight: 600, fontSize: 'var(--t-sm)' }}>
+              + Adicionar outro paciente
+            </span>
           </div>
-        ), true)}
-        {marcar(marcas.opcionais, (
-          <div style={{ display: 'grid', gap: 12 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              {campo('Leito', '', { select: true, placeholder: 'Selecione…' })}
-              {campo('Especialidade', '', { placeholder: 'Opcional' })}
-            </div>
-            {campo('Médico', '', { placeholder: 'Opcional' })}
+        </div>
+
+        <div style={{ display: 'grid', gap: 8 }}>
+          <ParteModal n={3} titulo="Censo" />
+          <div style={{ paddingLeft: 28 }}>
+            {marcar(marcas.censo, (
+              <div style={{ display: 'grid', gridTemplateColumns: '16px 1fr', columnGap: 10, rowGap: 2, padding: '10px 12px',
+                border: '1px solid var(--accent)', borderRadius: 'var(--r-md)', background: 'var(--accent-soft)' }}>
+                <input type="checkbox" checked readOnly style={{ width: 16, height: 16, margin: '2px 0 0', accentColor: 'var(--primary)' }} />
+                <span style={{ fontWeight: 600, color: 'var(--ink)', fontSize: 'var(--t-sm)' }}>Hospital Santa Clara já atualizou o censo de hoje</span>
+                <span />
+                <span style={{ color: 'var(--muted)', fontSize: 'var(--t-xs)' }}>
+                  Ao salvar, o censo de CarePlus neste hospital vai para “Censos atualizados” na aba Tarefas.
+                </span>
+              </div>
+            ), true)}
           </div>
-        ), true)}
+        </div>
       </div>
     </ModalReplica>
   )

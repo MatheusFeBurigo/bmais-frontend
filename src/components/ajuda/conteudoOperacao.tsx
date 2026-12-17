@@ -95,23 +95,23 @@ export function ModuloOperacional({ irPara }: Props) {
       </>)}
 
       <ComoFazer
-        titulo="Cadastrar um paciente que não veio no censo"
+        titulo="Cadastrar pacientes que não vieram no censo"
         passos={[
-          { n: 1, titulo: "Clique em Adicionar paciente", corpo: <>Abre o formulário de cadastro manual. Quem tem perfil somente leitura não vê o botão.</> },
-          { n: 2, titulo: "Escolha a operadora e o hospital", corpo: <>O hospital só libera depois da operadora, e a lista traz apenas os hospitais dela.</> },
-          { n: 3, titulo: "Informe o nome ou a senha e, se tiver, o atendimento", corpo: <>É preciso o nome ou a senha do paciente (um dos dois, ou os dois); o atendimento é opcional. Sem o número, o sistema reconhece o paciente pelo nome (ou, sem nome, pela senha) e pela data de entrada, e cadastrar de novo não cria outra ficha.</> },
-          { n: 4, titulo: "Marque a situação e as datas", corpo: <><strong>Internado</strong> pede só a data de entrada, que é a base de todo o cálculo de dias. <strong>Alta</strong> serve para quem já saiu: pede também a data de alta, entre a entrada e hoje, e o paciente entra direto nos indicadores de altas e de permanência.</> },
-          { n: 5, titulo: "Complete o resto, se souber", corpo: <>Leito, especialidade e médico são opcionais e podem ser completados depois, na ficha. O leito define o gatilho de monitoramento, então vale informar.</> },
-          { n: 6, titulo: "Clique em Adicionar", corpo: <>Se o atendimento já existir naquele hospital, o sistema avisa e não cria um paciente repetido.</> },
+          { n: 1, titulo: "Clique em Adicionar paciente", corpo: <>Abre a janela <strong>Adicionar pacientes</strong>, em que se cadastra um ou vários pacientes do mesmo hospital de uma vez. Quem tem perfil somente leitura não vê o botão.</> },
+          { n: 2, titulo: "Escolha a operadora e o hospital", corpo: <>O hospital só libera depois da operadora, e a lista traz apenas os hospitais dela. Os dois valem para todos os pacientes da janela.</> },
+          { n: 3, titulo: "Preencha uma linha por paciente", corpo: <>Em cada linha, o <strong>nome</strong> ou a <strong>senha</strong> (um dos dois, ou os dois) e a data de <strong>entrada</strong>, que é a base de todo o cálculo de dias. O atendimento é opcional: sem ele, o sistema reconhece o paciente pelo nome (ou, sem nome, pela senha) e pela entrada, e cadastrar de novo não cria outra ficha. <strong>Alta</strong> só se preenche para quem já saiu, entre a entrada e hoje. O leito define o gatilho de monitoramento, então vale informar. Enter leva à linha seguinte e, na última, abre uma nova; <strong>+ Adicionar outro paciente</strong> também. Linha em branco é ignorada, e o <strong>✕</strong> tira a linha.</> },
+          { n: 4, titulo: "Especialidade e médico, se souber", corpo: <>O <strong>⋯</strong> da linha abre os dois campos. São opcionais e podem ser completados depois, na ficha.</> },
+          { n: 5, titulo: "Marque se o hospital já atualizou o censo", corpo: <>Com <strong>O hospital já atualizou o censo de hoje</strong> marcado, depois que todos forem salvos o censo daquele hospital, naquela operadora, vai para <strong>Censos atualizados</strong> em Tarefas, com a anotação de quem foi adicionado à mão. Não precisa marcar de novo em Tarefas.</> },
+          { n: 6, titulo: "Clique em Salvar", corpo: <>O botão diz quantos pacientes serão salvos. Quem já existe naquele hospital com o mesmo atendimento não é duplicado, e o aviso diz quantos eram. Se algum não puder ser salvo, os salvos saem da janela e o que faltou fica com o motivo na linha; o censo só é marcado quando todos forem salvos.</> },
         ]}
       >
         <Tela nome="Painel Operacional" largura={1120}
           descricao="O botão Adicionar paciente fica no topo da lista de internados.">
           <ReplicaPainel marcas={{ adicionar: 1 }} />
         </Tela>
-        <Tela nome="Painel Operacional" largura={560}
-          descricao="Formulário de cadastro manual, preenchido para um paciente que já teve alta.">
-          <ReplicaAdicionarPaciente marcas={{ origem: 2, paciente: 3, situacao: 4, opcionais: 5, adicionar: 6 }} />
+        <Tela nome="Painel Operacional" largura={900}
+          descricao="Janela Adicionar pacientes com dois pacientes do mesmo hospital: um ainda internado e outro, só com a senha, que já teve alta.">
+          <ReplicaAdicionarPaciente marcas={{ local: 2, pacientes: 3, mais: 4, censo: 5, salvar: 6 }} />
         </Tela>
       </ComoFazer>
 
@@ -170,7 +170,7 @@ export function ModuloOperacional({ irPara }: Props) {
         <tr><Key>Leito</Key><td>UTI, apartamento, enfermaria ou home care, abreviados como UTI, APT, ENF e HOME.</td></tr>
         <tr><Key>Internação</Key><td>Data de entrada.</td></tr>
         <tr><Key>Última visita</Key><td>Data da visita do último relatório aprovado. Relatório aguardando aprovação ainda não conta.</td></tr>
-        <tr><Key>Sem relatório</Key><td>Fração de dias decorridos sobre a janela permitida. Fica vermelho quando não há relatório e laranja quando venceu. Com prorrogação aprovada em curso, a contagem dá lugar à tag <strong>Prorrogado</strong>, ou <strong>Prorrogação pausada</strong>; terminada a prorrogação, a contagem volta.</td></tr>
+        <tr><Key>Sem relatório</Key><td>Fração de dias decorridos sobre a janela permitida. Fica vermelho quando não há relatório e laranja quando venceu. Com prorrogação aprovada em curso, a contagem dá lugar à tag <strong>Prorrogado</strong>, ou <strong>Prorrogação pausada</strong>; terminada a prorrogação, a contagem volta. A pausa marcada no relatório sem prorrogação em curso também mostra <strong>Prorrogação pausada</strong> no lugar da contagem, até ser retomada.</td></tr>
         <tr><Key>Dias internado</Key><td>Fração de dias sobre o gatilho de alerta.</td></tr>
         <tr><Key>Permanência</Key><td>Marcador de longa permanência com o limite real da operadora.</td></tr>
       </Tabela>
@@ -179,7 +179,7 @@ export function ModuloOperacional({ irPara }: Props) {
       <Tabela cabecalho={['Ação', 'Efeito']} larguras={['185px']}>
         <tr><Key>Clicar numa linha</Key><td>Abre a <strong>ficha rápida do paciente</strong> em painel lateral: dias internado, dias sem relatório, leito, timeline da internação{ACOES_NO_PAINEL ? ' e, para técnico, gestor e operacional, o formulário de registrar relatório' : ''}. O nome do hospital abre a ficha dele, e um relatório da timeline abre o relatório. No topo ficam <strong>Detalhes</strong>, que leva à ficha completa, e, em paciente da Porto, <strong>Formulário Porto</strong>; o analista não vê os dois nem abre os relatórios. Técnico, coordenador técnico, gestor, operacional e coordenador operacional têm ainda o botão <strong>Alta</strong>, no rodapé; em quem saiu por alta dada à mão ou automática, ele vira <strong>Desfazer alta</strong>.</td></tr>
         <tr><Key>Clicar no hospital</Key><td>Abre a ficha do hospital, com indicadores, operadoras atendidas, dados cadastrais e histórico de censos sob demanda.<SoGestao> Gestor e diretor têm ainda <strong>Abrir cadastro</strong>, que leva ao cadastro do hospital em Configurações.</SoGestao></td></tr>
-        <tr><Key>Adicionar paciente</Key><td>Cadastro manual: operadora, hospital, nome ou senha (um dos dois é obrigatório), atendimento, situação (internado ou alta), data de entrada, data de alta quando for o caso e, opcionalmente, leito, especialidade e médico. Não duplica: se o atendimento já existir no hospital, avisa que o paciente não foi duplicado.</td></tr>
+        <tr><Key>Adicionar paciente</Key><td>Cadastro manual de um ou vários pacientes do mesmo hospital, em linhas: operadora e hospital uma vez e, em cada linha, nome ou senha (um dos dois é obrigatório), atendimento, data de entrada, data de alta só para quem já saiu e leito; especialidade e médico abrem no <strong>⋯</strong> da linha. A caixa <strong>O hospital já atualizou o censo de hoje</strong> leva o censo para Censos atualizados, em Tarefas. Não duplica: se o atendimento já existir no hospital, avisa que o paciente não foi duplicado.</td></tr>
         <tr><Key>Exportar</Key><td>Gera a planilha de controle de auditoria. Com algum filtro ligado (card de status, hospital, busca, filtro rápido ou período), a primeira opção já vem marcada: <strong>Com os filtros do painel</strong>, só com os pacientes que a lista mostra, de todas as páginas. Enquanto a lista inteira chega, a opção mostra <strong>carregando a lista…</strong>, e o botão é liberado em seguida. As outras dão a planilha inteira, sem os filtros da tela: da operadora aberta, ou de todas num único arquivo, com uma aba por hospital.</td></tr>
         <tr><Key>Próxima / Anterior</Key><td>A lista mostra 50 pacientes por página. A contagem, o total de páginas, a busca, os filtros e a ordenação valem sempre para a lista inteira, e não só para a página aberta.</td></tr>
         <tr><Key>Atualizar</Key><td>Recarrega lista, indicadores e contagens da barra lateral. A tela também se atualiza sozinha enquanto está à vista e ao voltar para ela; ao lado do botão, <strong>Atualizado</strong> mostra a hora dos dados na tela.</td></tr>
@@ -217,7 +217,7 @@ export function ModuloPaciente({ irPara }: Props) {
       </p>
       <Tabela cabecalho={['Ação na ficha', 'Técnico e coordenador técnico', 'Operacional e coordenador operacional']} larguras={['220px']}>
         <tr><Key>Registrar relatório</Key><td>Vale na hora</td><td>Vai para aprovação</td></tr>
-        <tr><Key>Aprovar ou editar o relatório do operacional</Key><td><Sim /></td><td><Nao /></td></tr>
+        <tr><Key>Aprovar, editar ou recusar o relatório do operacional</Key><td><Sim /></td><td><Nao /></td></tr>
         <tr><Key>Adicionar e remover CID</Key><td><Sim /></td><td><Nao /></td></tr>
         <tr><Key>Pausar e retomar a prorrogação</Key><td><Sim /></td><td><Sim /></td></tr>
         <tr><Key>Dar e desfazer alta</Key><td><Sim /></td><td><Sim /></td></tr>
@@ -298,6 +298,27 @@ export function ModuloPaciente({ irPara }: Props) {
         e use <strong>Baixar PDF</strong>. O que se ajusta na folha não fica gravado no sistema:
         trocar o relatório ou clicar em <strong>Desfazer alterações</strong> preenche a folha de novo.
       </p>
+      <Callout tipo="info" titulo="Pausar e retomar a prorrogação">
+        A pausa tem começo e fim. Por exemplo: prorrogado de 01 a 03, pausado de 03 a 05 e
+        prorrogado de novo a partir de 06. Quem registra o relatório marca{' '}
+        <strong>Prorrogação pausada</strong>, na seção Prorrogação do <strong>Registrar
+        relatório</strong>, ao lado de <strong>Prorrogar</strong>, e informa{' '}
+        <strong>a partir de quando</strong> ficou pausada (começa na data da visita). Vale com ou sem
+        prorrogação em curso, a partir do momento em que o relatório vale (o do operacional, depois
+        de aprovado). Com a prorrogação valendo, o topo da ficha também mostra{' '}
+        <strong>Pausar prorrogação</strong>, que pede a data de início. Pausada, ela não termina na
+        data final: o paciente segue como prorrogado, com <strong>(pausada desde ...)</strong> no
+        subtítulo da ficha e a etiqueta <strong>Prorrogação pausada</strong> no Painel Operacional e
+        em Tarefas, e não volta para <strong>Sem relatório</strong>. A pausa termina de dois jeitos:
+        em <strong>Retomar prorrogação</strong>, no topo da ficha, informando quando a prorrogação
+        volta a contar; ou com um novo pedido em <strong>Prorrogar</strong>, sem a pausa marcada,
+        que encerra a pausa na véspera do primeiro período pedido. Os períodos pausados ficam no
+        subtítulo da ficha (<strong>Pausada de ... a ...</strong>) e na timeline, para a equipe
+        decidir depois o que fazer com eles. Pausam e retomam pela ficha o técnico, o coordenador
+        técnico, o gestor, o operacional, o coordenador operacional e o admin. Para ver só os
+        pacientes com a prorrogação pausada, use o filtro <strong>Prorrogação pausada</strong> do
+        Painel Operacional.
+      </Callout>
 
       <ComoFazer
         titulo="Corrigir e aprovar o relatório do operacional"
@@ -321,9 +342,13 @@ export function ModuloPaciente({ irPara }: Props) {
       <Callout tipo="info" titulo="Quem aprova libera o relatório do operacional">
         O relatório do operacional vai para a coluna <strong>Aguardando aprovação</strong>, em
         Tarefas, e só vale depois de aprovado. No rodapé dele: <strong>Aprovar</strong> vale como
-        está, e <strong>Editar</strong> abre a correção, que pode só ser salva (o relatório segue
-        aguardando) ou salva e aprovada. O relatório não volta para quem escreveu. Aprovam o
-        técnico, o coordenador técnico e o gestor; o relatório deles vale na hora.
+        está; <strong>Editar</strong> abre a correção, que pode só ser salva (o relatório segue
+        aguardando) ou salva e aprovada; e <strong>Recusar</strong> pede o motivo. O relatório
+        recusado não vale como visita, sai da coluna e fica na ficha com a etiqueta{' '}
+        <strong>Recusado</strong>, quem recusou, quando e o motivo. A recusa é final: o relatório
+        não volta para ser corrigido; quem escreveu vê o motivo e, se precisar, registra outro.
+        Aprovam e recusam o técnico, o coordenador técnico e o gestor; o relatório deles vale na
+        hora.
       </Callout>
 
       <ComoFazer
@@ -1031,6 +1056,14 @@ export function ModuloUpload() {
         que o sistema já tinha em outro hospital, o arquivo traz um aviso crítico com o nome desse
         hospital e dos pacientes, e o botão <strong>Desfazer este arquivo</strong>. Se o arquivo
         não é do hospital escolhido, desfaça e envie de novo no hospital certo.
+        <br />
+        <strong>Mesmo atendimento em outro hospital.</strong> Quem o sistema já tem em outro
+        hospital com o mesmo número de atendimento não é salvo de cara: o arquivo traz um aviso
+        crítico com o hospital onde ele está e os nomes, e pergunta{' '}
+        <strong>Salvar também</strong> no hospital do envio. <strong>Não salvar</strong> deixa o
+        paciente só onde já estava; <strong>Salvar mesmo assim</strong> o grava também no hospital
+        do envio. A pergunta vale para o arquivo inteiro, de uma vez. O analista vê o aviso, mas não
+        decide.
         <br />
         <strong>A tela lembra o último envio.</strong> Operadora e hospital continuam escolhidos
         depois de processar e mesmo ao recarregar a página. Antes de soltar o arquivo seguinte,

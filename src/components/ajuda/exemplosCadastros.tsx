@@ -391,7 +391,7 @@ type EtapaUsuario = 'conta' | 'nivel' | 'escopo'
 /** A página "Novo usuário de acesso", em etapas, para o papel escolhido. Só a
  *  etapa `aberta` mostra os campos; as anteriores aparecem fechadas com o ok,
  *  como ficam na tela depois de concluídas. O escopo só existe para os papéis
- *  que o têm: cidades e hospitais para o técnico, operadoras para o operacional. */
+ *  que o têm: hospitais para o técnico, operadoras para o operacional. */
 export function ReplicaNovoUsuario({ papel, aberta, marcas = {} }: {
   papel: UserRole
   aberta: EtapaUsuario
@@ -406,7 +406,7 @@ export function ReplicaNovoUsuario({ papel, aberta, marcas = {} }: {
     nivel: { titulo: 'Nível de acesso', icone: IconNivel, resumo: iAberta > 1 ? ROLE_LABEL[papel] : 'Escolha um nível' },
     escopo: porOperadora
       ? { titulo: 'Operadoras', icone: IconMaleta, resumo: 'CarePlus' }
-      : { titulo: 'Cidades e hospitais', icone: IconPino(18), resumo: '2 vínculo(s) de hospital' },
+      : { titulo: 'Hospitais', icone: IconPino(18), resumo: '2 vínculo(s) de hospital' },
   }
 
   const corpo: Record<EtapaUsuario, ReactNode> = {
