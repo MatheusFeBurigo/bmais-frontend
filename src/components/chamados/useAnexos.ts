@@ -3,7 +3,7 @@
 // Ficam só na tela até o envio: aí sobem um a um e a mensagem leva os ids. Se a
 // mensagem falhar, o que já subiu guarda o id e não sobe de novo na tentativa
 // seguinte. O texto e os arquivos continuam no lugar até dar certo.
-import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type DragEvent, type RefObject } from 'react'
 import { ApiError } from '../../api/client'
 import { useSegurarAtualizacao } from '../../lib/versaoApp'
 import { enviarAnexo } from '../../services/chamados.service'
@@ -101,15 +101,6 @@ export function useAnexos() {
     return ids
   }, [])
 
-  /** Colar um print (Ctrl+V). Texto copiado do Word ou do Excel traz junto uma
-   *  imagem dele: havendo texto, quem colou quer o texto. */
-  const aoColar = useCallback((e: ClipboardEvent) => {
-    const { files, types } = e.clipboardData
-    if (files.length === 0 || types.includes('text/plain')) return
-    e.preventDefault()
-    adicionar(Array.from(files))
-  }, [adicionar])
-
   /** Soltar arquivos em cima do campo. Sem isto o navegador sairia da tela para
    *  abrir o arquivo solto. */
   const zona = {
@@ -121,7 +112,32 @@ export function useAnexos() {
     },
   }
 
-  return { itens, erro, adicionar, remover, limpar, enviar, aoColar, zona }
+  return { itens, erro, adicionar, remover, limpar, enviar, zona }
 }
 
 export type AnexosDoCampo = ReturnType<typeof useAnexos>
+
+/** Colar um print (Ctrl+V) em qualquer ponto da tela, sem clicar no campo antes
+ *  (17/12/2026, pedido do usuário). `campo` é onde se escreve a mensagem: fica com o
+ *  cursor depois, para o Enter já enviar. */
+export function useColarPrint(
+  adicionar: AnexosDoCampo['adicionar'], campo: RefObject<HTMLElement | null>, ativo: boolean,
+) {
+  useEffect(() => {
+    if (!ativo) return
+    const aoColar = (e: ClipboardEvent) => {
+      const { files, types } = e.clipboardData ?? {}
+      // Texto copiado do Word ou do Excel traz junto uma imagem dele: havendo texto,
+      // quem colou quer o texto.
+      if (!files?.length || types?.includes('text/plain')) return
+      // Com uma janela aberta por cima, o print é dela, e não da conversa de trás.
+      const janela = [...document.querySelectorAll('.modal-backdrop')].at(-1)
+      if (janela && !janela.contains(campo.current)) return
+      e.preventDefault()
+      adicionar(Array.from(files))
+      if (!document.activeElement?.matches('input, textarea')) campo.current?.focus()
+    }
+    document.addEventListener('paste', aoColar)
+    return () => document.removeEventListener('paste', aoColar)
+  }, [adicionar, campo, ativo])
+}

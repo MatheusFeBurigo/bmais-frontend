@@ -178,7 +178,8 @@ export function ModuloVisao({ irPara }: Props) {
         no próprio chamado, e um ponto no ícone avisa quando há mensagem nova.
       </p>
       <p>
-        Para mandar arquivos, cole um print na mensagem, arraste o arquivo até ela ou clique em{' '}
+        Para mandar um print, aperte <strong>Ctrl+V</strong> com o chamado aberto: ele já entra, sem
+        salvar antes. Para outros arquivos, arraste até a mensagem ou clique em{' '}
         <strong>Anexar</strong> (na conversa, o clipe). São até 5 por mensagem, de até 25 MB cada:
         imagem, PDF, planilha, Word, texto ou e-mail do Outlook.
       </p>

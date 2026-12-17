@@ -9,7 +9,7 @@ import NotaCartao from './NotaCartao'
 import {
   MENSAGEM_MAX, STATUS_LABEL, STATUS_VARIANT, etapaParaQuemAbriu, finalizado, iniciais, quando,
 } from './rotulos'
-import { useAnexos } from './useAnexos'
+import { useAnexos, useColarPrint } from './useAnexos'
 
 interface Props {
   conversa: ConversaChamado
@@ -54,7 +54,9 @@ export default function Conversa({
   const ocupado = enviando || subindo
   const temOQueEnviar = texto.trim() !== '' || anexos.itens.length > 0
   const fim = useRef<HTMLDivElement>(null)
+  const campo = useRef<HTMLTextAreaElement>(null)
   const terminou = finalizado(chamado.status)
+  useColarPrint(anexos.adicionar, campo, !terminou && !ocupado)
   // Tarefa de quem atende: não há outro lado, só título, detalhes e anotações.
   const tarefa = !!chamado.interno
   const etapa = atende ? null : etapaParaQuemAbriu(chamado)
@@ -184,10 +186,10 @@ export default function Conversa({
           onSubmit={(e) => { e.preventDefault(); void enviar() }}>
           <AnexosPendentes anexos={anexos} enviando={ocupado} />
           <BotaoAnexar anexos={anexos} desabilitado={ocupado} />
-          <textarea className="bm-input chm-campo" rows={2} value={texto}
+          <textarea ref={campo} className="bm-input chm-campo" rows={2} value={texto}
             maxLength={MENSAGEM_MAX} aria-label={tarefa ? 'Anotação' : 'Mensagem'}
             placeholder={tarefa ? 'Escreva uma anotação ou cole um print' : 'Escreva sua mensagem ou cole um print'}
-            disabled={ocupado} onPaste={anexos.aoColar}
+            disabled={ocupado}
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => {
               // Enter envia, Shift+Enter quebra a linha. Durante a composição

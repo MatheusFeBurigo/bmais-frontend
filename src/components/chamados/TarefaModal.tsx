@@ -1,12 +1,12 @@
 // A tarefa de quem atende, que não veio de chamado: criar e editar. Os detalhes são
 // opcionais; depois de criada, o que for acontecendo entra como anotação.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useConversa, useCriarTarefa, useEditarTarefa } from '../../hooks/useChamados'
 import type { Chamado } from '../../services/chamados.service'
 import { Modal } from '../ui'
 import { AnexosPendentes, BotaoAnexar } from './Anexos'
 import { ASSUNTO_MAX, MENSAGEM_MAX } from './rotulos'
-import { useAnexos } from './useAnexos'
+import { useAnexos, useColarPrint } from './useAnexos'
 
 // Mesmo piso do servidor (schemas.SalvarTarefaChamados).
 const TITULO_MIN = 3
@@ -42,6 +42,8 @@ function Formulario({ tarefa, detalhesAtuais, onClose, onSalva }: Props & { deta
   const editar = useEditarTarefa()
   const ocupado = subindo || criar.isPending || editar.isPending
   const pronto = titulo.trim().length >= TITULO_MIN
+  const campo = useRef<HTMLTextAreaElement>(null)
+  useColarPrint(anexos.adicionar, campo, !tarefa && !ocupado)
 
   async function salvar() {
     const dados = { titulo: titulo.trim(), detalhes: detalhes.trim() }
@@ -67,7 +69,7 @@ function Formulario({ tarefa, detalhesAtuais, onClose, onSalva }: Props & { deta
           </button>
         </>
       )}>
-      <div className="chm-form" {...(tarefa ? {} : { onPaste: anexos.aoColar, ...anexos.zona })}>
+      <div className="chm-form" {...(tarefa ? {} : anexos.zona)}>
         <div>
           <label className="nota-ed-rot" htmlFor="tarefa-titulo">Tarefa</label>
           <input id="tarefa-titulo" className="bm-input" type="text" value={titulo} autoFocus
@@ -75,7 +77,7 @@ function Formulario({ tarefa, detalhesAtuais, onClose, onSalva }: Props & { deta
         </div>
         <div>
           <label className="nota-ed-rot" htmlFor="tarefa-detalhes">Detalhes</label>
-          <textarea id="tarefa-detalhes" className="bm-input chm-campo" rows={6} value={detalhes}
+          <textarea ref={campo} id="tarefa-detalhes" className="bm-input chm-campo" rows={6} value={detalhes}
             maxLength={MENSAGEM_MAX} disabled={ocupado} placeholder={tarefa ? undefined : 'Você pode colar um print aqui'}
             onChange={(e) => setDetalhes(e.target.value)} />
         </div>

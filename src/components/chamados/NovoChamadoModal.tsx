@@ -1,10 +1,10 @@
 // Modal "Novo chamado": o assunto, a primeira mensagem e os arquivos, juntos. Abrir
 // só com o assunto obrigaria o suporte a perguntar qual é a dúvida antes de ajudar.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Modal } from '../ui'
 import { AnexosPendentes, BotaoAnexar } from './Anexos'
 import { ASSUNTO_MAX, MENSAGEM_MAX } from './rotulos'
-import { useAnexos } from './useAnexos'
+import { useAnexos, useColarPrint } from './useAnexos'
 
 const rotulo = { display: 'block', marginBottom: 5, fontSize: 10, letterSpacing: '.1em', fontWeight: 600 as const }
 
@@ -24,6 +24,8 @@ export default function NovoChamadoModal({ salvando, erro, onClose, onAbrir }: P
   const [subindo, setSubindo] = useState(false)
   const anexos = useAnexos()
   const ocupado = salvando || subindo
+  const campo = useRef<HTMLTextAreaElement>(null)
+  useColarPrint(anexos.adicionar, campo, !ocupado)
   const pronto = assunto.trim().length >= ASSUNTO_MIN && mensagem.trim() !== ''
 
   async function abrir() {
@@ -50,7 +52,7 @@ export default function NovoChamadoModal({ salvando, erro, onClose, onAbrir }: P
         </>
       }
     >
-      <div style={{ display: 'grid', gap: 12 }} onPaste={anexos.aoColar} {...anexos.zona}>
+      <div style={{ display: 'grid', gap: 12 }} {...anexos.zona}>
         <div>
           <label className="uppercase t-muted" style={rotulo} htmlFor="chm-assunto">Assunto</label>
           <input id="chm-assunto" className="bm-input" type="text" value={assunto} autoFocus
@@ -59,7 +61,7 @@ export default function NovoChamadoModal({ salvando, erro, onClose, onAbrir }: P
         </div>
         <div>
           <label className="uppercase t-muted" style={rotulo} htmlFor="chm-mensagem">Mensagem</label>
-          <textarea id="chm-mensagem" className="bm-input chm-campo" rows={6} value={mensagem}
+          <textarea ref={campo} id="chm-mensagem" className="bm-input chm-campo" rows={6} value={mensagem}
             maxLength={MENSAGEM_MAX} disabled={ocupado} placeholder="Você pode colar um print aqui"
             onChange={(e) => setMensagem(e.target.value)} />
         </div>

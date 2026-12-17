@@ -334,7 +334,8 @@ export function ModuloNovidades({ irPara }: Props) {
             </div>
           </div>
         }>
-        <li>Cole um print na mensagem, arraste o arquivo ou use o <strong>clipe</strong>: até 5 por mensagem.</li>
+        <li>Tire o print e aperte <strong>Ctrl+V</strong> no chamado: ele já entra, sem salvar antes.</li>
+        <li>Outros arquivos, arraste ou use o <strong>clipe</strong>: até 5 por mensagem.</li>
         <li>O chamado mostra a <strong>etapa</strong>: Recebido, Em andamento, Feito ou Liberado.</li>
         <li>O que for publicado na plataforma aparece num aviso no alto das telas e fica no topo desta página.</li>
       </Bloco>
