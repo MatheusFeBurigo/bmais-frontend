@@ -200,27 +200,27 @@ export interface DashboardStats {
 }
 
 export interface DashboardPayload {
-  stats: DashboardStats
+  /** Números e hospitais vêm do panorama; só o servidor antigo os repete aqui. */
+  stats?: DashboardStats
+  /** As linhas da página pedida. */
   internacoes: Internacao[]
   operadora: string
   op_nome: string
-  hospitais: Hospital[]
+  hospitais?: Hospital[]
   filtro_atual: string
   hospital_atual: string | null
-  q: string
   // Operadora fora do escopo do usuário: payload zerado e sem nome. O front
   // volta à visão consolidada (ver Dashboard.tsx).
   sem_acesso?: boolean
-  // Visão CONSOLIDADA (sem operadora): stats somados de todas as operadoras do
-  // escopo; cada internação/hospital traz operadora_key/operadora_nome.
-  todas?: boolean
-  /** Tamanho da lista inteira. Com `limite`, `internacoes` traz só as primeiras
-   *  linhas e `parcial` é true. Ausentes com o backend antigo (lista inteira). */
+  /** O servidor filtrou e paginou. Ausente = servidor antigo, que manda a lista
+   *  inteira (o serviço a recorta, ver lib/listaPainel). */
+  paginada?: boolean
+  /** Quantos passam pelos filtros, em todas as páginas. */
   total_lista?: number
-  parcial?: boolean
-  /** Fora do filtro "Altas" a lista não busca as altas: os stats deste payload
-   *  contam só internados. Os indicadores da tela vêm do panorama. */
-  stats_sem_altas?: boolean
+  /** Quantos a visão aberta tem sem filtro nenhum. */
+  total_visao?: number
+  /** A busca achou também quem já teve alta. */
+  com_altas?: boolean
 }
 
 // Panorama de TODAS as operadoras num disparo (stats + hospitais, SEM a lista
@@ -1093,15 +1093,27 @@ export interface GestorMetrics {
   por_operadora: GestorGrupo[]
   por_hospital: GestorGrupo[]
   por_regiao: GestorGrupo[]
-  pacientes_dia: PacienteDia[]
+  /** Só com o servidor anterior a 17/12/2026, que manda a lista inteira junto com os
+   *  números. O atual a entrega em partes (`GestorPacientes`). */
+  pacientes_dia?: PacienteDia[]
+  /** Quantos pacientes do período há em cada situação. Ausente com o servidor antigo. */
+  situacoes?: Record<'prorrogados' | 'negociacao' | 'aguardando_aceite' | 'homecare', number>
   /** Altas da lista por motivo, maior primeiro. `motivo` "" = alta sem motivo. */
   altas_por_motivo?: { motivo: string; total: number }[]
 }
 
 export interface GestorFiltros {
   operadoras: Array<{ key: string; nome: string }>
-  hospitais: Array<{ key: string; nome: string; operadora_key?: string }>
+  /** `operadoras`: as que têm paciente no hospital (só no Gestor; ausente com o servidor
+   *  anterior a 17/12/2026). `operadora_key` é a principal dele. */
+  hospitais: Array<{ key: string; nome: string; operadora_key?: string; operadoras?: string[] }>
   regioes: string[]
+}
+
+/** GET /api/gestor/pacientes: os primeiros do recorte e quantos são ao todo. */
+export interface GestorPacientes {
+  pacientes: PacienteDia[]
+  total: number
 }
 
 // GET /api/gestor devolve métricas e filtros juntos, num único payload aninhado.
@@ -1538,8 +1550,20 @@ export interface KanbanPayload {
   /** Qual board o backend montou: 'tecnico' (só análise técnica), 'administrativo'
    *  (2 operacionais) ou 'admin' (quadro completo: operacionais + análise técnica). */
   papel?: 'tecnico' | 'administrativo' | 'admin'
+  /** Os primeiros cards de cada coluna, já filtrados e na ordem escolhida. */
   tarefas: KanbanColunas
   filtros: GestorFiltros
+  /** Cards por coluna com os filtros da barra, contando os que não vieram. O
+   *  servidor antigo não manda daqui para baixo (ver `emPartes` em prioridade.ts). */
+  totais: Record<string, number>
+  /** Cards por coluna, sem filtro nenhum. */
+  gerais: Record<string, number>
+  /** Quantos pacientes cada chip alcança, por aba. */
+  contagens: Record<'pacientes' | 'acompanhamento', Record<string, number>>
+  contagens_censo: Record<'operadoras' | 'faixas', Record<string, number>>
+  operadoras_censo: Array<{ key: string; nome: string }>
+  /** Pacientes, e não cards: o mesmo pode estar em duas colunas. */
+  pacientes_acompanhamento: number
 }
 
 /** Corpo de POST /api/kanban/analise/{id}/concluir — o parecer do técnico interno. */

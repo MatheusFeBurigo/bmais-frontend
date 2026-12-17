@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { KanbanTarefa } from '../types/api'
-import type { CensoAlvo } from '../services/kanban.service'
+import { CARDS_POR_COLUNA, type CensoAlvo } from '../services/kanban.service'
 import { usePageHeader } from '../components/PageHeader'
 import { useAuth } from '../auth/AuthContext'
 import { ehSomenteLeitura, podeExecutar, podeVer, podeVerFichaPaciente } from '../auth/permissions'
@@ -13,6 +13,7 @@ import {
   useAnotarCenso, useDesfazerAtualizado, useDesfazerCobranca, useKanban, useMarcarAtualizado,
   useMarcarCobrado,
 } from '../hooks/useKanban'
+import { useDebounce } from '../hooks/useCid'
 import { usePrefetchInternacao } from '../hooks/useInternacao'
 import { localStyles } from '../components/kanban/kanban.styles'
 import { KanbanCard } from '../components/kanban/KanbanCard'
@@ -20,13 +21,14 @@ import { QuadroPendencias } from '../components/pendencias/QuadroPendencias'
 import { useMinhasPendencias } from '../hooks/usePendencias'
 import { KanbanFiltros } from '../components/kanban/KanbanFiltros'
 import { ColunaInfo } from '../components/kanban/ColunaInfo'
+import { VerMais } from '../components/kanban/VerMais'
 import { QuadroAbas, type AbaQuadro } from '../components/kanban/BarraQuadro'
 import CensoDrawer from '../components/kanban/CensoDrawer'
 import { AnotacaoCensoModal } from '../components/kanban/AnotacaoCensoModal'
 import {
   ACOES_CENSO, desfazerAtualizadoSucesso, type AcaoCenso, type ExecutarCenso,
 } from '../components/kanban/acoesCenso'
-import { contarCensos, contarChips, recortarColuna, type Recorte } from '../components/kanban/prioridade'
+import type { Recorte } from '../components/kanban/prioridade'
 // Definição de cada coluna (rótulo, cor, descrição) vive em components/kanban/
 // colunas.ts: a Volumetria reusa os mesmos textos para a quebra de demandas.
 import {
@@ -96,7 +98,25 @@ export default function Kanban() {
   // silenciosa (27/11/2026): o quadro segue usável e o React Query troca só os
   // cards que mudaram, que andam de coluna sozinhos. Antes o quadro inteiro
   // ficava esmaecido enquanto o pedido estava no ar (2 a 9 s no QA, a cada 30 s).
-  const { data, isLoading, isError } = useKanban()
+  // Recorte da tela: busca + chips de prioridade + hospital + ordenação. Cada
+  // coluna mostra os primeiros cards, então quem filtra é o servidor, que tem todos.
+  const [recorte, setRecorte] = useState<Recorte>({
+    busca: '', chips: [], hospital: '', ordem: 'prioridade', operadora: '', atraso: '', ordemCenso: 'padrao',
+  })
+  // A procura sai quando a pessoa para de digitar, e não a cada tecla.
+  const recortePedido = { ...recorte, busca: useDebounce(recorte.busca.trim(), 300) }
+  // "Ver mais" por coluna. Vale para os filtros em que foi clicado: mudou um
+  // deles, as colunas voltam ao tamanho inicial.
+  const chaveRecorte = JSON.stringify(recortePedido)
+  const [abertos, setAbertos] = useState<{ chave: string; porColuna: Record<string, number> }>(
+    { chave: chaveRecorte, porColuna: {} })
+  if (abertos.chave !== chaveRecorte) setAbertos({ chave: chaveRecorte, porColuna: {} })
+  const mais = abertos.chave === chaveRecorte ? abertos.porColuna : {}
+  const verMais = (coluna: string, n: number) =>
+    setAbertos({ chave: chaveRecorte, porColuna: { ...mais, [coluna]: n } })
+  const { data, isLoading, isError, isPlaceholderData, refetch } = useKanban({ recorte: recortePedido, mais })
+  // Filtro novo a caminho: os cards em tela são os do anterior.
+  const filtrando = isPlaceholderData && Object.keys(mais).length === 0
   const cobrar = useMarcarCobrado()
   const desfazer = useDesfazerCobranca()
   const atualizar = useMarcarAtualizado()
@@ -123,12 +143,6 @@ export default function Kanban() {
   const [drawerId, setDrawerId] = useState<number | null>(null)
   const location = useLocation()
   const [toast, setToast] = useState<string | null>(null)
-  // Recorte da tela: busca + chips de prioridade + hospital + ordenação. Tudo é
-  // aplicado no cliente sobre o payload que já veio (o quadro inteiro está em
-  // memória), então trocar de filtro não custa uma ida ao servidor.
-  const [recorte, setRecorte] = useState<Recorte>({
-    busca: '', chips: [], hospital: '', ordem: 'prioridade', operadora: '', atraso: '', ordemCenso: 'padrao',
-  })
   // A aba pode vir no endereço (`?aba=pendencias`, do aviso de pendência nova).
   // `location.key` muda a cada navegação: o mesmo link, clicado de novo já em
   // Tarefas, volta a escolher a aba.
@@ -170,81 +184,23 @@ export default function Kanban() {
     : (quadro === 'censos' ? COLUNAS_CENSO
       : quadro === 'acompanhamento' ? COLUNAS_ACOMPANHAMENTO : COLUNAS_PACIENTE)
       .filter((c) => !data?.tarefas || c.key in data.tarefas)
-  // Os chips clínicos não se aplicam a card de hospital: um chip ligado no
-  // quadro de pacientes esvaziaria o de censos ao trocar de aba.
-  // Operadora e atraso são o inverso: só existem no de censos.
-  const recorteEfetivo = useMemo(
-    () => (quadro === 'censos' ? { ...recorte, chips: [] } : { ...recorte, operadora: '', atraso: '' as const }),
-    [quadro, recorte])
 
-  const tarefasRaw = data?.tarefas
-  // Opções do filtro de operadora tiradas dos próprios cards de censo: é
-  // exatamente o que dá para filtrar, já no escopo do usuário.
-  const operadorasCenso = useMemo(() => {
-    const m = new Map<string, string>()
-    for (const c of COLUNAS_CENSO) {
-      for (const t of tarefasRaw?.[c.key] ?? []) {
-        if (t.operadora_key) m.set(t.operadora_key, t.operadora_nome || t.operadora_key)
-      }
-    }
-    return [...m].map(([key, nome]) => ({ key, nome }))
-      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-  }, [tarefasRaw])
-  // Aplica o recorte a cada coluna, preservando a estrutura por coluna do payload.
-  const tarefas = useMemo(() => {
-    if (!tarefasRaw) return tarefasRaw
-    const filtrado = {} as NonNullable<typeof tarefasRaw>
-    for (const key of Object.keys(tarefasRaw) as Array<keyof typeof tarefasRaw>) {
-      filtrado[key] = recortarColuna(tarefasRaw[key] ?? [], recorteEfetivo)
-    }
-    return filtrado
-  }, [tarefasRaw, recorteEfetivo])
-
-  // Contagem dos chips sobre o quadro INTEIRO (sem os demais filtros): o número
-  // ao lado do chip precisa dizer quantos casos existem, não quantos sobraram do
-  // recorte atual — senão marcar um chip zeraria os outros e esconderia o resto.
-  // Só as colunas da aba aberta, e cada card uma vez: o mesmo paciente pode
-  // estar na fila e no Acompanhamento, ou em Prorrogados e em Negociação.
-  const chavesDaAba = colunas.map((c) => c.key).join(',')
-  const contagens = useMemo(() => {
-    const unicos = new Map<string | number, KanbanTarefa>()
-    for (const key of chavesDaAba.split(',')) {
-      for (const t of tarefasRaw?.[key as keyof typeof tarefasRaw] ?? []) unicos.set(t.id, t)
-    }
-    return contarChips([...unicos.values()])
-  }, [tarefasRaw, chavesDaAba])
-  // Mesma ideia para o quadro de censos: por operadora e por faixa de atraso.
-  const contagensCenso = useMemo(
-    () => contarCensos(COLUNAS_CENSO.flatMap((c) => tarefasRaw?.[c.key] ?? [])),
-    [tarefasRaw])
-  const total = tarefas
-    ? colunas.reduce((s, c) => s + (tarefas[c.key]?.length ?? 0), 0)
-    : 0
-  // Total sem recorte: o contador "X de Y" da barra precisa do universo, para o
-  // usuário perceber o quanto o filtro está escondendo.
-  const totalGeral = tarefasRaw
-    ? colunas.reduce((s, c) => s + (tarefasRaw[c.key]?.length ?? 0), 0)
-    : 0
-
-  const pendentes = tarefas
-    ? colunas.filter((c) => !SEM_ACAO.has(c.key))
-      .reduce((s, c) => s + (tarefas[c.key]?.length ?? 0), 0)
-    : 0
-  // Tamanho de cada quadro nas abas, sem recorte e só com o que é tarefa.
-  const contarQuadro = (cols: ColunaKanban[]) => (tarefasRaw
-    ? cols.filter((c) => !SEM_ACAO.has(c.key))
-      .reduce((s, c) => s + (tarefasRaw[c.key]?.length ?? 0), 0)
-    : 0)
-  // Acompanhamento: pacientes, não cards (o mesmo pode estar em duas colunas).
-  const contarAcompanhamento = () => new Set(COLUNAS_ACOMPANHAMENTO
-    .flatMap((c) => tarefasRaw?.[c.key] ?? []).map((t) => t.internacao_id)).size
+  const tarefas = data?.tarefas
+  // Os números contam todos os cards, e não só os que estão em tela: `totais` com
+  // os filtros, `gerais` sem (o "X de Y" da barra, as abas).
+  const somar = (n: Record<string, number> | undefined, cols: ColunaKanban[]) =>
+    cols.reduce((s, c) => s + (n?.[c.key] ?? 0), 0)
+  const soTarefas = (cols: ColunaKanban[]) => cols.filter((c) => !SEM_ACAO.has(c.key))
+  const total = somar(data?.totais, colunas)
+  const totalGeral = somar(data?.gerais, colunas)
+  const pendentes = somar(data?.totais, soTarefas(colunas))
   // O balão de cada aba diz o que o número conta; vermelho só onde é trabalho.
   const abas: AbaQuadro[] = quadros.map((q) => (q === 'pacientes'
-    ? { key: q, label: 'Pacientes', count: contarQuadro(COLUNAS_PACIENTE), legenda: 'tarefas pendentes', alerta: true }
+    ? { key: q, label: 'Pacientes', count: somar(data?.gerais, soTarefas(COLUNAS_PACIENTE)), legenda: 'tarefas pendentes', alerta: true }
     : q === 'censos'
-      ? { key: q, label: 'Censos', count: contarQuadro(COLUNAS_CENSO), legenda: 'cobranças de censo pendentes', alerta: true }
+      ? { key: q, label: 'Censos', count: somar(data?.gerais, soTarefas(COLUNAS_CENSO)), legenda: 'cobranças de censo pendentes', alerta: true }
       : q === 'acompanhamento'
-        ? { key: q, label: 'Acompanhamento', count: contarAcompanhamento(), legenda: 'pacientes prorrogados, em negociação ou em home care' }
+        ? { key: q, label: 'Acompanhamento', count: data?.pacientes_acompanhamento ?? 0, legenda: 'pacientes prorrogados, em negociação ou em home care' }
         // As abertas (pendentes e aguardando), recebidas e pedidas.
         : { key: q, label: 'Pendências', count: abertasAvulsas, legenda: 'pendências abertas', alerta: true }))
 
@@ -259,11 +215,8 @@ export default function Kanban() {
   // (abrir modal, mutação otimista). prefetch/cobrar e os setters de
   // useState já são estáveis, então as deps não mudam entre renders.
   const abrirPaciente = useCallback((t: KanbanTarefa) => {
-    if (t.internacao_id) {
-      prefetch(t.internacao_id)
-      setDrawerId(t.internacao_id)
-    }
-  }, [prefetch])
+    if (t.internacao_id) setDrawerId(t.internacao_id)
+  }, [])
 
   // Card de aprovação (13/10/2026): a análise é na ficha do paciente, com o
   // relatório aberto e Editar/Aprovar no rodapé dele. Quem não abre a ficha
@@ -309,6 +262,9 @@ export default function Kanban() {
     try {
       const res = await mutacoesRef.current.desfazerAtualizado(alvo)
       setToast(desfazerAtualizadoSucesso(t, res.solicitado))
+      // Desfeito, o card volta para uma coluna que só o servidor sabe, e pode
+      // ficar depois dos que estão em tela: o painel lateral não o acompanharia.
+      if (!res.solicitado) setCensoAberto(null)
     } catch (e) {
       setToast((e as Error).message || 'Não foi possível desfazer. Tente de novo.')
     }
@@ -322,16 +278,13 @@ export default function Kanban() {
   const abrirCenso = useCallback((t: KanbanTarefa) => {
     if (t.hospital_key) setCensoAberto(t)
   }, [])
-  // O card aberto, relido do quadro (vivo); o retrato se ele saiu do payload.
-  const censoVivo = useMemo(() => {
-    if (!censoAberto) return null
-    const chave = chaveCenso(censoAberto)
-    for (const c of COLUNAS_CENSO) {
-      const achado = tarefasRaw?.[c.key]?.find((t) => chaveCenso(t) === chave)
-      if (achado) return achado
-    }
-    return censoAberto
-  }, [censoAberto, tarefasRaw])
+  // O card aberto, relido do quadro (vivo). Se sair dos que estão em tela, fica
+  // como estava da última vez.
+  const chaveAberta = censoAberto && chaveCenso(censoAberto)
+  const achado = chaveAberta
+    ? COLUNAS_CENSO.flatMap((c) => tarefas?.[c.key] ?? []).find((t) => chaveCenso(t) === chaveAberta)
+    : undefined
+  if (achado && achado !== censoAberto) setCensoAberto(achado)
 
   return (
     <>
@@ -340,7 +293,12 @@ export default function Kanban() {
       {isLoading && <LoadingState label="Carregando tarefas…" />}
       {/* Só sem quadro em tela: uma busca de fundo que falha mantém o quadro
           que já está aberto, e a próxima tenta de novo. */}
-      {isError && !data && <div className="empty-state t-danger">Erro ao carregar o quadro.</div>}
+      {isError && !data && (
+        <div className="empty-state">
+          Não foi possível carregar o quadro.{' '}
+          <button className="btn btn-outline btn-sm" onClick={() => void refetch()}>Tentar de novo</button>
+        </div>
+      )}
 
       {/* Defesa contra descompasso backend/frontend: se o payload chegou mas SEM
           a chave `tarefas` (backend numa versão anterior, ainda não reiniciado),
@@ -354,7 +312,7 @@ export default function Kanban() {
 
       {/* Cabeçalho do quadro (13/11/2026): as abas e a barra de priorização
           (busca, filtros, ordem) num cartão só. */}
-      {tarefasRaw && (quadros.length > 1 || !naPendencias) && (
+      {tarefas && (quadros.length > 1 || !naPendencias) && (
         <div className={`kb-toolbar${naPendencias ? ' so-abas' : ''}`}>
           {quadros.length > 1 && (
             <QuadroAbas abas={abas} ativa={quadro} onChange={(k) => escolherQuadro(k as Quadro)} />
@@ -362,11 +320,11 @@ export default function Kanban() {
           {!naPendencias && (
             <KanbanFiltros
               censos={quadro === 'censos'}
-              operadoras={operadorasCenso}
+              operadoras={data?.operadoras_censo ?? []}
               recorte={recorte}
               onChange={setRecorte}
-              contagens={contagens}
-              contagensCenso={contagensCenso}
+              contagens={data?.contagens?.[quadro === 'acompanhamento' ? 'acompanhamento' : 'pacientes'] ?? {}}
+              contagensCenso={data?.contagens_censo}
               hospitais={data?.filtros?.hospitais ?? []}
               totalVisivel={total}
               totalGeral={totalGeral}
@@ -393,7 +351,8 @@ export default function Kanban() {
 
       {tarefas && !naPendencias && (
         <div
-          className="kb-board"
+          className={`kb-board${filtrando ? ' filtrando' : ''}`}
+          aria-busy={filtrando}
           // minmax(N, 1fr): as colunas dividem a largura por igual e param de
           // encolher no mínimo. Sem o mínimo ficariam ilegíveis; sem o 1fr,
           // sobraria espaço vazio à direita em telas largas. O quadro de
@@ -404,13 +363,15 @@ export default function Kanban() {
         >
           {colunas.map((col) => {
             const itens = tarefas[col.key] ?? []
+            const faltam = (data?.totais?.[col.key] ?? itens.length) - itens.length
+            const abrindo = isPlaceholderData && (mais[col.key] ?? 0) > itens.length
             return (
               <section className="kb-col" key={col.key} style={{ ['--kb-cor' as string]: col.cor }}>
                 <header className="kb-col-head">
                   <div className="kb-col-title-row">
                     <span className="kb-col-title">{col.titulo}</span>
                     <ColunaInfo texto={col.descricao} />
-                    <span className="kb-col-count">{itens.length}</span>
+                    <span className="kb-col-count">{itens.length + faltam}</span>
                   </div>
                 </header>
                 <div className="kb-col-body">
@@ -434,6 +395,8 @@ export default function Kanban() {
                   {itens.length === 0 && (
                     <div className="kb-empty">{VAZIO[col.key] ?? 'Nenhuma tarefa aqui'}</div>
                   )}
+                  <VerMais faltam={faltam} carregando={abrindo}
+                           onClick={() => verMais(col.key, itens.length + CARDS_POR_COLUNA)} />
                 </div>
               </section>
             )
@@ -441,11 +404,11 @@ export default function Kanban() {
         </div>
       )}
 
-      {censoVivo && (
+      {censoAberto && (
         <CensoDrawer
-          tarefa={censoVivo}
+          tarefa={censoAberto}
           podeEscrever={!somenteLeitura}
-          ocupado={ocupados.has(chaveCenso(censoVivo))}
+          ocupado={ocupados.has(chaveCenso(censoAberto))}
           onExecutar={executarCenso}
           onDesfazerAtualizado={desfazerAtualizadoCenso}
           onClose={() => setCensoAberto(null)}

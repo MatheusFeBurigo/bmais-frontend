@@ -1,6 +1,6 @@
 // Serviço de dados do domínio "gestor" (fluxo diário de internações).
 import { apiFetch } from '../api/client'
-import type { GestorResposta } from '../types/api'
+import type { GestorPacientes, GestorResposta } from '../types/api'
 
 export interface GestorParams {
   data?: string
@@ -15,15 +15,30 @@ export interface GestorParams {
   fim?: string
 }
 
-/** Métricas de fluxo + opções de filtro num único payload ({ metrics, filtros }). */
-export function fetchGestor(params: GestorParams): Promise<GestorResposta> {
+/** O recorte da lista, por cima dos filtros do painel. `limite` nulo = todos. */
+export interface RecorteLista {
+  faixa: string
+  situacao: string
+  limite: number | null
+}
+
+/** Só os parâmetros preenchidos. */
+function consulta(valores: Record<string, string | number | null | undefined>): string {
   const qs = new URLSearchParams()
-  if (params.data) qs.set('data', params.data)
-  if (params.operadora) qs.set('operadora', params.operadora)
-  if (params.hospital) qs.set('hospital', params.hospital)
-  if (params.regiao) qs.set('regiao', params.regiao)
-  if (params.janela) qs.set('janela', params.janela)
-  if (params.inicio) qs.set('inicio', params.inicio)
-  if (params.fim) qs.set('fim', params.fim)
-  return apiFetch<GestorResposta>(`/gestor?${qs.toString()}`)
+  for (const [k, v] of Object.entries(valores)) if (v) qs.set(k, String(v))
+  return qs.toString()
+}
+
+const PARAMS = ({ data, operadora, hospital, regiao, inicio, fim }: GestorParams) =>
+  ({ data, operadora, hospital, regiao, inicio, fim })
+
+/** Métricas de fluxo + opções de filtro num único payload ({ metrics, filtros }), sem a
+ *  lista de pacientes: num mês da produção ela sozinha passava de 7 MB. */
+export function fetchGestor(params: GestorParams): Promise<GestorResposta> {
+  return apiFetch<GestorResposta>(`/gestor?${consulta({ ...PARAMS(params), janela: params.janela, resumo: 'true' })}`)
+}
+
+/** Os pacientes do período. A janela do gráfico não muda a lista. */
+export function fetchGestorPacientes(params: GestorParams, recorte: RecorteLista): Promise<GestorPacientes> {
+  return apiFetch<GestorPacientes>(`/gestor/pacientes?${consulta({ ...PARAMS(params), ...recorte })}`)
 }

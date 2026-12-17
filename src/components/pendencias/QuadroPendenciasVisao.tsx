@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Pendencia, SituacaoPendencia } from '../../types/api'
 import { ColunaInfo } from '../kanban/ColunaInfo'
+import { EmPartes } from '../kanban/VerMais'
 import { estilosPendencias } from './pendencias.styles'
 
 type Filtro = 'todas' | 'recebida' | 'pedida'
@@ -80,7 +81,7 @@ export function QuadroPendenciasVisao({ pendencias, podePedir, onNova, cartao }:
                 </div>
               </header>
               <div className="kb-col-body">
-                {itens.map((p) => <div key={p.id}>{cartao(p)}</div>)}
+                <EmPartes>{itens.map((p) => <div key={p.id}>{cartao(p)}</div>)}</EmPartes>
                 {itens.length === 0 && <div className="kb-empty">{col.vazio}</div>}
               </div>
             </section>

@@ -59,7 +59,7 @@ export function ModuloOperacional({ irPara }: Props) {
         titulo="Encontrar um paciente específico"
         passos={[
           { n: 1, titulo: "Clique na lupa e digite", corpo: <>A lupa fica no fim dos filtros rápidos e abre o campo de busca. Vale o nome do segurado, o número de atendimento ou a senha de autorização. Não precisa digitar o nome inteiro.</> },
-          { n: 2, titulo: "Quem já saiu aparece junto", corpo: <>A partir de duas letras, a busca procura também entre as altas: quem já saiu entra no fim da lista, com o selo <strong>Alta</strong> e a data da alta. Com um card de status do topo escolhido, a busca fica só nos internados.</> },
+          { n: 2, titulo: "Quem já saiu aparece junto", corpo: <>A partir de três letras, a busca procura também entre as altas: quem já saiu entra no fim da lista, com o selo <strong>Alta</strong> e a data da alta. Com um card de status do topo escolhido, a busca fica só nos internados.</> },
           { n: 3, titulo: "Clique na linha para abrir a ficha", corpo: <>Se nem assim aparecer, confira se a operadora e o hospital escolhidos no topo são os dele, e se não ficou ligado um período ou um filtro rápido: a busca procura só dentro da lista já recortada.</> },
         ]}
       >
@@ -176,8 +176,8 @@ export function ModuloOperacional({ irPara }: Props) {
         <tr><Key>Clicar numa linha</Key><td>Abre a <strong>ficha rápida do paciente</strong> em painel lateral: dias internado, dias sem relatório, leito, timeline da internação{ACOES_NO_PAINEL ? ' e, para técnico, gestor e operacional, o formulário de registrar relatório' : ''}. O nome do hospital abre a ficha dele, e um relatório da timeline abre o relatório. No topo ficam <strong>Detalhes</strong>, que leva à ficha completa, e, em paciente da Porto, <strong>Formulário Porto</strong>; o analista não vê os dois nem abre os relatórios. Técnico, coordenador técnico, gestor, operacional e coordenador operacional têm ainda o botão <strong>Alta</strong>, no rodapé; em quem saiu por alta dada à mão ou automática, ele vira <strong>Desfazer alta</strong>.</td></tr>
         <tr><Key>Clicar no hospital</Key><td>Abre a ficha do hospital, com indicadores, operadoras atendidas, dados cadastrais e histórico de censos sob demanda.<SoGestao> Gestor e diretor têm ainda <strong>Abrir cadastro</strong>, que leva ao cadastro do hospital em Configurações.</SoGestao></td></tr>
         <tr><Key>Adicionar paciente</Key><td>Cadastro manual: operadora, hospital, nome ou senha (um dos dois é obrigatório), atendimento, situação (internado ou alta), data de entrada, data de alta quando for o caso e, opcionalmente, leito, especialidade e médico. Não duplica: se o atendimento já existir no hospital, avisa que o paciente não foi duplicado.</td></tr>
-        <tr><Key>Exportar</Key><td>Gera a planilha de controle de auditoria. Com algum filtro ligado (card de status, hospital, busca, filtro rápido ou período), a primeira opção já vem marcada: <strong>Com os filtros do painel</strong>, só com os pacientes que a lista mostra, de todas as páginas. Se a lista ainda não tinha vindo inteira, a opção mostra <strong>carregando a lista…</strong> e libera o botão quando ela chega. As outras dão a planilha inteira, sem os filtros da tela: da operadora aberta, ou de todas num único arquivo, com uma aba por hospital.</td></tr>
-        <tr><Key>Próxima / Anterior</Key><td>A lista mostra 50 pacientes por página e abre com as 5 primeiras páginas, para aparecer mais rápido. Ao chegar na quinta, as 5 seguintes já vêm em segundo plano, e assim por diante; se a página ainda não tiver chegado, a tabela mostra <strong>Carregando mais pacientes…</strong>. A contagem e o total de páginas são sempre os da lista inteira. Busca, filtros rápidos, período e ordenação trazem a lista inteira de uma vez, porque recortam todos os pacientes.</td></tr>
+        <tr><Key>Exportar</Key><td>Gera a planilha de controle de auditoria. Com algum filtro ligado (card de status, hospital, busca, filtro rápido ou período), a primeira opção já vem marcada: <strong>Com os filtros do painel</strong>, só com os pacientes que a lista mostra, de todas as páginas. Enquanto a lista inteira chega, a opção mostra <strong>carregando a lista…</strong>, e o botão é liberado em seguida. As outras dão a planilha inteira, sem os filtros da tela: da operadora aberta, ou de todas num único arquivo, com uma aba por hospital.</td></tr>
+        <tr><Key>Próxima / Anterior</Key><td>A lista mostra 50 pacientes por página. A contagem, o total de páginas, a busca, os filtros e a ordenação valem sempre para a lista inteira, e não só para a página aberta.</td></tr>
         <tr><Key>Atualizar</Key><td>Recarrega lista, indicadores e contagens da barra lateral. A tela também se atualiza sozinha enquanto está à vista e ao voltar para ela; ao lado do botão, <strong>Atualizado</strong> mostra a hora dos dados na tela.</td></tr>
       </Tabela>
     </>
@@ -696,6 +696,11 @@ export function ModuloKanban({ irPara }: Props) {
         Uma tarefa permanece na sua coluna até ser resolvida, e então deixa o quadro. As colunas não
         são fases de um mesmo item: indicam o tipo de providência necessária.
         {ACOES_NO_PAINEL ? ' A exceção é o agendamento, que de fato move o card, conforme descrito adiante.' : ''}
+      </p>
+      <p>
+        Cada coluna abre com os 20 primeiros cards. <strong>Ver mais</strong>, no fim dela, abre os
+        20 seguintes. O número ao lado do título conta todos, e a busca e os filtros também procuram
+        nos que ainda não estão à mostra.
       </p>
 
       <h3>As colunas de pacientes</h3>

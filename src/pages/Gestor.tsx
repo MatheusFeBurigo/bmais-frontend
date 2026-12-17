@@ -23,12 +23,12 @@ export default function Gestor() {
   const [toast, setToast] = useState<string | null>(null)
   const prefetchPaciente = usePrefetchInternacao()
 
-  const v = useGestorView()
-  const { m, filtros } = v
   // Aba na URL (?aba=acompanhamento), para o link abrir direto nela. Os demais
   // filtros valem nas duas abas.
   const [params] = useSearchParams()
   const aba = params.get('aba') === 'acompanhamento' ? 'acompanhamento' : 'geral'
+  const v = useGestorView(aba)
+  const { m, filtros } = v
 
   usePageHeader({ title: 'Painel do Gestor', subtitle: v.subtitle })
 
@@ -71,10 +71,15 @@ export default function Gestor() {
       {v.isLoading && <LoadingState label="Carregando painel…" />}
       {v.isError && <div className="empty-state t-danger">Erro ao carregar o painel.</div>}
 
-      {m && aba === 'acompanhamento' && (
+      {m && aba === 'acompanhamento' && !v.acompanhamento.pacientes && (
+        v.acompanhamento.erro ? <div className="empty-state t-danger">Erro ao carregar os pacientes.</div>
+          : <LoadingState label="Carregando pacientes…" />
+      )}
+      {m && aba === 'acompanhamento' && v.acompanhamento.pacientes && (
         <div className={`gestor-conteudo${v.atualizando ? ' atualizando' : ''}`}>
           <AcompanhamentoView
             m={m}
+            pacientes={v.acompanhamento.pacientes}
             situacao={v.situacao}
             onSituacao={v.toggleSituacao}
             contagens={v.contagensSituacao}
@@ -198,7 +203,7 @@ export default function Gestor() {
               <div className="card-title">
                 Pacientes {v.modoIntervalo ? `do período (${m.dia_label})` : v.diaHistorico ? `de ${m.dia_label}` : 'internados'}
                 {v.nomeHospFiltrado && <span style={{ color: 'var(--muted)', fontWeight: 500 }}> · {v.nomeHospFiltrado}</span>}
-                {' · '}<span>{v.visiveis.length}</span>
+                {v.lista.total !== undefined && <>{' · '}<span>{v.lista.total}</span></>}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <span className={`pill-faixa${v.faixa === '' ? ' active' : ''}`} onClick={() => v.toggleFaixa('')}>Todos</span>
@@ -232,7 +237,13 @@ export default function Gestor() {
                 ))}
               </div>
             )}
-            <TabelaPacientes pacientes={v.visiveis} onSelecionar={setDrawerId} onPrefetch={prefetchPaciente} vazio={v.situacao ? 'Nenhum paciente com esta situação' : v.modoIntervalo ? 'Nenhum paciente neste período' : v.diaHistorico ? 'Nenhum paciente neste dia' : 'Nenhum paciente internado'} />
+            {!v.lista.pacientes ? (
+              v.lista.erro ? <div className="empty-state t-danger">Erro ao carregar os pacientes.</div>
+                : <LoadingState label="Carregando pacientes…" style={{ minHeight: 480 }} />
+            ) : (
+            <TabelaPacientes pacientes={v.lista.pacientes} total={v.lista.total} onVerMais={v.lista.verMais} chegando={v.lista.chegando}
+              onSelecionar={setDrawerId} onPrefetch={prefetchPaciente} vazio={v.situacao ? 'Nenhum paciente com esta situação' : v.modoIntervalo ? 'Nenhum paciente neste período' : v.diaHistorico ? 'Nenhum paciente neste dia' : 'Nenhum paciente internado'} />
+            )}
           </div>
 
           </Deferred>

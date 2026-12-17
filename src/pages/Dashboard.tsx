@@ -15,17 +15,17 @@ import { Deferred } from '../components/Deferred'
 import InternadosTable from '../components/internados/InternadosTable'
 import HospitalDetalhesModal from '../components/HospitalDetalhesModal'
 import { TabelaSkeleton } from '../components/internados/DashboardSkeleton'
-import { useDashboard, useDashboardOverview, useAtualizarVisaoGeral, usePrefetchDashboard } from '../hooks/useDashboard'
+import { useDashboard, useDashboardOverview, useAtualizarVisaoGeral, useIdsDaLista } from '../hooks/useDashboard'
+import { useDebounce } from '../hooks/useCid'
 import { usePrefetchInternacao } from '../hooks/useInternacao'
 import { useIsFetching } from '@tanstack/react-query'
 import { queryRoots } from '../lib/queryKeys'
 import { AUTO_REFRESH_MS } from '../lib/autoRefresh'
 import {
-  LOTE_LISTA, NOME_TODAS, OPERADORA_TODAS, PACIENTES_POR_PAGINA, PAGINAS_POR_LOTE, type EscopoPacientes,
+  NOME_TODAS, OPERADORA_TODAS, PACIENTES_POR_PAGINA, type EscopoPacientes,
 } from '../services/dashboard.service'
-import { dataBR, hojeISO, isoDeCenso } from '../lib/datas'
-import { etiquetaProrrogacao } from '../lib/prorrogacao'
-import { ehAlta } from '../lib/statusRelatorio'
+import { dataBR, hojeISO } from '../lib/datas'
+import type { FiltrosLista, OrdemLista } from '../lib/listaPainel'
 import type {
   DashboardOverview, DashboardOverviewOperadora, DashboardStats, Hospital, Internacao,
 } from '../types/api'
@@ -35,9 +35,6 @@ import type {
 const STATS_SOMAVEIS = [
   'total_internados', 'sem_relatorio', 'relatorio_vencido', 'proximo_vencer',
   'relatorio_em_dia', 'em_monitoramento', 'longa_10', 'longa_30',
-  // Altas: contagem do filtro "Altas" (quantos pacientes já saíram). Some aqui
-  // porque é uma contagem de pessoas, como as demais — não um limite por operadora.
-  'altas_recentes',
 ] as const
 
 // Panorama CONSOLIDADO (todas as operadoras do escopo) derivado do overview, sem
@@ -104,9 +101,8 @@ export default function Dashboard() {
   const todas = !operadora
   const filtro = params.get('filtro') || 'todos'
   // Filtro "Altas": a lista deixa de ser os internados ativos e passa a ser quem
-  // JA recebeu alta (o backend troca a base de `ativos` para `altas`). E a unica
-  // forma de alcancar um paciente com alta por aqui: a busca desta tela filtra a
-  // lista que o backend mandou, e no modo padrao ela so tem internados.
+  // JA recebeu alta (o backend troca a base de `ativos` para `altas`). A busca
+  // tambem alcanca quem teve alta, a partir de 3 letras.
   const vendoAltas = filtro === 'altas'
   const hospital = params.get('hospital') || ''
   // Período (AAAA-MM-DD, vazio = sem limite). Recorta a lista pela data de
@@ -120,8 +116,10 @@ export default function Dashboard() {
   const verTodos = params.get('escopo') === 'todos'
   const escopo: EscopoPacientes = verTodos ? 'todos' : ''
 
-  // Filtros client-side
+  // Filtros da barra: quem recorta a lista é o servidor (17/12/2026).
   const [busca, setBusca] = useState('')
+  // A procura sai quando a pessoa para de digitar, e não a cada tecla.
+  const buscaPedida = useDebounce(busca.trim(), 300)
   const [utiOn, setUtiOn] = useState(false)
   // Prorrogados ("Em prorrogação" até 21/10/2026, renomeado a pedido do
   // usuário): ativa, termina hoje ou pausada (`etiquetaProrrogacao`).
@@ -151,7 +149,7 @@ export default function Dashboard() {
   const permRef = useRef<HTMLSpanElement>(null)
   // Ordenação da lista: '' (padrão do backend), 'sem_rel' (mais dias sem relatório
   // primeiro) ou 'dias' (mais dias internado primeiro). Ajuda a priorizar.
-  const [ordenar, setOrdenar] = useState<'' | 'sem_rel' | 'dias'>('')
+  const [ordenar, setOrdenar] = useState<OrdemLista>('')
   const [drawerId, setDrawerId] = useState<number | null>(null)
   // Hospital cuja ficha está aberta (clique no nome, na coluna Hospital).
   const [hospitalFicha, setHospitalFicha] = useState<{ key: string; nome: string } | null>(null)
@@ -162,7 +160,6 @@ export default function Dashboard() {
   const somenteLeitura = ehSomenteLeitura(role)
   const [exportOpen, setExportOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-  const [pagina, setPagina] = useState(1)
   const prefetchPaciente = usePrefetchInternacao()
 
   // Panorama de TODAS as operadoras (recortado ao escopo do usuário) num disparo:
@@ -175,36 +172,32 @@ export default function Dashboard() {
   // (sem área a pessoa já vê a rede inteira).
   const podeVerTodos = Boolean(overview?.visao?.pode_ver_todos)
 
-  // Lista em lotes (09/11/2026): a tela abre com as PAGINAS_POR_LOTE primeiras
-  // páginas e pede o lote seguinte conforme a pessoa avança. Busca, filtros
-  // rápidos, datas e ordenação recortam no navegador, então pedem a lista
-  // inteira; a exportação com os filtros da tela também, para não sair só um
-  // pedaço. Os lotes valem para a visão aberta: trocar de operadora, filtro,
-  // hospital ou escopo volta ao primeiro lote sem um pedido a mais.
-  const chaveVisao = [operadora, filtro, hospital, escopo].join('|')
-  const [lotesDaVisao, setLotesDaVisao] = useState({ chave: chaveVisao, n: 1 })
-  const lotes = lotesDaVisao.chave === chaveVisao ? lotesDaVisao.n : 1
-  const filtroLocal = busca.trim() !== '' || utiOn || soProrrogados || soPausadas || eventoOn || aprovacaoOn
-    || permanencia != null || ordenar !== '' || Boolean(dataDe || dataAte)
-  const exportaFiltrado = exportOpen && (filtro !== 'todos' || Boolean(hospital))
-  const precisaListaInteira = filtroLocal || exportaFiltrado
-  const limite = precisaListaInteira ? 0 : LOTE_LISTA * lotes
+  // A lista vem uma página por vez, já filtrada e na ordem pedida (17/12/2026).
+  const filtros: FiltrosLista = {
+    busca: buscaPedida, uti: utiOn, prorrogados: soProrrogados, pausadas: soPausadas, evento: eventoOn,
+    aprovacao: aprovacaoOn, diasMin: permanencia, ordenar, de: dataDe, ate: dataAte,
+  }
+  const visao = { operadora, filtro, hospital, escopo, filtros }
+  // A página vale para os filtros em que foi aberta: mudou um deles, a lista
+  // volta para a primeira sem pedir antes a página velha.
+  const chaveVisao = JSON.stringify(visao)
+  const [paginaDaVisao, setPaginaDaVisao] = useState({ chave: chaveVisao, n: 1 })
+  if (paginaDaVisao.chave !== chaveVisao) setPaginaDaVisao({ chave: chaveVisao, n: 1 })
+  const pagina = paginaDaVisao.chave === chaveVisao ? paginaDaVisao.n : 1
+  const irPara = (n: number) => setPaginaDaVisao({ chave: chaveVisao, n })
 
-  // Detalhe (lista de internados) do que está aberto: uma operadora ou, sem
-  // operadora, o consolidado — o backend soma os stats e etiqueta cada linha pela
-  // operadora dona. Dispara de imediato: o consolidado nunca sai do escopo do usuário.
   const {
     data, isError, isPlaceholderData, isFetching: detalheFetching, dataUpdatedAt: detalheAtualizadoEm,
-  } = useDashboard({ operadora, filtro, hospital, escopo, limite })
+    refetch: tentarDeNovo,
+  } = useDashboard({ ...visao, pagina })
   // Troca de operadora/filtro: com keepPreviousData, os dados ANTERIORES seguem
   // na tela enquanto o novo detalhe carrega (isPlaceholderData). Sem sinal visual,
   // a lista "troca do nada". `trocando` liga um overlay sutil sobre a tabela — o
   // conteúdo atual permanece legível, mas fica claro que há um fetch em curso.
   const trocando = isPlaceholderData && detalheFetching
-  // O que está chegando é mais da MESMA lista (outro lote, ou a lista inteira
-  // para um filtro), e não outra operadora: o aviso da troca diz isso.
-  const carregandoMais = trocando && data != null && data.filtro_atual === filtro
-    && (data.hospital_atual || '') === hospital && data.operadora === (operadora || OPERADORA_TODAS)
+  // O que muda é um filtro ou a página da mesma visão, e não a operadora.
+  const mesmaVisao = data != null && data.filtro_atual === filtro
+    && data.operadora === (operadora || OPERADORA_TODAS)
 
   // Panorama do que está aberto: a operadora do overview, ou o consolidado dele.
   const consolidado = useMemo(() => consolidarOverview(overview), [overview])
@@ -300,25 +293,11 @@ export default function Dashboard() {
   const opNome = ovAtual?.op_nome ?? data?.op_nome ?? (todas ? NOME_TODAS : operadora)
   const hospitaisPanorama = ovAtual?.hospitais ?? data?.hospitais ?? SEM_HOSPITAIS
   const internacoes = data?.internacoes ?? SEM_INTERNACOES
-  // Lista parcial: só os primeiros lotes chegaram, e o total vem do servidor.
-  // Pedida a lista inteira, a parcial que ainda está na tela não conta como tal.
-  const parcial = Boolean(data?.parcial) && !precisaListaInteira
   const totalLista = data?.total_lista ?? internacoes.length
-  // Um dos dois já chegou? Governa se KPIs/hospital mostram valor ou skeleton.
-  const temPanorama = Boolean(ovAtual || data)
-
-  // A busca também acha quem já teve alta (20/10/2026: "buscar o paciente
-  // independente se internado ou alta, sem precisar clicar no filtro rápido").
-  // Com texto na busca e sem status escolhido nos cards, a lista de altas da
-  // mesma visão vem junto (a do chip "Altas", mesmo cache), e quem casa com a
-  // busca entra depois dos internados, com o selo "Alta".
-  const buscaComAltas = busca.trim().length >= 2 && filtro === 'todos'
-  const { data: dadosAltas, isPlaceholderData: altasDeOutraVisao } = useDashboard(
-    { operadora, filtro: 'altas', hospital, escopo }, { enabled: buscaComAltas })
-  // Trocou operadora/hospital: as altas da visão anterior não entram na lista.
-  const altasDaBusca = buscaComAltas && !altasDeOutraVisao
-    ? dadosAltas?.internacoes ?? SEM_INTERNACOES
-    : SEM_INTERNACOES
+  const totalVisao = data?.total_visao ?? Number(stats.total_internados || 0)
+  // O panorama já chegou? Governa se KPIs/hospital mostram valor ou skeleton. O
+  // servidor antigo também manda os números junto da lista.
+  const temPanorama = Boolean(ovAtual || data?.stats)
 
   // No consolidado, os hospitais vão agrupados por operadora (<optgroup>) — o
   // seletor diz de quem é cada hospital. Numa operadora só, lista plana como antes.
@@ -344,84 +323,20 @@ export default function Dashboard() {
     return m
   }, [overview])
 
-  const visiveis = useMemo(() => {
-    const q = busca.toLowerCase().trim()
-    const hoje = hojeISO()
-    const ids = new Set(internacoes.map((p) => p.id))
-    const base = altasDaBusca.length
-      ? [...internacoes, ...altasDaBusca.filter((p) => !ids.has(p.id))]
-      : internacoes
-    const filtrados = base.filter((p) => {
-      const nome = (p.nome || '').toLowerCase()
-      const atend = String(p.atendimento || '').toLowerCase()
-      // A senha entra na busca porque é a identificação exibida na coluna
-      // Paciente dos censos sem coluna de nome: buscar só por nome tornaria
-      // esses pacientes inencontráveis na própria tela que os lista.
-      const senha = (p.senha || '').toLowerCase()
-      const okBusca = !q || nome.includes(q) || atend.includes(q) || senha.includes(q)
-      const okUti = !utiOn || (p.tipo_leito || '').toUpperCase() === 'UTI'
-      const okProrrog = !soProrrogados
-        || (!ehAlta(p.status_relatorio) && etiquetaProrrogacao(p.prorrogacao_ate, p.prorrogacao_pausada, hoje) != null)
-      const okPausada = !soPausadas || (!ehAlta(p.status_relatorio) && Boolean(p.prorrogacao_pausada))
-      const okEvento = !eventoOn || Boolean(p.evento_adverso)
-      const okAprovacao = !aprovacaoOn || Boolean(p.relatorio_em_aprovacao)
-      // Sem data de internação não há como contar dias: sai do recorte.
-      const okPerm = permanencia == null || (p.dias != null && p.dias >= permanencia)
-      // Censo traz datas em dd/mm/aaaa ou ISO: normaliza antes de comparar. Sem
-      // data reconhecível, a linha não cabe em nenhum período e sai do recorte.
-      let okData = true
-      if (dataDe || dataAte) {
-        const d = isoDeCenso(vendoAltas ? p.data_alta : p.data_entrada)
-        okData = Boolean(d) && (!dataDe || d >= dataDe) && (!dataAte || d <= dataAte)
-      }
-      return okBusca && okUti && okProrrog && okPausada && okEvento && okAprovacao && okPerm && okData
-    })
-    if (ordenar === 'sem_rel') {
-      // Mais dias sem relatório primeiro; sem relatório (null) vai ao topo.
-      return [...filtrados].sort(
-        (a, b) => (b.dias_sem_relatorio ?? Infinity) - (a.dias_sem_relatorio ?? Infinity),
-      )
-    }
-    if (ordenar === 'dias') {
-      return [...filtrados].sort((a, b) => (b.dias ?? 0) - (a.dias ?? 0))
-    }
-    return filtrados
-  }, [internacoes, altasDaBusca, busca, utiOn, soProrrogados, soPausadas, eventoOn, aprovacaoOn, permanencia, ordenar, dataDe, dataAte, vendoAltas])
-
-  // Paginação client-side: renderizar todas as internações de uma vez trava a
-  // tabela em operadoras grandes (cada linha tem vários componentes). Fatiamos
-  // em páginas e a página some do DOM quando não está visível. Com a lista
-  // parcial, o número de páginas vem do total do servidor.
-  const totalPaginas = Math.max(1, Math.ceil((parcial ? totalLista : visiveis.length) / POR_PAGINA))
-  // Se a página atual passou do total (filtro reduziu a lista), volta à última válida.
+  const totalPaginas = Math.max(1, Math.ceil(totalLista / POR_PAGINA))
+  // A lista encolheu (alguém teve alta) e a página aberta deixou de existir.
+  if (data && !isPlaceholderData && pagina > totalPaginas) irPara(totalPaginas)
   const paginaAtual = Math.min(pagina, totalPaginas)
-  // Páginas que já chegaram. A pedida pode ainda não ter vindo: até o lote
-  // responder, a tabela segue na última que chegou, sob o aviso de carregando.
-  const paginasCarregadas = Math.max(1, Math.ceil(visiveis.length / POR_PAGINA))
-  const paginaExibida = parcial ? Math.min(paginaAtual, paginasCarregadas) : paginaAtual
-  const paginados = useMemo(
-    () => visiveis.slice((paginaExibida - 1) * POR_PAGINA, paginaExibida * POR_PAGINA),
-    [visiveis, paginaExibida],
-  )
-  // Avançou além do que chegou: pede os lotes até a página atual.
+
+  // A exportação com os filtros da tela leva a lista inteira, não só a página.
+  const recortada = filtro !== 'todos' || Boolean(hospital) || busca.trim() !== '' || utiOn || soProrrogados
+    || soPausadas || eventoOn || aprovacaoOn || permanencia != null || Boolean(dataDe || dataAte)
+  const { data: idsDaLista, isError: idsFalharam } = useIdsDaLista(visao, exportOpen && recortada)
   useEffect(() => {
-    if (parcial && paginaAtual > paginasCarregadas) {
-      setLotesDaVisao({ chave: chaveVisao, n: Math.ceil(paginaAtual / PAGINAS_POR_LOTE) })
-    }
-  }, [parcial, paginaAtual, paginasCarregadas, chaveVisao])
-  // Na última página que chegou, o lote seguinte já vem em segundo plano, e o
-  // "Próxima" abre na hora.
-  const prefetchDashboard = usePrefetchDashboard()
-  const faltaChegar = parcial && internacoes.length < totalLista
-  useEffect(() => {
-    if (faltaChegar && paginaAtual >= paginasCarregadas) {
-      prefetchDashboard(operadora, filtro, hospital, { escopo, limite: LOTE_LISTA * (lotes + 1) })
-    }
-  }, [faltaChegar, paginaAtual, paginasCarregadas, prefetchDashboard, operadora, filtro, hospital, escopo, lotes])
-  // Qualquer mudança de filtro reinicia a paginação na primeira página.
-  useEffect(() => {
-    setPagina(1)
-  }, [busca, utiOn, soProrrogados, soPausadas, eventoOn, aprovacaoOn, permanencia, ordenar, operadora, filtro, hospital, dataDe, dataAte, escopo])
+    if (!idsFalharam) return
+    setExportOpen(false)
+    setToast('Não foi possível carregar a lista. Tente de novo.')
+  }, [idsFalharam])
 
   // Chave da lista em tela: muda quando um filtro, a ordem ou a página trocam as
   // linhas, e a tabela refaz a entrada delas (senão a lista muda "do nada"). A
@@ -439,7 +354,7 @@ export default function Dashboard() {
   if (soPausadas) filtrosAtivos.push('Prorrogação pausada')
   if (eventoOn) filtrosAtivos.push('Evento adverso')
   if (aprovacaoOn) filtrosAtivos.push('Pendentes de aprovação')
-  if (altasDaBusca.length && visiveis.some((p) => ehAlta(p.status_relatorio))) filtrosAtivos.push('Busca inclui altas')
+  if (data?.com_altas && buscaPedida) filtrosAtivos.push('Busca inclui altas')
   if (permanencia != null) filtrosAtivos.push(`Longa permanência ${permanencia}d+`)
   if (dataDe || dataAte) {
     filtrosAtivos.push(
@@ -782,7 +697,7 @@ export default function Dashboard() {
               className="bm-input bm-select"
               style={{ width: 'auto', minWidth: 160 }}
               value={ordenar}
-              onChange={(e) => setOrdenar(e.target.value as '' | 'sem_rel' | 'dias')}
+              onChange={(e) => setOrdenar(e.target.value as OrdemLista)}
               title="Ordenar a lista"
             >
               <option value="">{vendoAltas ? 'Ordenar: alta mais recente' : 'Ordenar: padrão'}</option>
@@ -829,10 +744,9 @@ export default function Dashboard() {
               <div style={{ position: 'relative' }} aria-busy={trocando}>
                 <div style={trocando ? { opacity: 0.45, transition: 'opacity .15s', pointerEvents: 'none' } : undefined}>
                   <InternadosTable
-                    paginados={paginados}
-                    totalVisiveis={parcial ? totalLista : visiveis.length}
-                    totalInternacoes={parcial ? totalLista : internacoes.length}
-                    totalBackend={(vendoAltas ? stats.altas_recentes : stats.total_internados) || 0}
+                    paginados={internacoes}
+                    totalVisiveis={totalLista}
+                    totalVisao={totalVisao}
                     paginaAtual={paginaAtual}
                     totalPaginas={totalPaginas}
                     porPagina={POR_PAGINA}
@@ -848,8 +762,8 @@ export default function Dashboard() {
                     onSelecionar={setDrawerId}
                     onSelecionarHospital={setHospitalFicha}
                     onPrefetch={prefetchPaciente}
-                    onPrev={() => setPagina((p) => Math.max(1, p - 1))}
-                    onNext={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
+                    onPrev={() => irPara(Math.max(1, paginaAtual - 1))}
+                    onNext={() => irPara(Math.min(totalPaginas, paginaAtual + 1))}
                   />
                 </div>
                 {trocando && (
@@ -870,13 +784,18 @@ export default function Dashboard() {
                       }}
                     >
                       <Spinner size={15} />
-                      {carregandoMais ? 'Carregando mais pacientes…'
+                      {mesmaVisao ? 'Carregando…'
                         : todas ? 'Carregando todas as operadoras…' : `Carregando ${opNome}…`}
                     </div>
                   </div>
                 )}
               </div>
             </Deferred>
+          ) : isError ? (
+            <div className="empty-state">
+              Não foi possível carregar a lista.{' '}
+              <button className="btn btn-outline btn-sm" onClick={() => void tentarDeNovo()}>Tentar de novo</button>
+            </div>
           ) : (
             <TabelaSkeleton />
           )}
@@ -926,13 +845,8 @@ export default function Dashboard() {
           operadora={operadora}
           operadoraNome={opNome}
           somenteTodas={todas}
-          filtrado={filtrosExportacao.length
-            ? {
-                internacoes: visiveis.map((p) => p.id), filtros: filtrosExportacao,
-                // A lista inteira ainda está a caminho (a tela tinha só os
-                // primeiros lotes): exportar agora sairia só um pedaço.
-                carregando: Boolean(data?.parcial) || isPlaceholderData,
-              }
+          filtrado={recortada
+            ? { internacoes: idsDaLista ?? [], filtros: filtrosExportacao, carregando: !idsDaLista }
             : null}
           onClose={() => setExportOpen(false)}
           onError={(msg) => setToast(msg)}

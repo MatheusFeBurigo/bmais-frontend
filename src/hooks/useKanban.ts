@@ -1,11 +1,11 @@
 // Hook de estado de servidor do domínio "kanban" (tarefas do analista).
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { opcoesAutoRefresh } from '../lib/autoRefresh'
 import { queryKeys } from '../lib/queryKeys'
 import {
   anotarCenso, decidirDesfazerCenso, desfazerAtualizado, desfazerCobranca, fetchKanban,
   fetchPedidosDesfazerCenso, fetchTimelineCenso, marcarAtualizado, marcarCobrado,
-  type CensoAlvo, type MovimentoCenso,
+  type CensoAlvo, type MovimentoCenso, type PedidoQuadro,
 } from '../services/kanban.service'
 import {
   aprovarRelatorio, editarRelatorio, fetchCatalogosProrrogacao, recusarRelatorio,
@@ -18,10 +18,12 @@ import type { EstadoCenso, KanbanPayload, KanbanTarefa } from '../types/api'
 // muda ao importar censos ou registrar relatórios. O envio feito NESTA aba já
 // invalida o quadro (evento dadosAlterados); o polling cobre o censo que chega
 // por outra pessoa ou outra aba, para o card andar de coluna sem F5.
-export function useKanban() {
+// Filtro novo ou "Ver mais": o quadro em tela fica até o próximo chegar.
+export function useKanban(pedido: PedidoQuadro) {
   return useQuery({
-    queryKey: queryKeys.kanban(),
-    queryFn: fetchKanban,
+    queryKey: queryKeys.kanbanQuadro(pedido),
+    queryFn: () => fetchKanban(pedido),
+    placeholderData: keepPreviousData,
     ...opcoesAutoRefresh,
   })
 }
@@ -39,8 +41,11 @@ function moverCenso(
     t.hospital_key === alvo.hospitalKey && (t.operadora_key ?? '') === alvo.operadoraKey
   const card = origem.find(eh)
   if (!card) return atual
+  const mover = (n: Record<string, number>) => ({ ...n, [de]: n[de] - 1, [para]: (n[para] ?? 0) + 1 })
   return {
     ...atual,
+    totais: mover(atual.totais),
+    gerais: mover(atual.gerais),
     tarefas: {
       ...atual.tarefas,
       [de]: origem.filter((t) => !eh(t)),
@@ -49,16 +54,21 @@ function moverCenso(
   }
 }
 
+// Em todo quadro guardado: cada filtro usado tem o seu.
+function moverNosQuadros(qc: QueryClient, mover: (q: KanbanPayload | undefined) => KanbanPayload | undefined) {
+  qc.setQueriesData<KanbanPayload>({ queryKey: [...queryKeys.kanban(), 'quadro'] }, mover)
+  qc.invalidateQueries({ queryKey: queryKeys.kanban() })
+}
+
 // Marcar cobrado: "Censos atrasados" → "Aguardando retorno".
 export function useMarcarCobrado() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (m: MovimentoCenso) => marcarCobrado(m),
     onSuccess: (_res, alvo) => {
-      qc.setQueryData<KanbanPayload>(queryKeys.kanban(), (atual) => moverCenso(
+      moverNosQuadros(qc, (atual) => moverCenso(
         atual, alvo, 'censos_atrasados', 'aguardando_retorno',
         { cobrado_em: new Date().toISOString() }))
-      qc.invalidateQueries({ queryKey: queryKeys.kanban() })
     },
   })
 }
@@ -69,10 +79,9 @@ export function useDesfazerCobranca() {
   return useMutation({
     mutationFn: (m: MovimentoCenso) => desfazerCobranca(m),
     onSuccess: (_res, alvo) => {
-      qc.setQueryData<KanbanPayload>(queryKeys.kanban(), (atual) => moverCenso(
+      moverNosQuadros(qc, (atual) => moverCenso(
         atual, alvo, 'aguardando_retorno', 'censos_atrasados',
         { cobrado_em: null, cobrado_por: null }))
-      qc.invalidateQueries({ queryKey: queryKeys.kanban() })
     },
   })
 }
@@ -85,10 +94,9 @@ export function useMarcarAtualizado() {
     mutationFn: (m: MovimentoCenso) => marcarAtualizado(m),
     onSuccess: (_res, alvo) => {
       const extra = { atualizado_em: new Date().toISOString() }
-      qc.setQueryData<KanbanPayload>(queryKeys.kanban(), (atual) => moverCenso(
+      moverNosQuadros(qc, (atual) => moverCenso(
         moverCenso(atual, alvo, 'aguardando_retorno', 'censos_processados', extra),
         alvo, 'aguardando_censo', 'censos_processados', extra))
-      qc.invalidateQueries({ queryKey: queryKeys.kanban() })
     },
   })
 }

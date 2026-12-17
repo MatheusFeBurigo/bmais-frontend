@@ -105,6 +105,7 @@ export const localStyles = `
 /* Refetch (troca de dia/filtro): atenua sem sumir — nada de "recarregando" */
 .gestor-conteudo{transition:opacity .2s ease}
 .gestor-conteudo.atualizando{opacity:.55}
+.gestor-ver-mais{display:flex;justify-content:center;padding:12px 16px}
 /* Transição de recolhimento/entrada do card do gráfico e dos dados do dia */
 .chart-reveal{animation:chartReveal .28s cubic-bezier(.2,.7,.2,1)}
 @keyframes chartReveal{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}

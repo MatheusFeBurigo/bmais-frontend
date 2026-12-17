@@ -9,8 +9,8 @@
 export const queryKeys = {
   // `escopo` e `limite` no fim: '' (a área) e 0 (a lista inteira) são o padrão;
   // a rede inteira e cada tamanho de janela viram outra entrada de cache.
-  dashboard: (operadora: string, filtro: string, hospital: string, escopo = '', limite = 0) =>
-    ['dashboard', operadora, filtro, hospital, escopo, limite] as const,
+  dashboard: (operadora: string, filtro: string, hospital: string, escopo: string, resto: object) =>
+    ['dashboard', operadora, filtro, hospital, escopo, resto] as const,
 
   dashboardOverview: (escopo = '') => ['dashboard-overview', escopo] as const,
 
@@ -21,6 +21,9 @@ export const queryKeys = {
   gestor: (data: string, operadora: string, hospital: string, regiao: string, janela: string,
            inicio: string, fim: string) =>
     ['gestor', data, operadora, hospital, regiao, janela, inicio, fim] as const,
+  gestorPacientes: (data: string, operadora: string, hospital: string, regiao: string, inicio: string, fim: string,
+                    faixa: string, situacao: string, limite: number | null) =>
+    ['gestor', 'pacientes', data, operadora, hospital, regiao, inicio, fim, faixa, situacao, limite] as const,
 
   configuracoes: (op: string, hospital: string) =>
     ['configuracoes', op, hospital] as const,
@@ -54,6 +57,8 @@ export const queryKeys = {
   tussBusca: (q: string) => ['tuss', 'busca', q] as const,
 
   kanban: () => ['kanban'] as const,
+  /** O quadro com os filtros e os cards já abertos de cada coluna. */
+  kanbanQuadro: (pedido: object) => ['kanban', 'quadro', pedido] as const,
   /** Timeline do card de censo. Debaixo de ['kanban'] de propósito: toda
    *  invalidação do quadro (cobrar, atualizar, censo novo) a renova junto. */
   censoTimeline: (hospitalKey: string, operadoraKey: string) =>

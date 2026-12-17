@@ -5,15 +5,17 @@
 // pronto — sem montar queryKey, sem chamar apiFetch, sem conhecer o endpoint.
 
 import { useCallback } from 'react'
+import { useIntencao } from './useIntencao'
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { queryKeys, queryRoots } from '../lib/queryKeys'
 import { opcoesAutoRefresh } from '../lib/autoRefresh'
 import {
   fetchDashboard,
   fetchDashboardOverview,
+  fetchIdsDaLista,
   fetchSidebar,
   getSidebarCache,
-  LOTE_LISTA,
+  SEM_FILTROS,
   type DashboardParams,
   type EscopoPacientes,
 } from '../services/dashboard.service'
@@ -36,10 +38,13 @@ export function useDashboardOverview(escopo: EscopoPacientes = '') {
   })
 }
 
-export function useDashboard(params: DashboardParams, opts?: { enabled?: boolean }) {
+const chaveDaLista = ({ operadora, filtro, hospital = '', escopo = '', filtros = SEM_FILTROS, pagina = 1 }: DashboardParams) =>
+  queryKeys.dashboard(operadora, filtro, hospital, escopo, { ...filtros, pagina })
+
+/** Uma página da lista do Painel, com os filtros aplicados no servidor. */
+export function useDashboard(params: DashboardParams) {
   return useQuery({
-    queryKey: queryKeys.dashboard(params.operadora, params.filtro, params.hospital ?? '', params.escopo ?? '',
-      params.limite ?? 0),
+    queryKey: chaveDaLista(params),
     queryFn: () => fetchDashboard(params),
     // Ao trocar de operadora, mantém os dados da anterior visíveis enquanto a
     // nova carrega — evita o "flash" de tela vazia na navegação por operadora.
@@ -49,34 +54,34 @@ export function useDashboard(params: DashboardParams, opts?: { enabled?: boolean
     // aba trazem ajustes feitos por fora; a invalidação por evento (dadosAlterados,
     // relatorioAdicionado…) segue refazendo o fetch nas mutações desta aba.
     ...opcoesAutoRefresh,
-    // Permite adiar o fetch até haver uma operadora efetiva (evita disparar com
-    // um valor de fallback fora do escopo do usuário). Com enabled=false o
-    // polling também fica parado.
-    enabled: opts?.enabled ?? true,
+    // Busca é uma consulta pontual: procura uma vez, sem se repetir sozinha.
+    refetchInterval: params.filtros?.busca.trim() ? false : opcoesAutoRefresh.refetchInterval,
+  })
+}
+
+/** Todos os pacientes da lista filtrada, para a exportação (só com `ativo`). */
+export function useIdsDaLista(params: DashboardParams, ativo: boolean) {
+  return useQuery({
+    queryKey: [...chaveDaLista(params), 'ids'],
+    queryFn: () => fetchIdsDaLista(params),
+    enabled: ativo,
   })
 }
 
 /**
- * Devolve uma função que pré-carrega (em background) o dashboard de uma operadora,
- * com a MESMA queryKey/queryFn de useDashboard. Usada no hover da sidebar: ao
- * clicar, os dados já estão no cache → troca instantânea, sem novo round-trip.
- * Respeita o staleTime — não refaz fetch se o cache ainda está fresco.
- *
- * Sem `extra`, pré-carrega o primeiro lote da área (`LOTE_LISTA`), que é o que
- * a Visão Geral pede ao abrir. A própria tela usa `extra` para trazer o lote
- * seguinte antes de a pessoa chegar nele.
+ * Pré-carrega em segundo plano a lista de uma operadora, com a mesma chave de
+ * useDashboard: quem para o mouse nela no menu já encontra a lista pronta ao
+ * clicar.
  */
 export function usePrefetchDashboard() {
   const qc = useQueryClient()
-  return useCallback((operadora: string, filtro = 'todos', hospital = '',
-                      extra: Pick<DashboardParams, 'escopo' | 'limite'> = { limite: LOTE_LISTA }) => {
-    const params: DashboardParams = { operadora, filtro, hospital, ...extra }
+  return useIntencao(useCallback((params: DashboardParams) => {
     qc.prefetchQuery({
-      queryKey: queryKeys.dashboard(operadora, filtro, hospital, params.escopo ?? '', params.limite ?? 0),
+      queryKey: chaveDaLista(params),
       queryFn: () => fetchDashboard(params),
       staleTime: opcoesAutoRefresh.staleTime,
     })
-  }, [qc])
+  }, [qc]))
 }
 
 export function useSidebar() {

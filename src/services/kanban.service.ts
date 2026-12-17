@@ -2,12 +2,33 @@
 // Um único GET traz as colunas já separadas. Isola o contrato HTTP — a UI só
 // fala com o hook.
 import { apiFetch } from '../api/client'
+import { emPartes, type Recorte } from '../components/kanban/prioridade'
 import type { CensoTimeline, ConcluirAnalisePayload, KanbanPayload, PedidoDesfazerCenso } from '../types/api'
 
-/** Tarefas do kanban agrupadas por coluna. O quadro já vem recortado ao escopo de
- *  hospitais/operadoras do analista pelo backend — sem filtro manual. */
-export function fetchKanban(): Promise<KanbanPayload> {
-  return apiFetch<KanbanPayload>('/kanban')
+/** Cards por coluna ao abrir o quadro, e quantos cada "Ver mais" acrescenta. */
+export const CARDS_POR_COLUNA = 20
+
+export interface PedidoQuadro {
+  recorte: Recorte
+  /** Quantos cards trazer das colunas em que já clicaram em "Ver mais". */
+  mais: Record<string, number>
+}
+
+/** Tarefas do kanban agrupadas por coluna, com os filtros da barra aplicados. O
+ *  quadro já vem recortado ao escopo de hospitais/operadoras pelo backend. */
+export async function fetchKanban({ recorte: r, mais }: PedidoQuadro): Promise<KanbanPayload> {
+  const qs = new URLSearchParams({ limite: String(CARDS_POR_COLUNA) })
+  const por = (chave: string, valor?: string) => { if (valor) qs.set(chave, valor) }
+  por('mais', Object.entries(mais).map(([coluna, n]) => `${coluna}:${n}`).join(','))
+  por('busca', r.busca)
+  por('chips', r.chips.join(','))
+  por('no_hospital', r.hospital)
+  por('ordem', r.ordem)
+  por('da_operadora', r.operadora)
+  por('atraso', r.atraso)
+  por('ordem_censo', r.ordemCenso)
+  const d = await apiFetch<KanbanPayload>(`/kanban?${qs.toString()}`)
+  return d.tarefas && !d.totais ? emPartes(d, r, CARDS_POR_COLUNA, mais) : d
 }
 
 /** O censo de UMA operadora num hospital: é a unidade do fluxo de censos. */

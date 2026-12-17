@@ -6,6 +6,7 @@
 // contido aqui, sem tocar em componente nenhum.
 
 import { apiFetch, apiDownload } from '../api/client'
+import { filtrarLista, paginarAqui, type FiltrosLista } from '../lib/listaPainel'
 import type {
   DashboardPayload, DashboardOverview, SidebarData, PacienteNovo, CriarInternacaoResponse,
 } from '../types/api'
@@ -14,23 +15,23 @@ export interface DashboardParams {
   operadora: string
   filtro: string
   hospital?: string
-  q?: string
   /** 'todos' = filtro "Todos os pacientes" (a rede inteira, não só a área).
    *  O backend só atende o técnico e o coordenador técnico; os demais seguem
    *  na área. Vazio = a área, como sempre. */
   escopo?: EscopoPacientes
-  /** Quantas linhas da lista trazer (as primeiras, na ordem da lista). 0 ou
-   *  ausente = a lista inteira. A resposta diz o total em `total_lista`. */
-  limite?: number
+  /** Os filtros da barra. Ausente = nenhum. */
+  filtros?: FiltrosLista
+  /** Página da lista (a partir de 1). */
+  pagina?: number
 }
 
-/** Paginação da lista da Visão Geral: a tela abre com PAGINAS_POR_LOTE páginas
- *  e pede o lote seguinte conforme a pessoa avança (09/11/2026; 5 páginas desde
- *  11/11, a pedido do usuário). Busca, filtros rápidos, datas e ordenação rodam
- *  no navegador e pedem a lista inteira. */
+/** Linhas por página da lista do Painel. Cada página é um pedido (17/12/2026). */
 export const PACIENTES_POR_PAGINA = 50
-export const PAGINAS_POR_LOTE = 5
-export const LOTE_LISTA = PACIENTES_POR_PAGINA * PAGINAS_POR_LOTE
+
+export const SEM_FILTROS: FiltrosLista = {
+  busca: '', uti: false, prorrogados: false, pausadas: false, evento: false, aprovacao: false,
+  diasMin: null, ordenar: '', de: '', ate: '',
+}
 
 /** Recorte da lista de pacientes: '' = a área da pessoa, 'todos' = a rede. */
 export type EscopoPacientes = '' | 'todos'
@@ -41,17 +42,46 @@ export type EscopoPacientes = '' | 'todos'
 export const OPERADORA_TODAS = '__todas__'
 export const NOME_TODAS = 'Todas as operadoras'
 
-/** Payload da Visão Geral para uma operadora/filtro/hospital.
- *  `operadora` vazia → visão CONSOLIDADA (todas as operadoras do escopo do usuário). */
-export function fetchDashboard(params: DashboardParams): Promise<DashboardPayload> {
-  const qs = new URLSearchParams()
-  if (params.operadora) qs.set('operadora', params.operadora)
-  qs.set('filtro', params.filtro)
-  if (params.hospital) qs.set('hospital', params.hospital)
-  if (params.q) qs.set('q', params.q)
-  if (params.escopo) qs.set('escopo', params.escopo)
-  if (params.limite) qs.set('limite', String(params.limite))
-  return apiFetch<DashboardPayload>(`/dashboard?${qs.toString()}`)
+function qsDaLista({ operadora, filtro, hospital, escopo, filtros: f = SEM_FILTROS }: DashboardParams): URLSearchParams {
+  const qs = new URLSearchParams({ filtro })
+  const por = (chave: string, valor: string | number | boolean | null | undefined) => {
+    if (valor || valor === 0) qs.set(chave, valor === true ? '1' : String(valor))
+  }
+  por('operadora', operadora)
+  por('hospital', hospital)
+  por('escopo', escopo)
+  por('q', f.busca.trim())
+  por('uti', f.uti)
+  por('prorrogados', f.prorrogados)
+  por('pausadas', f.pausadas)
+  por('evento', f.evento)
+  por('aprovacao', f.aprovacao)
+  por('dias_min', f.diasMin)
+  por('ordenar', f.ordenar)
+  por('de', f.de)
+  por('ate', f.ate)
+  return qs
+}
+
+/** Uma página da lista do Painel, já filtrada e na ordem pedida.
+ *  `operadora` vazia → todas as operadoras do escopo do usuário. */
+export async function fetchDashboard(params: DashboardParams): Promise<DashboardPayload> {
+  const { filtros = SEM_FILTROS, pagina = 1 } = params
+  const qs = qsDaLista(params)
+  qs.set('pagina', String(pagina))
+  qs.set('por_pagina', String(PACIENTES_POR_PAGINA))
+  const d = await apiFetch<DashboardPayload>(`/dashboard?${qs.toString()}`)
+  return d.paginada ? d : paginarAqui(d, filtros, pagina, PACIENTES_POR_PAGINA)
+}
+
+/** Os ids da lista filtrada inteira, de todas as páginas: o que a exportação com
+ *  os filtros da tela manda. */
+export async function fetchIdsDaLista(params: DashboardParams): Promise<number[]> {
+  const qs = qsDaLista(params)
+  qs.set('pagina', '1')
+  qs.set('so_ids', '1')
+  const d = await apiFetch<DashboardPayload & { ids?: number[] }>(`/dashboard?${qs.toString()}`)
+  return d.ids ?? filtrarLista(d.internacoes, params.filtros ?? SEM_FILTROS, params.filtro === 'altas').map((p) => p.id)
 }
 
 /** Panorama de TODAS as operadoras (stats + hospitais) num único disparo. */

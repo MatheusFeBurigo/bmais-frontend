@@ -5,6 +5,9 @@ import type { PacienteDia } from '../../types/api'
 
 export const FAIXA_KEYS = ['0_9', '10_29', '30p'] as const
 
+/** Quantos pacientes a lista abre, e quantos cada "Ver mais" acrescenta. */
+export const PACIENTES_POR_VEZ = 50
+
 export type FaixaFiltro = '' | '0_9' | '10_29' | '30p' | 'altas'
 
 // Rótulo e cor de cada faixa de permanência (para o bloco de lista sob o donut).
@@ -67,3 +70,19 @@ export const SITUACOES: Array<{
       || (p.tipo_leito ?? '').toUpperCase() === 'HOMECARE',
   },
 ]
+
+/** Os pacientes do recorte, quando o servidor (antigo) devolveu a lista inteira do
+ *  período. As mesmas regras de `gestor_pacientes` no servidor: mudou uma, muda a outra. */
+export function filtrarPacientes(
+  todos: PacienteDia[], faixa: FaixaFiltro, situacao: SituacaoFiltro, periodoAtivo: boolean,
+): PacienteDia[] {
+  const sit = SITUACOES.find((s) => s.key === situacao)
+  const lista = sit ? todos.filter(sit.aplica) : todos
+  if (faixa === 'altas') return lista.filter((p) => p.situacao === 'ALTA')
+  // Sem dia escolhido a lista traz também as altas de hoje (para o "Altas do
+  // Dia"), mas "Todos" segue sendo "Pacientes internados", como diz o título.
+  // Com uma situação escolhida as altas ficam: a negociação e o home care de
+  // quem saiu hoje também contam (e as altas antigas com motivo Homecare).
+  if (!faixa) return periodoAtivo || sit ? lista : lista.filter((p) => p.situacao === 'INTERNADO')
+  return lista.filter((p) => p.faixa === faixa && p.situacao === 'INTERNADO')
+}

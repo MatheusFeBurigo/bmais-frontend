@@ -12,8 +12,8 @@ export interface ChipFiltro { tipo: string; label: string; onRemove: () => void 
 // Ao lado, o hospital (21/10/2026: "filtrar, além da Operadora, também 1
 // hospital individualmente"). O recorte já existia pelo clique na barra do
 // gráfico "Internados por hospital"; o seletor deixa ele à vista. Com operadora
-// escolhida, lista só os hospitais dela (a operadora de cada internação no
-// painel é a do hospital, ver carregar_para_gestor). Desde 22/10/2026 é um
+// escolhida, lista só os hospitais com paciente dela (a operadora é a do paciente
+// desde 17/12/2026; antes era a principal do hospital). Desde 22/10/2026 é um
 // campo de busca só com o nome do hospital ("não precisa exibir a operadora
 // (...) permita a pesquisa"). Opcional: a réplica da Ajuda mostra só as pills.
 export function OperadoraPills({ operadoras, ativa, onSelecionar, hospital }: {
@@ -21,7 +21,7 @@ export function OperadoraPills({ operadoras, ativa, onSelecionar, hospital }: {
   ativa: string
   onSelecionar: (key: string) => void
   hospital?: {
-    opcoes: Array<{ key: string; nome: string; operadora_key?: string }>
+    opcoes: Array<{ key: string; nome: string; operadora_key?: string; operadoras?: string[] }>
     ativo: string
     onSelecionar: (key: string) => void
   }
@@ -49,12 +49,13 @@ export function OperadoraPills({ operadoras, ativa, onSelecionar, hospital }: {
 }
 
 function HospitalSelect({ opcoes, ativo, onSelecionar, operadora }: {
-  opcoes: Array<{ key: string; nome: string; operadora_key?: string }>
+  opcoes: Array<{ key: string; nome: string; operadora_key?: string; operadoras?: string[] }>
   ativo: string
   onSelecionar: (key: string) => void
   operadora: string
 }) {
-  const daOperadora = operadora ? opcoes.filter((h) => h.operadora_key === operadora) : opcoes
+  const daOperadora = operadora
+    ? opcoes.filter((h) => h.operadoras?.includes(operadora) ?? h.operadora_key === operadora) : opcoes
   return (
     <div className="topbar-hosp">
       <span className="topbar-lbl">Hospital</span>

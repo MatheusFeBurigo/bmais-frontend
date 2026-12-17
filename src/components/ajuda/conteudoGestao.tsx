@@ -180,7 +180,7 @@ export function ModuloGestor() {
         titulo="Filtrar por operadora, hospital ou região"
         passos={[
           { n: 1, titulo: 'Escolha a operadora', corpo: <>É o filtro que refaz a consulta do painel inteiro. Trocar de operadora limpa o hospital escolhido, que pode não pertencer à nova.</> },
-          { n: 2, titulo: 'Escolha o hospital', corpo: <>Digite o nome no campo <strong>Hospital</strong>, ao lado das operadoras, e escolha na lista, ou clique na barra dele no gráfico. O painel inteiro passa a mostrar só aquele hospital, e as outras barras ficam claras. Com uma operadora escolhida, a lista traz só os hospitais dela. O <strong>×</strong> do campo, ou clicar de novo na mesma barra, volta para todos.</> },
+          { n: 2, titulo: 'Escolha o hospital', corpo: <>Digite o nome no campo <strong>Hospital</strong>, ao lado das operadoras, e escolha na lista, ou clique na barra dele no gráfico. O painel inteiro passa a mostrar só aquele hospital, e as outras barras ficam claras. Com uma operadora escolhida, a lista traz só os hospitais com paciente dela. O <strong>×</strong> do campo, ou clicar de novo na mesma barra, volta para todos.</> },
           { n: 3, titulo: 'Ou na barra de uma região', corpo: <>Funciona igual. O gráfico só aparece quando os hospitais estão em mais de uma região.</> },
           { n: 4, titulo: 'Confira os filtros ativos', corpo: <>Cada filtro em vigor vira uma etiqueta; clicar nela remove só aquele filtro.</> },
           { n: 5, titulo: 'Limpar tudo', corpo: <>Tira todos os filtros de uma vez e volta ao painel completo.</> },
@@ -205,7 +205,7 @@ export function ModuloGestor() {
         passos={[
           { n: 1, titulo: 'Clique numa faixa do gráfico', corpo: <>A lista de pacientes, abaixo dos gráficos, passa a mostrar só os internados daquela faixa. O mesmo vale para os cartões de faixa do topo.</> },
           { n: 2, titulo: 'Ou use as pastilhas da lista', corpo: <>São a mesma escolha, e ficam sincronizadas com o gráfico e com os cartões. <strong>Altas</strong> lista quem saiu no período, com a contagem por motivo da alta logo acima da lista.</> },
-          { n: 3, titulo: 'Clique no paciente', corpo: <>Abre a ficha rápida dele, sem sair do painel.</> },
+          { n: 3, titulo: 'Clique no paciente', corpo: <>Abre a ficha rápida dele, sem sair do painel. A lista abre com os 50 primeiros, do maior para o menor tempo de internação; <strong>Ver mais</strong>, no fim dela, abre os 50 seguintes.</> },
         ]}
       >
         <Tela nome="Painel do Gestor" largura={960}

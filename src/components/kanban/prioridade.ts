@@ -1,15 +1,12 @@
 // Priorização e recorte dos cards do Kanban.
 //
-// Lógica PURA (sem React, sem fetch): recebe as tarefas já carregadas e devolve
-// a fatia + a ordem que a tela mostra. Fica fora do componente porque é a regra
-// que o usuário está de fato usando para decidir o que revisar primeiro, e é o
-// que precisa continuar valendo se um dia a tela mudar de formato.
-//
-// Tudo roda no cliente sobre o payload que já veio: o quadro inteiro está em
-// memória (o backend manda as colunas completas), então trocar de chip ou de
-// ordenação é instantâneo e não gasta uma ida ao servidor.
-import type { KanbanTarefa } from '../../types/api'
-import { ehColunaAcompanhamento } from './colunas'
+// Lógica PURA (sem React, sem fetch). Desde 17/12/2026 cada coluna mostra os
+// primeiros cards e quem filtra e ordena é o servidor, que tem todos
+// (application/quadro_recorte.py). O recorte daqui (`emPartes`) são as mesmas
+// regras, para o servidor anterior, que ainda manda o quadro inteiro: mudou uma,
+// muda a outra. Os chips, as ordens e as faixas são a barra de filtros da tela.
+import type { KanbanPayload, KanbanTarefa } from '../../types/api'
+import { COLUNAS_ACOMPANHAMENTO, COLUNAS_CENSO, COLUNAS_PACIENTE, ehColunaAcompanhamento } from './colunas'
 
 // ── Sinais do paciente ───────────────────────────────────────────────────────
 // Cada sinal responde a "por que este card merece atenção agora?". São a base
@@ -107,10 +104,7 @@ export const ORDENS: Array<{ key: OrdemKey; label: string }> = [
 
 /**
  * Peso de urgência do card (menor = mais urgente), espelhando o `SR_ORDER` do
- * backend (domain/avaliacao.py). Duplicar a escala aqui é deliberado: o quadro
- * reordena no cliente a cada chip/ordem escolhida, e ir ao servidor só para
- * reordenar uma lista que já está em memória seria uma espera sem motivo.
- * Se a escala mudar lá, muda aqui.
+ * backend (domain/avaliacao.py). Se a escala mudar lá, muda aqui.
  */
 const PESO_STATUS: Record<string, number> = {
   SEM_RELATORIO: 0,
@@ -216,7 +210,7 @@ function compararCensoNaOrdem(a: KanbanTarefa, b: KanbanTarefa, ordem: OrdemCens
 }
 
 /** Contagens do quadro de censos inteiro, por operadora e por faixa de atraso. */
-export function contarCensos(itens: KanbanTarefa[]): {
+function contarCensos(itens: KanbanTarefa[]): {
   operadoras: Record<string, number>
   faixas: Record<FaixaAtrasoKey, number>
 } {
@@ -253,7 +247,7 @@ export interface Recorte {
  * então ficam de fora quando há chip ativo: mostrá-los num recorte de "UTI" seria
  * ruído. Sem chip, aparecem normalmente.
  */
-export function recortarColuna(itens: KanbanTarefa[], r: Recorte): KanbanTarefa[] {
+function recortarColuna(itens: KanbanTarefa[], r: Recorte): KanbanTarefa[] {
   const q = normalizarBusca(r.busca)
   const ativos = CHIPS.filter((c) => r.chips.includes(c.key))
 
@@ -299,4 +293,43 @@ export function contarChips(itens: KanbanTarefa[]): Record<ChipKey, number> {
     for (const c of CHIPS) if (c.aplica(t)) out[c.key] += 1
   }
   return out
+}
+
+/** O quadro inteiro do servidor anterior, no formato em partes: os primeiros cards
+ *  de cada coluna, com os totais e as contagens tirados dos próprios cards. */
+export function emPartes(
+  d: KanbanPayload, r: Recorte, limite: number, mais: Record<string, number>,
+): KanbanPayload {
+  const inteiras = d.tarefas as Record<string, KanbanTarefa[]>
+  const de = (cols: ReadonlyArray<{ key: string }>) => cols.flatMap((c) => inteiras[c.key] ?? [])
+  // Cada paciente uma vez: ele pode estar em Prorrogados e em Negociação.
+  const unicos = (cards: KanbanTarefa[]) => [...new Map(cards.map((t) => [t.id, t])).values()]
+  const tarefas: Record<string, KanbanTarefa[]> = {}
+  const totais: Record<string, number> = {}
+  const gerais: Record<string, number> = {}
+  for (const [coluna, cards] of Object.entries(inteiras)) {
+    const censo = COLUNAS_CENSO.some((c) => c.key === coluna)
+    const naOrdem = recortarColuna(cards, censo ? { ...r, chips: [] } : { ...r, operadora: '', atraso: '' })
+    gerais[coluna] = cards.length
+    totais[coluna] = naOrdem.length
+    tarefas[coluna] = naOrdem.slice(0, Math.max(limite, mais[coluna] ?? 0))
+  }
+  const censos = de(COLUNAS_CENSO)
+  const acompanhamento = de(COLUNAS_ACOMPANHAMENTO)
+  const operadoras = new Map(censos.filter((t) => t.operadora_key)
+    .map((t) => [t.operadora_key as string, t.operadora_nome || (t.operadora_key as string)]))
+  return {
+    ...d,
+    tarefas,
+    totais,
+    gerais,
+    contagens: {
+      pacientes: contarChips(unicos(de(COLUNAS_PACIENTE))),
+      acompanhamento: contarChips(unicos(acompanhamento)),
+    },
+    contagens_censo: contarCensos(censos),
+    operadoras_censo: [...operadoras].map(([key, nome]) => ({ key, nome }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
+    pacientes_acompanhamento: new Set(acompanhamento.map((t) => t.internacao_id)).size,
+  }
 }

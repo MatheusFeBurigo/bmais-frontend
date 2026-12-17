@@ -1,6 +1,6 @@
 // Tabela de pacientes do Gestor (apresentação pura). Extraída de pages/Gestor.tsx.
 // Serve tanto a lista principal do dia quanto a lista filtrada por faixa.
-import type { GestorMetrics } from '../../types/api'
+import type { PacienteDia } from '../../types/api'
 import { Badge, OpAvatar } from '../ui'
 import { COR } from './gestor.styles'
 import { identificacaoPaciente } from '../../lib/texto'
@@ -8,13 +8,12 @@ import { rotuloMotivoAlta } from '../../lib/motivoAlta'
 import { dataBR } from '../../lib/datas'
 import { resumoHomecare } from '../../lib/altaHomecare'
 import { ACEITES_FOLHA_ROSA } from '../paciente/SecaoFolhaRosa'
-
-type Paciente = GestorMetrics['pacientes_dia'][number]
+import { VerMais } from '../kanban/VerMais'
 
 /** Prorrogação, negociação e home care do paciente, uma linha cada, abaixo da
  *  situação (12/11/2026; home care em 13/11): é o que os filtros de situação
  *  recortam. */
-function SituacaoExtra({ p }: { p: Paciente }) {
+function SituacaoExtra({ p }: { p: PacienteDia }) {
   const pr = p.prorrogacao
   const neg = p.negociacao
   return (
@@ -48,15 +47,21 @@ function SituacaoExtra({ p }: { p: Paciente }) {
   )
 }
 
-export default function TabelaPacientes({ pacientes, onSelecionar, onPrefetch, vazio, maxHeight = 480 }: {
-  pacientes: GestorMetrics['pacientes_dia']
+/** `total` e `onVerMais`: a lista chega em partes, e o fim dela oferece as próximas. */
+export default function TabelaPacientes({
+  pacientes, total = pacientes.length, onVerMais, chegando = false, onSelecionar, onPrefetch, vazio, maxHeight = 480,
+}: {
+  pacientes: PacienteDia[]
+  total?: number
+  onVerMais?: () => void
+  chegando?: boolean
   onSelecionar: (id: number) => void
   onPrefetch?: (id: number) => void
   vazio?: string
   maxHeight?: number
 }) {
   return (
-    <div style={{ maxHeight, overflowY: 'auto' }}>
+    <div className={`gestor-conteudo${chegando ? ' atualizando' : ''}`} style={{ maxHeight, overflowY: 'auto' }}>
       <table className="bmais-table tbl-gestor">
         <thead>
           <tr>
@@ -107,6 +112,11 @@ export default function TabelaPacientes({ pacientes, onSelecionar, onPrefetch, v
           )}
         </tbody>
       </table>
+      {onVerMais && total > pacientes.length && (
+        <div className="gestor-ver-mais">
+          <VerMais faltam={total - pacientes.length} carregando={chegando} onClick={onVerMais} />
+        </div>
+      )}
     </div>
   )
 }

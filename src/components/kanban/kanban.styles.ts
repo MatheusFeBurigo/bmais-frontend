@@ -202,6 +202,8 @@ export const localStyles = `
 /* "Marcar como atualizado" leva o card para "Censos atualizados": a cor é a da coluna. */
 .kb-btn-atualizar:not(:disabled){color:var(--success);border-color:var(--success);background:var(--success-bg)}
 .kb-btn-atualizar:not(:disabled):hover{background:var(--success);color:#fff;border-color:var(--success)}
+.kb-board.filtrando{opacity:.55;transition:opacity .15s}
+.kb-ver-mais{flex-shrink:0;width:100%;justify-content:center}
 .kb-empty{padding:22px 12px;text-align:center;color:var(--muted-2);font-size:var(--t-sm);line-height:1.5}
 .kb-dias{font-family:var(--font-mono);font-weight:600}
 `

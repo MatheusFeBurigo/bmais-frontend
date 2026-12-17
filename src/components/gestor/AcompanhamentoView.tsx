@@ -3,17 +3,18 @@
 // Só quem está prorrogado, em negociação (folha rosa) ou em home care. Segue os
 // filtros do painel (operadora, hospital, dia ou período); os KPIs recortam a
 // lista de baixo, como na visão geral. As contas ficam em acompanhamento.model.
+import { useState } from 'react'
 import type { ChartOptions } from 'chart.js'
 import type { GestorMetrics, PacienteDia } from '../../types/api'
 import { KpiCard } from '../ui'
 import { Bar } from '../charts'
 import TabelaPacientes from './TabelaPacientes'
 import { GRID, AXIS, INK, NOME_FONT, MONO, AXIS_TITLE } from './gestor.styles'
-import { SITUACOES, type FaixaFiltro, type SituacaoFiltro } from './gestor.model'
+import { PACIENTES_POR_VEZ, SITUACOES, type FaixaFiltro, type SituacaoFiltro } from './gestor.model'
 import { pointerCursor } from './charts'
 import { ACEITES_FOLHA_ROSA } from '../paciente/SecaoFolhaRosa'
 import {
-  COR_SITUACAO, FAIXAS_VENCIMENTO, emAcompanhamento, ehHomecare, mediaDias,
+  COR_SITUACAO, FAIXAS_VENCIMENTO, ehHomecare, mediaDias,
   porHospital, resumoHomecare, resumoNegociacao, vencimentos,
   type HospitalAcompanhamento,
 } from './acompanhamento.model'
@@ -148,9 +149,11 @@ function Vazio({ titulo, texto }: { titulo: string; texto: string }) {
 // ── Tela ─────────────────────────────────────────────────────────────────
 
 export default function AcompanhamentoView({
-  m, situacao, onSituacao, contagens, faixa, onHospital, onSelecionar, onPrefetch,
+  m, pacientes: todos, situacao, onSituacao, contagens, faixa, onHospital, onSelecionar, onPrefetch,
 }: {
   m: GestorMetrics
+  /** Todos os que estão em alguma das situações. */
+  pacientes: PacienteDia[]
   situacao: SituacaoFiltro
   onSituacao: (s: SituacaoFiltro) => void
   contagens: Record<Exclude<SituacaoFiltro, ''>, number>
@@ -159,7 +162,7 @@ export default function AcompanhamentoView({
   onSelecionar: (id: number) => void
   onPrefetch?: (id: number) => void
 }) {
-  const todos = m.pacientes_dia.filter(emAcompanhamento)
+  const [limite, setLimite] = useState(PACIENTES_POR_VEZ)
   const venc = vencimentos(todos, m.dia)
   const neg = resumoNegociacao(todos, m.dia)
   const hc = resumoHomecare(todos)
@@ -300,7 +303,8 @@ export default function AcompanhamentoView({
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSituacao('')}>Mostrar todos</button>
           )}
         </div>
-        <TabelaPacientes pacientes={lista} onSelecionar={onSelecionar} onPrefetch={onPrefetch}
+        <TabelaPacientes pacientes={lista.slice(0, limite)} total={lista.length}
+          onVerMais={() => setLimite(limite + PACIENTES_POR_VEZ)} onSelecionar={onSelecionar} onPrefetch={onPrefetch}
           vazio={sit ? 'Nenhum paciente com esta situação' : 'Nenhum paciente neste recorte'} />
       </div>
     </>

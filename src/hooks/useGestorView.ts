@@ -3,12 +3,16 @@
 // Separado do useGestor (dados) — a página só compõe, não calcula.
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useGestor } from './useGestor'
+import { useGestor, useGestorPacientes } from './useGestor'
 import { ehHoje, labelCurto } from '../lib/datas'
-import { FAIXA_INFO, JANELAS, SITUACOES, type FaixaFiltro, type SituacaoFiltro } from '../components/gestor/gestor.model'
+import {
+  FAIXA_INFO, JANELAS, PACIENTES_POR_VEZ, SITUACOES, filtrarPacientes, type FaixaFiltro, type SituacaoFiltro,
+} from '../components/gestor/gestor.model'
+import { emAcompanhamento } from '../components/gestor/acompanhamento.model'
 import type { ChipFiltro } from '../components/gestor/FiltrosBar'
 
-export function useGestorView() {
+/** `aba`: a que está aberta, entre as duas de pacientes; nulo nas outras, que têm as próprias consultas. */
+export function useGestorView(aba: 'geral' | 'acompanhamento' | null) {
   const [params, setParams] = useSearchParams()
   const fData = params.get('data') || ''
   const fOperadora = params.get('operadora') || ''
@@ -22,20 +26,38 @@ export function useGestorView() {
 
   const [faixa, setFaixa] = useState<FaixaFiltro>('')
   // Situação (prorrogados, negociação, homecare...): recorte da lista, por cima
-  // da faixa. Não refaz a busca: os dados já vêm em cada paciente.
+  // da faixa.
   const [situacao, setSituacao] = useState<SituacaoFiltro>('')
+
+  // Filtro novo: a lista volta a abrir com os primeiros pacientes.
+  const recorte = [fData, fOperadora, fHospital, fRegiao, fInicio, fFim, faixa, situacao].join('|')
+  const [limite, setLimite] = useState(PACIENTES_POR_VEZ)
+  const [recorteAberto, setRecorteAberto] = useState(recorte)
+  if (recorte !== recorteAberto) {
+    setRecorteAberto(recorte)
+    setLimite(PACIENTES_POR_VEZ)
+  }
 
   // O backend devolve métricas e opções de filtro num único payload aninhado
   // ({ metrics, filtros }) — não há rota /gestor/filtros separada.
-  const { data: payload, isLoading, isError, isFetching } = useGestor({
+  const consulta = {
     data: fData, operadora: fOperadora, hospital: fHospital, regiao: fRegiao, janela: fJanela,
     inicio: fInicio, fim: fFim,
-  })
+  }
+  const { data: payload, isLoading, isError, isFetching } = useGestor(consulta, aba !== null)
   const m = payload?.metrics
+  // O servidor antigo manda a lista inteira com os números, e a tela a recorta.
+  const todos = m?.pacientes_dia
+  const daGeral = useGestorPacientes(consulta, { faixa, situacao, limite }, aba === 'geral' && !todos)
+  // A aba de prorrogação, negociação e home care faz as contas sobre todos os
+  // pacientes nessas situações, que são poucos.
+  const doAcompanhamento = useGestorPacientes(
+    consulta, { faixa: '', situacao: 'acompanhamento', limite: null }, aba === 'acompanhamento' && !todos)
   const filtros = payload?.filtros
   // Refetch com dados anteriores em tela (troca de dia/filtro): não mostramos o
   // loading de tela cheia — só atenuamos levemente enquanto os novos dados chegam.
-  const atualizando = isFetching && !isLoading
+  const atualizando = (isFetching && !isLoading)
+    || (aba === 'acompanhamento' && doAcompanhamento.isPlaceholderData)
 
   // Atualiza um conjunto de query params de uma vez (equivale ao urlCom do template).
   function setFiltro(patch: Record<string, string>) {
@@ -96,26 +118,28 @@ export function useGestorView() {
   // Sincroniza o padrão quando o modo muda: período selecionado → colapsa; hoje → abre.
   useEffect(() => { setGraficoAberto(!periodoAtivo) }, [periodoAtivo])
 
-  const visiveis = useMemo(() => {
-    const sit = SITUACOES.find((s) => s.key === situacao)
-    const lista = (m?.pacientes_dia ?? []).filter((p) => !sit || sit.aplica(p))
-    if (faixa === 'altas') return lista.filter((p) => p.situacao === 'ALTA')
-    // Sem dia escolhido a lista traz também as altas de hoje (para o "Altas do
-    // Dia"), mas "Todos" segue sendo "Pacientes internados", como diz o título.
-    // Com uma situação escolhida as altas ficam: a negociação e o home care de
-    // quem saiu hoje também contam (e as altas antigas com motivo Homecare).
-    if (!faixa) return periodoAtivo || sit ? lista : lista.filter((p) => p.situacao === 'INTERNADO')
-    return lista.filter((p) => p.faixa === faixa && p.situacao === 'INTERNADO')
-  }, [m, faixa, situacao, periodoAtivo])
+  // Os pacientes em tela e o total do recorte (indefinido até a lista chegar).
+  const recortados = useMemo(
+    () => todos && filtrarPacientes(todos, faixa, situacao, periodoAtivo), [todos, faixa, situacao, periodoAtivo])
+  const lista = {
+    pacientes: recortados ? recortados.slice(0, limite) : daGeral.data?.pacientes,
+    total: recortados ? recortados.length : daGeral.data?.total,
+    // Com o filtro novo ou mais linhas a caminho, a lista anterior segue em tela.
+    chegando: daGeral.isPlaceholderData && !atualizando,
+    erro: !recortados && daGeral.isError,
+    verMais: () => setLimite(limite + PACIENTES_POR_VEZ),
+  }
+  const acompanhamento = {
+    pacientes: useMemo(() => todos?.filter(emAcompanhamento), [todos]) ?? doAcompanhamento.data?.pacientes,
+    erro: !todos && doAcompanhamento.isError,
+  }
 
   // Quantos pacientes da lista do período casam cada situação, sem os demais
   // recortes: o número diz quantos casos existem, e escolher uma faixa não zera
   // os outros contadores.
-  const contagensSituacao = useMemo(() => {
-    const lista = m?.pacientes_dia ?? []
-    return Object.fromEntries(SITUACOES.map((s) => [s.key, lista.filter(s.aplica).length])) as
-      Record<Exclude<SituacaoFiltro, ''>, number>
-  }, [m])
+  const contagensSituacao = useMemo(() => m?.situacoes ?? (
+    Object.fromEntries(SITUACOES.map((s) => [s.key, (m?.pacientes_dia ?? []).filter(s.aplica).length])) as
+      Record<Exclude<SituacaoFiltro, ''>, number>), [m])
 
   // Todos os recortes ativos como chips removíveis — incluindo o dia. Cada clique
   // num gráfico (operadora/hospital/região/faixa) ou num dia gera o chip aqui.
@@ -168,7 +192,7 @@ export function useGestorView() {
     situacao, toggleSituacao, contagensSituacao,
     // derivações de view
     diaHistorico, modoIntervalo, periodoAtivo, sufixoDia, nomeOpFiltrada, nomeHospFiltrado,
-    janelaTitulo, visiveis, chipsFiltros, subtitle,
+    janelaTitulo, lista, acompanhamento, chipsFiltros, subtitle,
     // ações
     setFiltro, setPeriodo, setDia, limparTudo,
   }

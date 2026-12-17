@@ -261,8 +261,8 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }: Sidebar
                   }
                   // Aquece o chunk da página E os dados do dashboard desta
                   // operadora — ao clicar, a tela já vem do cache (sem round-trip).
-                  onMouseEnter={() => { aquecer('/'); prefetchDashboard(op.key) }}
-                  onFocus={() => { aquecer('/'); prefetchDashboard(op.key) }}
+                  onMouseEnter={() => { aquecer('/'); prefetchDashboard({ operadora: op.key, filtro: 'todos' }) }}
+                  onFocus={() => { aquecer('/'); prefetchDashboard({ operadora: op.key, filtro: 'todos' }) }}
                 >
                   <span className="sb-sub-name">{op.nome}</span>
                   {isAlert && (

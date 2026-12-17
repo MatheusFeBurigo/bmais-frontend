@@ -15,11 +15,11 @@
 // cada chip significa é `prioridade.ts`. O painel mostra quantos cards cada
 // recorte alcança, para o usuário saber o tamanho ANTES de marcar.
 import { useEffect, useRef, useState, type ReactNode, type SelectHTMLAttributes } from 'react'
-import type { GestorFiltros } from '../../types/api'
+import type { GestorFiltros, KanbanPayload } from '../../types/api'
 import { OpAvatar } from '../ui'
 import {
   CHIPS, FAIXAS_ATRASO, ORDENS, ORDENS_CENSO, type ChipKey, type FaixaAtrasoKey, type OrdemCensoKey,
-  type OrdemKey, type Recorte, type contarCensos,
+  type OrdemKey, type Recorte,
 } from './prioridade'
 
 const ICONE_ORDEM = <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h13M3 12h9M3 18h5" /><path d="m17 15 3 3 3-3M20 6v12" /></svg>
@@ -51,9 +51,9 @@ export function KanbanFiltros({
   censos?: boolean
   onChange: (r: Recorte) => void
   /** Quantos cards do quadro casam cada chip (antes dos demais filtros). */
-  contagens: Record<ChipKey, number>
+  contagens: Record<string, number>
   /** Quantos cards de censo por operadora e por faixa (quadro inteiro). */
-  contagensCenso?: ReturnType<typeof contarCensos>
+  contagensCenso?: KanbanPayload['contagens_censo']
   hospitais: GestorFiltros['hospitais']
   /** Operadoras do quadro de censos (só lá o filtro aparece). */
   operadoras?: GestorFiltros['operadoras']

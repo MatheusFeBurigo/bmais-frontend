@@ -1,6 +1,7 @@
 // Hook de estado de servidor do domínio "internação".
 import { useCallback } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIntencao } from './useIntencao'
 import { queryKeys } from '../lib/queryKeys'
 import { invalidarPorEvento } from '../lib/invalidation'
 import {
@@ -130,13 +131,12 @@ export function useExportarFormularioPorto() {
   })
 }
 
-// Prefetch em background: dispara dados + timeline ANTES do clique (ex.: no hover
-// da linha). Quando o usuário abre o drawer, os dados já estão no cache do
-// react-query e ele renderiza instantâneo. Idempotente e barato (prefetchQuery
-// não refaz se já está fresco).
+// Prefetch em background: dispara dados + timeline ANTES do clique, quando o mouse
+// para na linha. Ao abrir o drawer, os dados já estão no cache do react-query e ele
+// renderiza instantâneo (prefetchQuery não refaz se já está fresco).
 export function usePrefetchInternacao() {
   const qc = useQueryClient()
-  return useCallback((id: number) => {
+  return useIntencao(useCallback((id: number) => {
     qc.prefetchQuery({
       queryKey: queryKeys.internacaoDados(id),
       queryFn: () => fetchInternacaoDados(id),
@@ -147,7 +147,7 @@ export function usePrefetchInternacao() {
       queryFn: () => fetchInternacaoTimeline(id),
       staleTime: DRAWER_STALE,
     })
-  }, [qc])
+  }, [qc]))
 }
 
 /** Convênios já vistos nos censos, para o dropdown da conferência do envio.

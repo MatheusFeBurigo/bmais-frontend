@@ -13,14 +13,12 @@ import { etiquetaProrrogacao } from '../../lib/prorrogacao'
 import { rotuloMotivoAlta } from '../../lib/motivoAlta'
 
 export interface InternadosTableProps {
-  /** Linhas da página atual (já filtradas e fatiadas). */
+  /** Linhas da página atual. */
   paginados: Internacao[]
-  /** Total de linhas visíveis após filtro (para o rodapé "X de Y"). */
+  /** Quantos passam pelos filtros, em todas as páginas. */
   totalVisiveis: number
-  /** Total de internações sem filtro (para o comparativo "filtrados de N"). */
-  totalInternacoes: number
-  /** Total de internados reportado pelo backend (fallback do rodapé). */
-  totalBackend: number
+  /** Quantos a visão aberta tem sem filtro (o "de N"). */
+  totalVisao: number
   paginaAtual: number
   totalPaginas: number
   porPagina: number
@@ -33,7 +31,7 @@ export interface InternadosTableProps {
   onSelecionar: (id: number) => void
   /** Clique no nome do hospital: abre a ficha dele, sem abrir o paciente. */
   onSelecionarHospital?: (hospital: { key: string; nome: string }) => void
-  /** Prefetch em background ao passar o mouse na linha (abre o drawer instantâneo). */
+  /** Adianta a ficha quando o mouse para na linha (abre o drawer instantâneo). */
   onPrefetch?: (id: number) => void
   onPrev: () => void
   onNext: () => void
@@ -54,8 +52,7 @@ export interface InternadosTableProps {
 export default function InternadosTable({
   paginados,
   totalVisiveis,
-  totalInternacoes,
-  totalBackend,
+  totalVisao,
   paginaAtual,
   totalPaginas,
   porPagina,
@@ -79,7 +76,7 @@ export default function InternadosTable({
           <div className="card-title">{vendoAltas ? 'Pacientes com Alta' : 'Todos os Internados'}</div>
           <div className="card-sub row" style={{ gap: 0, alignItems: 'center', flexWrap: 'wrap' }}>
             <span key={chaveLista} className="mono fw-6 contagem-pulso">{totalVisiveis}</span>&nbsp;de&nbsp;
-            <span className="mono fw-6">{totalBackend || totalInternacoes}</span>
+            <span className="mono fw-6">{totalVisao}</span>
             <span className="dot-sep" />
             {filtrosAtivos.length > 0 ? (
               <span className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
@@ -297,10 +294,10 @@ export default function InternadosTable({
           {totalVisiveis > 0 ? (
             <>
               Mostrando {(paginaAtual - 1) * porPagina + 1}–{Math.min(paginaAtual * porPagina, totalVisiveis)} de {totalVisiveis}
-              {totalVisiveis !== totalInternacoes && ` (filtrados de ${totalInternacoes})`}
+              {totalVisiveis !== totalVisao && ` (filtrados de ${totalVisao})`}
             </>
           ) : (
-            <>Mostrando 0 de {totalBackend || totalInternacoes}</>
+            <>Mostrando 0 de {totalVisao}</>
           )}
         </span>
         {totalPaginas > 1 && (
