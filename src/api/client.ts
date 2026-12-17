@@ -667,3 +667,48 @@ export async function apiDownload(path: string, filename: string, body?: unknown
   a.remove()
   URL.revokeObjectURL(url)
 }
+
+// O conteúdo de um arquivo autenticado, para mostrar na própria tela (a imagem
+// anexada a um chamado): <img src> não envia o header Authorization.
+export async function apiBlob(path: string): Promise<Blob> {
+  const res = await fetchAutenticado(`${API_BASE}/api${path}`, {})
+  if (!res.ok) throw new ApiError(res.status, 'Não foi possível abrir o arquivo.')
+  return res.blob()
+}
+
+// Abre um arquivo autenticado numa aba nova (foto ou PDF), como o apiDownload, mas
+// para ver em vez de salvar. A aba abre já no clique, para o navegador não barrar
+// como janela não pedida, e recebe o arquivo quando ele chega; se falhar, fecha.
+export async function apiAbrir(path: string): Promise<void> {
+  const aba = window.open('', '_blank')
+  try {
+    const res = await fetchAutenticado(`${API_BASE}/api${path}`, {})
+    if (!res.ok) {
+      let detail = 'Não foi possível abrir o arquivo.'
+      try {
+        const data = await res.json()
+        if (data?.detail) detail = data.detail
+      } catch {
+        /* resposta sem corpo JSON */
+      }
+      throw new ApiError(res.status, detail)
+    }
+    const url = URL.createObjectURL(await res.blob())
+    if (aba) {
+      aba.location.href = url
+    } else {
+      const a = document.createElement('a')
+      a.href = url
+      a.target = '_blank'
+      a.rel = 'noopener'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+    }
+    // A aba nova já carregou o arquivo bem antes disso.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (e) {
+    aba?.close()
+    throw e
+  }
+}

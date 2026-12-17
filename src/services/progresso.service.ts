@@ -57,6 +57,34 @@ export function descartarProgressoModulo(moduloId: string): Promise<{ ok: boolea
   return apiFetch(`/progresso/${encodeURIComponent(moduloId)}`, { method: 'DELETE' })
 }
 
+// ── Chamados liberados e notas publicadas, por mês ────────────────────────────
+
+export interface MesDeChamados {
+  /** "2026-12". */
+  mes: string
+  /** Liberados no mês: chamados e tarefas do quadro. */
+  chamados: number
+  tarefas: number
+  /** Dos chamados, quantos saíram dentro do prazo, e em percentual. Null no mês
+   *  sem chamado liberado: não há o que medir. */
+  no_prazo: number
+  sla: number | null
+  tempo_medio_horas: number | null
+  notas: number
+}
+
+export interface MetricasChamados {
+  /** Dias corridos da abertura à liberação. */
+  prazo_dias: number
+  em_aberto: { total: number; atrasados: number }
+  /** Do mês atual para trás. */
+  meses: MesDeChamados[]
+}
+
+export function fetchMetricasChamados(): Promise<MetricasChamados> {
+  return apiFetch<MetricasChamados>('/progresso/chamados')
+}
+
 // ── Resumo detalhado das atividades (migration 0055) ──────────────────────────
 
 export interface AtividadeProgresso {

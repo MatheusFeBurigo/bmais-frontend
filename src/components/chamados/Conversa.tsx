@@ -1,12 +1,15 @@
 // A conversa de um chamado: cabeçalho, mensagens e o campo de resposta.
 // Componente puro: recebe a conversa pronta e devolve as ações por callback.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Badge } from '../ui'
 import { ROLE_LABEL } from '../../lib/usuarioRoles'
 import type { ConversaChamado } from '../../services/chamados.service'
+import { AnexosDaMensagem, AnexosPendentes, BotaoAnexar } from './Anexos'
+import NotaCartao from './NotaCartao'
 import {
-  MENSAGEM_MAX, STATUS_LABEL, STATUS_VARIANT, finalizado, iniciais, quando,
+  MENSAGEM_MAX, STATUS_LABEL, STATUS_VARIANT, etapaParaQuemAbriu, finalizado, iniciais, quando,
 } from './rotulos'
+import { useAnexos } from './useAnexos'
 
 interface Props {
   conversa: ConversaChamado
@@ -15,7 +18,13 @@ interface Props {
   enviando: boolean
   mudandoSituacao: boolean
   /** Devolve true se a mensagem foi aceita: só então o campo é limpo. */
-  onEnviar: (texto: string) => Promise<boolean>
+  onEnviar: (texto: string, anexos: number[]) => Promise<boolean>
+  /** A linha de quem atende: a etapa no quadro e a nota de atualização. */
+  trabalho?: ReactNode
+  /** O "⋮" da tarefa, no lugar dos botões do chamado. */
+  menu?: ReactNode
+  /** Aberta por cima do quadro: fecha no "✕", em vez de voltar à lista. */
+  naGaveta?: boolean
   onEncerrar: () => void
   onCancelar: () => void
   onReabrir: () => void
@@ -36,55 +45,70 @@ const IconEnviar = () => (
 
 export default function Conversa({
   conversa, atende, enviando, mudandoSituacao, onEnviar, onEncerrar, onCancelar, onReabrir,
-  onVoltar,
+  onVoltar, trabalho, menu, naGaveta = false,
 }: Props) {
-  const { chamado, mensagens } = conversa
+  const { chamado, mensagens, nota } = conversa
   const [texto, setTexto] = useState('')
+  const [subindo, setSubindo] = useState(false)
+  const anexos = useAnexos()
+  const ocupado = enviando || subindo
+  const temOQueEnviar = texto.trim() !== '' || anexos.itens.length > 0
   const fim = useRef<HTMLDivElement>(null)
   const terminou = finalizado(chamado.status)
+  // Tarefa de quem atende: não há outro lado, só título, detalhes e anotações.
+  const tarefa = !!chamado.interno
+  const etapa = atende ? null : etapaParaQuemAbriu(chamado)
+  const quem = chamado.meu ? 'você' : (chamado.autor_nome ?? chamado.autor_email ?? 'Sem nome')
 
   // Mensagem nova (minha ou do outro lado) rola para o fim. Depende da
   // QUANTIDADE, e não da lista: a revalidação devolve uma lista nova a cada
   // 10s, e rolar nela arrancaria a pessoa do trecho antigo que está relendo.
   useEffect(() => {
     fim.current?.scrollIntoView({ block: 'end' })
-  }, [chamado.id, mensagens.length])
+  }, [chamado.id, mensagens.length, nota?.id])
 
   async function enviar() {
-    const limpo = texto.trim()
-    if (!limpo || enviando) return
-    if (await onEnviar(limpo)) setTexto('')
+    if (!temOQueEnviar || ocupado) return
+    setSubindo(true)
+    const ids = await anexos.enviar()
+    const foi = ids !== null && await onEnviar(texto.trim(), ids)
+    setSubindo(false)
+    if (!foi) return
+    setTexto('')
+    anexos.limpar()
   }
 
   return (
-    <section className="chm-conversa" aria-label={`Chamado: ${chamado.assunto}`}>
+    <section className="chm-conversa" aria-label={`${tarefa ? 'Tarefa' : 'Chamado'}: ${chamado.assunto}`}>
       <header className="chm-conv-topo">
-        <button type="button" className="btn btn-ghost btn-sm chm-conv-voltar"
-          onClick={onVoltar} aria-label="Voltar à lista" title="Voltar à lista">
-          <IconVoltar />
-        </button>
+        {!naGaveta && (
+          <button type="button" className="btn btn-ghost btn-sm chm-conv-voltar"
+            onClick={onVoltar} aria-label="Voltar à lista" title="Voltar à lista">
+            <IconVoltar />
+          </button>
+        )}
         <div className="chm-conv-titulos">
           <h2 className="chm-conv-assunto">{chamado.assunto}</h2>
-          <p className="chm-conv-meta">
-            <Badge variant={STATUS_VARIANT[chamado.status]} dot>{STATUS_LABEL[chamado.status]}</Badge>
-            {!atende && <span>Aberto em {quando(chamado.criado_em)}</span>}
-          </p>
+          {tarefa ? (
+            <p className="chm-conv-meta">Tarefa criada por {quem} em {quando(chamado.criado_em)}</p>
+          ) : (
+            <p className="chm-conv-meta">
+              <Badge variant={STATUS_VARIANT[chamado.status]} dot>{STATUS_LABEL[chamado.status]}</Badge>
+              {etapa && <span>Etapa: <strong>{etapa}</strong></span>}
+              {!atende && <span>Aberto em {quando(chamado.criado_em)}</span>}
+            </p>
+          )}
           {/* Para quem atende: quem abriu o chamado, com papel e e-mail. É a
               pessoa a quem a resposta vai, e o e-mail é o contato quando a
               dúvida não se resolve por aqui. */}
-          {atende && (
+          {atende && !tarefa && (
             <p className="chm-conv-autor">
               <span className="chm-avatar" aria-hidden="true">
                 {iniciais(chamado.autor_nome, chamado.autor_email)}
               </span>
               <span className="chm-conv-autor-txt">
                 <span>
-                  Aberto por{' '}
-                  <strong>
-                    {chamado.meu
-                      ? 'você'
-                      : (chamado.autor_nome ?? chamado.autor_email ?? 'Sem nome')}
-                  </strong>
+                  Aberto por <strong>{quem}</strong>
                   {chamado.autor_role && (
                     <> · {ROLE_LABEL[chamado.autor_role] ?? chamado.autor_role}</>
                   )}
@@ -96,11 +120,13 @@ export default function Conversa({
               </span>
             </p>
           )}
+          {trabalho && <div className="chm-conv-trabalho">{trabalho}</div>}
         </div>
         {/* O servidor diz o que esta pessoa pode fazer: cancelar é de quem
             abriu, encerrar é do suporte. Cancelar vem primeiro e sem destaque,
             longe do botão que o suporte mais usa. */}
-        {chamado.pode_cancelar && (
+        {tarefa && !terminou && menu}
+        {chamado.pode_cancelar && !tarefa && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={onCancelar}
             disabled={mudandoSituacao}>
             Cancelar chamado
@@ -112,25 +138,40 @@ export default function Conversa({
             Encerrar
           </button>
         )}
+        {naGaveta && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onVoltar}
+            aria-label="Fechar" title="Fechar">✕</button>
+        )}
       </header>
 
       <div className="chm-mensagens">
-        {mensagens.map((m) => (
+        {/* A tarefa criada só com o título tem os detalhes em branco. */}
+        {mensagens.filter((m) => m.texto || m.anexos?.length).map((m) => (
           <div key={m.id} className={`chm-msg${m.minha ? ' minha' : ''}`}>
             <div className="chm-msg-quem">
               <span className="chm-msg-nome">{m.minha ? 'Você' : (m.autor_nome ?? 'Sem nome')}</span>
               {m.do_suporte && <span className="chm-msg-selo">Suporte</span>}
               <span className="chm-msg-hora">{quando(m.criado_em)}</span>
             </div>
-            <div className="chm-msg-texto">{m.texto}</div>
+            {m.texto && <div className="chm-msg-texto">{m.texto}</div>}
+            {!!m.anexos?.length && <AnexosDaMensagem anexos={m.anexos} />}
           </div>
         ))}
+        {/* O que saiu deste chamado, como foi publicado para todos. */}
+        {nota && (
+          <div className="chm-conv-nota">
+            <span className="chm-conv-nota-rot">Atualização publicada</span>
+            <NotaCartao titulo={nota.titulo} texto={nota.texto} publicadaEm={nota.publicada_em} />
+          </div>
+        )}
         <div ref={fim} />
       </div>
 
       {terminou ? (
         <div className="chm-encerrado">
-          <span>{chamado.status === 'cancelado' ? 'Chamado cancelado' : 'Chamado encerrado'}</span>
+          <span>
+            {tarefa ? 'Tarefa excluída' : chamado.status === 'cancelado' ? 'Chamado cancelado' : 'Chamado encerrado'}
+          </span>
           {chamado.pode_reabrir && (
             <button type="button" className="btn btn-outline btn-sm" onClick={onReabrir}
               disabled={mudandoSituacao}>
@@ -139,10 +180,14 @@ export default function Conversa({
           )}
         </div>
       ) : (
-        <form className="chm-escrever" onSubmit={(e) => { e.preventDefault(); void enviar() }}>
+        <form className="chm-escrever" {...anexos.zona}
+          onSubmit={(e) => { e.preventDefault(); void enviar() }}>
+          <AnexosPendentes anexos={anexos} enviando={ocupado} />
+          <BotaoAnexar anexos={anexos} desabilitado={ocupado} />
           <textarea className="bm-input chm-campo" rows={2} value={texto}
-            maxLength={MENSAGEM_MAX} placeholder="Escreva sua mensagem"
-            aria-label="Mensagem" disabled={enviando}
+            maxLength={MENSAGEM_MAX} aria-label={tarefa ? 'Anotação' : 'Mensagem'}
+            placeholder={tarefa ? 'Escreva uma anotação ou cole um print' : 'Escreva sua mensagem ou cole um print'}
+            disabled={ocupado} onPaste={anexos.aoColar}
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => {
               // Enter envia, Shift+Enter quebra a linha. Durante a composição
@@ -152,9 +197,9 @@ export default function Conversa({
                 void enviar()
               }
             }} />
-          <button type="submit" className="btn btn-primary" disabled={enviando || !texto.trim()}>
-            <IconEnviar />
-            {enviando ? 'Enviando…' : 'Enviar'}
+          <button type="submit" className="btn btn-primary" disabled={ocupado || !temOQueEnviar}>
+            {!tarefa && <IconEnviar />}
+            {tarefa ? (ocupado ? 'Anotando…' : 'Anotar') : (ocupado ? 'Enviando…' : 'Enviar')}
           </button>
         </form>
       )}

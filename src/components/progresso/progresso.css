@@ -30,6 +30,19 @@
   color:var(--tom,var(--ink));font-variant-numeric:tabular-nums}
 .prg-cont-label{font-size:var(--t-sm);color:var(--muted)}
 
+/* ── Chamados liberados e notas publicadas no mês ───────────────────────── */
+.prg-chamados{margin-top:14px}
+.prg-chamados-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px}
+.prg-chamados-topo h2{margin:0}
+.prg-chamados-topo .dd{width:180px}
+.prg-metricas{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:12px 0 0}
+.prg-metricas>div{padding:9px 11px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2)}
+.prg-metricas dt{font-size:var(--t-sm);color:var(--muted)}
+.prg-metricas dd{margin:3px 0 0;font-family:var(--font-mono);font-size:var(--t-xl);font-weight:600;line-height:1.2;
+  color:var(--ink);font-variant-numeric:tabular-nums}
+.prg-metricas dd.detalhe{font-family:inherit;font-size:var(--t-sm);font-weight:400;line-height:1.4;color:var(--ink-3)}
+@media(max-width:1000px){.prg-metricas{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+
 /* Tom por grupo (pastilha e contador). */
 .build{--tom:var(--accent)}
 .started{--tom:var(--caution)}

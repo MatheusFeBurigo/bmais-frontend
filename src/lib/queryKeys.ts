@@ -89,6 +89,8 @@ export const queryKeys = {
   progresso: () => ['progresso'] as const,
   /** Resumo detalhado das atividades (tela Progresso, grupo Em construção). */
   progressoAtividades: () => ['progresso-atividades'] as const,
+  /** SLA dos chamados, liberações e notas por mês (tela Progresso). */
+  progressoChamados: () => ['progresso-chamados'] as const,
 
   /** Carga de trabalho por hospital (tela Volumetria, coordenadores). */
   volumetria: () => ['volumetria'] as const,
@@ -109,6 +111,12 @@ export const queryKeys = {
   chamados: () => ['chamados', 'lista'] as const,
   chamado: (id: number) => ['chamados', 'conversa', id] as const,
   chamadosNaoLidos: () => ['chamados', 'nao-lidos'] as const,
+  /** A imagem anexada a um chamado. Fora da raiz 'chamados': o arquivo não muda,
+   *  e cada mensagem nova baixaria todas as imagens da conversa de novo. */
+  chamadoAnexo: (id: number) => ['chamado-anexo', id] as const,
+  /** Notas de atualização: as publicadas (todos) e todas (quem atende). */
+  notasPublicadas: () => ['notas-atualizacao', 'publicadas'] as const,
+  notasTodas: () => ['notas-atualizacao', 'todas'] as const,
 
   /** Autorização para relatório fora da área (0061): a situação na ficha de um
    *  paciente, as listas da tela Aprovações e o contador do menu. */
@@ -164,9 +172,12 @@ export const queryRoots = {
   auditoriaResumo: ['auditoria-resumo'] as const,
   enviosCenso: ['envios-censo'] as const,
   progresso: ['progresso'] as const,
+  progressoAtividades: ['progresso-atividades'] as const,
+  progressoChamados: ['progresso-chamados'] as const,
   volumetria: ['volumetria'] as const,
   pendencias: ['pendencias'] as const,
   chamados: ['chamados'] as const,
+  notasAtualizacao: ['notas-atualizacao'] as const,
   autorizacoes: ['autorizacoes'] as const,
   auditores: ['auditores'] as const,
   fechamentos: ['fechamentos'] as const,

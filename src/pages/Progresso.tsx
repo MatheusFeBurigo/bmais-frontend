@@ -19,6 +19,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { usePageHeader } from '../components/PageHeader'
+import MetricasChamados from '../components/progresso/MetricasChamados'
 import ResumoAtividades from '../components/progresso/ResumoAtividades'
 import Toast from '../components/Toast'
 import {
@@ -413,6 +414,8 @@ export default function Progresso() {
           ))}
         </div>
       </section>
+
+      <MetricasChamados />
 
       {/* As seis etapas, uma vez no topo: cada módulo repete os nomes na
           própria trilha, então aqui a lista dá a visão do percurso inteiro. */}

@@ -15,6 +15,7 @@ import { useAuth } from '../../auth/AuthContext'
 import type { UserRole } from '../../types/api'
 import { veTudo } from './acessoAjuda'
 import { modulosVisiveis } from './catalogo'
+import NotasPublicadas from '../chamados/NotasPublicadas'
 
 interface Props {
   irPara: (id: string) => void
@@ -237,6 +238,8 @@ export function ModuloNovidades({ irPara }: Props) {
   return (
     <>
       <style>{CSS}</style>
+      {/* As notas escritas em Chamados (17/12/2026). As novidades abaixo são as do código. */}
+      <NotasPublicadas />
       <p className="nv-intro">
         As funcionalidades mais recentes da plataforma, cada uma com <strong>onde fica</strong>,{' '}
         <strong>quem usa</strong>, o que muda e como ela aparece na tela. Clique num cartão para ir

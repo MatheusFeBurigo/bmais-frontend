@@ -14,7 +14,7 @@ import { queryKeys } from '../lib/queryKeys'
 import {
   apagarAtividadeProgresso, criarAtividadeProgresso, descartarProgressoModulo,
   editarAtividadeProgresso,
-  fetchAtividadesProgresso, fetchProgresso, salvarProgressoModulo,
+  fetchAtividadesProgresso, fetchMetricasChamados, fetchProgresso, salvarProgressoModulo,
   type AjustesProgresso, type DataEtapa, type NovaAtividadeProgresso,
 } from '../services/progresso.service'
 import { MODULOS, type ModuloProjeto } from '../components/progresso/dados'
@@ -108,6 +108,15 @@ export function useDescartarProgresso() {
   return useMutation({
     mutationFn: (moduloId: string) => descartarProgressoModulo(moduloId),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.progresso() }),
+  })
+}
+
+/** SLA dos chamados, liberações e notas publicadas, mês a mês. */
+export function useMetricasChamados() {
+  return useQuery({
+    queryKey: queryKeys.progressoChamados(),
+    queryFn: fetchMetricasChamados,
+    staleTime: 60_000,
   })
 }
 

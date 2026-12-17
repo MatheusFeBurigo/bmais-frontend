@@ -3,7 +3,7 @@
 import { Badge } from '../ui'
 import { ROLE_LABEL } from '../../lib/usuarioRoles'
 import type { Chamado } from '../../services/chamados.service'
-import { STATUS_LABEL, STATUS_VARIANT, finalizado, iniciais, quando } from './rotulos'
+import { STATUS_LABEL, STATUS_VARIANT, etapaParaQuemAbriu, finalizado, iniciais, quando } from './rotulos'
 
 export type FiltroChamados = 'abertos' | 'finalizados'
 
@@ -51,6 +51,7 @@ export default function ListaChamados({
           // A conversa em tela já está sendo lida: o ponto nela seria um aviso
           // do que a pessoa tem diante dos olhos.
           const naoLido = c.nao_lido && c.id !== abertoId
+          const etapa = atende ? null : etapaParaQuemAbriu(c)
           return (
             <button type="button" key={c.id}
               className={`chm-item${c.id === abertoId ? ' ativo' : ''}${naoLido ? ' nao-lido' : ''}`}
@@ -82,6 +83,7 @@ export default function ListaChamados({
               {c.previa && <span className="chm-item-previa">{c.previa}</span>}
               <span className="chm-item-pe">
                 <Badge variant={STATUS_VARIANT[c.status]} dot>{STATUS_LABEL[c.status]}</Badge>
+                {etapa && <span className="chm-item-etapa">{etapa}</span>}
                 {naoLido && <span className="chm-item-novo">Nova mensagem</span>}
               </span>
             </button>

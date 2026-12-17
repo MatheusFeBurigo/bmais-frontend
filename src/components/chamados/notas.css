@@ -1,0 +1,38 @@
+/* Notas de atualização: o cartão que todos leem, a lista na Ajuda, o aviso no alto
+   das telas e o editor de quem atende. */
+.nota-cartao{padding:13px 15px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md)}
+.nota-cartao header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.nota-cartao h4{margin:0;min-width:0;font-size:var(--t-md);font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.nota-cartao time{flex-shrink:0;font-family:var(--font-mono);font-size:var(--t-xs);color:var(--muted);font-variant-numeric:tabular-nums}
+.nota-cartao p{margin:6px 0 0;font-size:var(--t-base);line-height:1.6;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+
+.notas-pub{display:grid;gap:10px;margin:0 0 26px}
+.notas-pub h3{margin:0}
+.notas-pub .aj-link{justify-self:start}
+
+.nota-aviso{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px;padding:9px 12px 9px 14px;background:var(--accent-soft);border:1px solid #C3D9F1;border-radius:var(--r-md);font-size:var(--t-base);color:var(--ink-2)}
+.nota-aviso-rot{font-size:var(--t-sm);font-weight:600;color:var(--accent-2)}
+.nota-aviso strong{min-width:0;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.nota-aviso time{font-size:var(--t-sm);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.nota-aviso a{margin-left:auto;font-weight:600;color:var(--accent-2)}
+.nota-aviso button{width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--ink-3);cursor:pointer}
+.nota-aviso button:hover{background:var(--surface);color:var(--ink)}
+.nota-aviso a:focus-visible,.nota-aviso button:focus-visible{outline:2px solid var(--primary-3);outline-offset:1px;border-radius:7px}
+@media print{.nota-aviso{display:none}}
+
+.nota-ed{display:grid;gap:18px}
+.nota-ed.com-cartoes{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.nota-ed-rot{display:block;margin-bottom:5px;font-size:var(--t-sm);font-weight:600;color:var(--muted)}
+.nota-ed-origem{align-self:start;display:grid;gap:14px;min-width:0;font-size:var(--t-base);color:var(--ink-2)}
+.nota-ed-cartoes{max-height:340px;margin:0;padding:0;list-style:none;overflow-y:auto;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md)}
+.nota-ed-cartoes li{display:grid;gap:2px;padding:9px 12px}
+.nota-ed-cartoes li + li{border-top:1px solid var(--border)}
+.nota-ed-cartoes strong{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.nota-ed-quem{font-size:var(--t-sm);color:var(--muted)}
+.nota-ed-original p{margin:0 0 8px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.nota-ed-campos{display:grid;gap:14px;min-width:0}
+.nota-ed-campos .bm-input{width:100%}
+.nota-ed-campos .dd-painel{width:100%;max-width:none}
+.nota-ed-campos .chm-erro{margin:6px 0 0}
+.nota-ed-aviso{margin:0;font-size:var(--t-sm);color:var(--warning-2)}
+@media(max-width:760px){.nota-ed.com-cartoes{grid-template-columns:minmax(0,1fr)}}

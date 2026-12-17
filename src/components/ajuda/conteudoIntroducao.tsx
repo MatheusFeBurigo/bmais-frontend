@@ -173,8 +173,10 @@ export function ModuloVisao({ irPara }: Props) {
       <p>
         O que esta documentação não responder vai ao suporte por um chamado: use{' '}
         <strong>Abrir chamado</strong>, no fim de cada módulo, ou o balão no rodapé da barra
-        lateral, que ocupa o lugar da interrogação enquanto a Ajuda está aberta. A resposta chega
-        no próprio chamado, e um ponto no ícone avisa quando há mensagem nova.
+        lateral, que ocupa o lugar da interrogação enquanto a Ajuda está aberta. Dá para anexar
+        imagens e arquivos, ou colar um print direto na mensagem. A resposta chega no próprio
+        chamado, que também mostra a etapa em que ele está, e um ponto no ícone avisa quando há
+        mensagem nova.
       </p>
     </>
   )

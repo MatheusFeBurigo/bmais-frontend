@@ -9,9 +9,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { invalidarPorEvento } from '../lib/invalidation'
 import { queryKeys } from '../lib/queryKeys'
 import {
-  abrirChamado, cancelarChamado, encerrarChamado, fetchChamados, fetchChamadosNaoLidos,
-  fetchConversa, reabrirChamado, responderChamado,
-  type ListaChamados,
+  abrirChamado, cancelarChamado, criarTarefa, editarTarefa, encerrarChamado, fetchChamados, fetchChamadosNaoLidos,
+  fetchConversa, fetchImagemAnexo, moverChamado, reabrirChamado, responderChamado,
+  type EtapaChamado, type ListaChamados,
 } from '../services/chamados.service'
 
 const CONVERSA_MS = 10_000
@@ -77,8 +77,8 @@ export function useConversa(id: number | null) {
 export function useAbrirChamado() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ assunto, mensagem }: { assunto: string; mensagem: string }) =>
-      abrirChamado(assunto, mensagem),
+    mutationFn: ({ assunto, mensagem, anexos }: { assunto: string; mensagem: string; anexos: number[] }) =>
+      abrirChamado(assunto, mensagem, anexos),
     onSuccess: () => invalidarPorEvento(qc, 'chamadoAlterado'),
   })
 }
@@ -86,7 +86,8 @@ export function useAbrirChamado() {
 export function useResponderChamado() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, texto }: { id: number; texto: string }) => responderChamado(id, texto),
+    mutationFn: ({ id, texto, anexos }: { id: number; texto: string; anexos: number[] }) =>
+      responderChamado(id, texto, anexos),
     onSuccess: () => invalidarPorEvento(qc, 'chamadoAlterado'),
   })
 }
@@ -112,5 +113,59 @@ export function useReabrirChamado() {
   return useMutation({
     mutationFn: (id: number) => reabrirChamado(id),
     onSuccess: () => invalidarPorEvento(qc, 'chamadoAlterado'),
+  })
+}
+
+export function useCriarTarefa() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ titulo, detalhes, anexos }: { titulo: string; detalhes: string; anexos: number[] }) =>
+      criarTarefa(titulo, detalhes, anexos),
+    onSuccess: () => invalidarPorEvento(qc, 'chamadoAlterado'),
+  })
+}
+
+export function useEditarTarefa() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, titulo, detalhes }: { id: number; titulo: string; detalhes: string }) =>
+      editarTarefa(id, titulo, detalhes),
+    onSuccess: () => invalidarPorEvento(qc, 'chamadoAlterado'),
+  })
+}
+
+/** A imagem de um anexo. O arquivo não muda depois de enviado: baixa uma vez só. */
+export function useImagemAnexo(id: number) {
+  return useQuery({
+    queryKey: queryKeys.chamadoAnexo(id),
+    queryFn: () => fetchImagemAnexo(id),
+    staleTime: Infinity,
+    retry: 1,
+  })
+}
+
+/** Muda o chamado de coluna no quadro. O cartão anda na hora do gesto, e volta
+ *  se o servidor recusar: esperar a resposta faria ele pular para a coluna antiga
+ *  e só depois para a nova. */
+export function useMoverChamado() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, etapa }: { id: number; etapa: EtapaChamado }) => moverChamado(id, etapa),
+    onMutate: async ({ id, etapa }) => {
+      await qc.cancelQueries({ queryKey: queryKeys.chamados() })
+      const antes = qc.getQueryData<ListaChamados>(queryKeys.chamados())
+      if (antes) {
+        const etapa_em = new Date().toISOString()
+        qc.setQueryData<ListaChamados>(queryKeys.chamados(), {
+          ...antes,
+          chamados: antes.chamados.map((c) => (c.id === id ? { ...c, etapa, etapa_em } : c)),
+        })
+      }
+      return { antes }
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.antes) qc.setQueryData(queryKeys.chamados(), ctx.antes)
+    },
+    onSettled: () => invalidarPorEvento(qc, 'chamadoAlterado'),
   })
 }

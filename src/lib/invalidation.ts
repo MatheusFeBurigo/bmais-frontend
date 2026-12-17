@@ -48,8 +48,12 @@ const EVENTO_INVALIDA: Record<string, QueryRoot[]> = {
   loteDesfeito: ['dashboard', 'dashboardOverview', 'diretoria', 'gestor', 'sidebar', 'equipe', 'kanban',
     'hospital', 'volumetria', 'auditoria', 'auditoriaResumo', 'enviosCenso'],
   // Chamado aberto, respondido, encerrado ou reaberto: muda a lista, a conversa
-  // e a contagem do aviso no menu. Nada da operação depende de chamado.
-  chamadoAlterado: ['chamados'],
+  // e a contagem do aviso no menu. Nada da operação depende de chamado; só o bloco
+  // dos chamados no Progresso.
+  chamadoAlterado: ['chamados', 'progressoChamados'],
+  // Nota escrita, publicada ou tirada do ar: publicar também move o chamado no
+  // quadro, avisa quem o abriu e registra a atividade no Progresso.
+  notaAlterada: ['notasAtualizacao', 'chamados', 'progressoChamados', 'progressoAtividades'],
 }
 
 export type EventoDominio = keyof typeof EVENTO_INVALIDA

@@ -17,9 +17,9 @@
 .chm-itens{flex:1;min-height:0;overflow-y:auto}
 .chm-vazio{padding:28px 16px;text-align:center;color:var(--muted);font-size:var(--t-base)}
 
-.chm-item{display:flex;flex-direction:column;gap:4px;width:100%;padding:11px 13px;border:0;border-bottom:1px solid var(--border-soft);border-left:3px solid transparent;background:transparent;font-family:inherit;text-align:left;cursor:pointer;transition:background .12s}
+.chm-item{display:flex;flex-direction:column;gap:4px;width:100%;padding:11px 13px;border:0;border-bottom:1px solid var(--border-soft);background:transparent;font-family:inherit;text-align:left;cursor:pointer;transition:background .12s}
 .chm-item:hover{background:var(--surface-3)}
-.chm-item.ativo{background:var(--primary-soft);border-left-color:var(--accent)}
+.chm-item.ativo{background:var(--primary-soft)}
 .chm-item-topo{display:flex;align-items:baseline;gap:8px}
 .chm-item-assunto{flex:1;min-width:0;font-size:var(--t-base);font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chm-item.nao-lido .chm-item-assunto{font-weight:700}
@@ -38,6 +38,8 @@
 .chm-item-novo{display:inline-flex;align-items:center;gap:5px;font-size:var(--t-xs);font-weight:600;color:var(--accent)}
 .chm-item-novo::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
 
+.chm-item-etapa{font-size:var(--t-xs);font-weight:600;color:var(--ink-3)}
+
 /* ── Conversa ───────────────────────────────────────────────────────────── */
 .chm-conversa,.chm-sem-conversa{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
 .chm-sem-conversa{align-items:center;justify-content:center;gap:12px;padding:24px;color:var(--muted);font-size:var(--t-base);text-align:center}
@@ -48,6 +50,7 @@
 .chm-conv-titulos{flex:1;min-width:0}
 .chm-conv-assunto{margin:0;font-size:var(--t-md);font-weight:600;letter-spacing:-.01em;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chm-conv-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:4px 0 0;font-size:var(--t-sm);color:var(--muted)}
+.chm-conv-meta strong{font-weight:600;color:var(--ink-2)}
 .chm-conv-autor{display:flex;align-items:center;gap:8px;margin:8px 0 0;min-width:0}
 .chm-conv-autor .chm-avatar{width:28px;height:28px;font-size:var(--t-xs)}
 .chm-conv-autor-txt{display:flex;flex-direction:column;min-width:0;font-size:var(--t-base);color:var(--ink-3);line-height:1.35}
@@ -65,14 +68,100 @@
 .chm-msg-texto{padding:9px 12px;border-radius:12px;border-top-left-radius:4px;background:var(--surface);border:1px solid var(--border);color:var(--ink-2);font-size:var(--t-base);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .chm-msg.minha .chm-msg-texto{border-radius:12px;border-top-right-radius:4px;background:var(--primary);border-color:var(--primary);color:#fff}
 
-.chm-escrever{display:flex;align-items:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border);flex-shrink:0}
+.chm-escrever{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border);flex-shrink:0}
 .chm-campo{resize:vertical;min-height:38px;max-height:180px;line-height:1.5}
-.chm-escrever .chm-campo{flex:1;resize:none}
+.chm-escrever .chm-campo{flex:1;min-width:0;resize:none}
 .chm-encerrado{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;border-top:1px solid var(--border);flex-shrink:0;font-size:var(--t-base);color:var(--muted);background:var(--surface-3)}
 .chm-erro{margin:0;font-size:var(--t-sm);color:var(--danger)}
 /* A pastilha neutra do design-system não pinta o ponto: sem cor ele vira um
    vão antes de "Encerrado". */
 .chm .badge.muted .bdot{background:var(--muted-2)}
+
+/* ── Anexos ─────────────────────────────────────────────────────────────── */
+.chm-clipe{width:38px;height:38px;padding:0;justify-content:center;flex-shrink:0}
+.chm-pendentes{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}
+.chm-pendentes .chm-erro{flex-basis:100%}
+.chm-pendente{display:inline-flex;align-items:center;gap:7px;max-width:220px;padding:4px 4px 4px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);font-size:var(--t-sm);color:var(--ink-2)}
+.chm-pendente img{width:30px;height:30px;margin-left:-4px;border-radius:5px;object-fit:cover}
+.chm-pendente svg{flex-shrink:0;color:var(--muted)}
+.chm-pendente-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chm-pendente button{flex-shrink:0;width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
+.chm-pendente button:hover{background:var(--surface-3);color:var(--ink)}
+.chm-anexos{display:flex;flex-wrap:wrap;gap:8px}
+.chm-msg.minha .chm-anexos{justify-content:flex-end}
+/* Tamanho fixo: a imagem chega depois do texto, e uma caixa que crescesse
+   empurraria a conversa para fora do fim. */
+.chm-miniatura{width:190px;height:124px;padding:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface-3);color:var(--muted);font:inherit;font-size:var(--t-sm);cursor:zoom-in}
+.chm-miniatura img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.chm-miniatura:hover{border-color:var(--primary-3)}
+.chm-arquivo{display:inline-flex;align-items:center;gap:8px;max-width:280px;padding:8px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font:inherit;font-size:var(--t-sm);color:var(--ink-2);cursor:pointer}
+.chm-arquivo:hover{border-color:var(--primary-3)}
+.chm-arquivo svg{flex-shrink:0;color:var(--muted)}
+.chm-arquivo-nome{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chm-arquivo-tam{flex-shrink:0;color:var(--muted)}
+.chm-miniatura:focus-visible,.chm-arquivo:focus-visible,.chm-pendente button:focus-visible{outline:2px solid var(--primary-3);outline-offset:1px}
+
+/* O que quem atende faz com o chamado, e a nota que saiu dele. */
+.chm-conv-trabalho{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chm-conv-trabalho .dd{width:150px}
+.chm-conv-nota{display:grid;gap:6px;margin-top:4px}
+.chm-conv-nota-rot{font-size:var(--t-sm);font-weight:600;color:var(--success-2)}
+
+/* Com as abas de quem atende em cima, sobra menos altura. */
+.chm-abas{margin-bottom:14px}
+.chm.com-abas{height:calc(100vh - 172px)}
+
+/* ── Quadro ─────────────────────────────────────────────────────────────── */
+.chq{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:12px;height:calc(100vh - 172px);min-height:420px;overflow-x:auto}
+.chq-coluna{display:flex;flex-direction:column;min-height:0;background:var(--surface-3);border:1px solid var(--border);border-radius:var(--r-md);transition:background .12s,border-color .12s}
+.chq-coluna.sobre{background:var(--accent-soft);border-color:var(--accent)}
+.chq-cab{display:flex;align-items:center;gap:8px;padding:11px 13px;flex-shrink:0}
+.chq-cab h3{margin:0;font-size:var(--t-base);font-weight:600;color:var(--ink)}
+.chq-ponto{width:8px;height:8px;border-radius:50%;background:var(--muted-2)}
+.chq-ponto.em_andamento{background:var(--caution)}
+.chq-ponto.feito{background:var(--accent)}
+.chq-ponto.liberado{background:var(--success)}
+.chq-n{margin-left:auto;font-family:var(--font-mono);font-size:var(--t-xs);font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.chq-gerar{flex-shrink:0;justify-content:center;margin:0 8px 8px}
+.chq-gerar span{padding:0 6px;border-radius:99px;background:rgba(255,255,255,.22);font-size:var(--t-xs);font-variant-numeric:tabular-nums}
+.chq-lista{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:0 8px 8px}
+.chq-vazia{margin:0;padding:22px 8px;text-align:center;font-size:var(--t-sm);color:var(--muted)}
+.chq-cartao{display:flex;flex-direction:column;gap:7px;padding:11px 12px;background:var(--surface);border:1px solid var(--border);border-radius:9px;cursor:grab;transition:border-color .12s,box-shadow .12s}
+.chq-cartao:hover{border-color:var(--border-strong);box-shadow:var(--shadow-sm)}
+.chq-cartao.arrastado{opacity:.45}
+.chq-cartao-topo{display:flex;align-items:flex-start;gap:8px}
+.chq-cartao-topo a{flex:1;min-width:0;padding-top:2px;font-size:var(--t-base);font-weight:600;line-height:1.4;color:var(--ink);text-decoration:none;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chq-cartao-topo a:focus-visible{outline:2px solid var(--primary-3);outline-offset:2px;border-radius:4px}
+.chq-cartao-topo .menu-acoes-btn{width:26px;height:26px;border-color:transparent;margin:-2px -4px 0 0}
+.chq-previa{margin:0;font-size:var(--t-sm);line-height:1.5;color:var(--muted);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chq-autor{display:flex;align-items:center;gap:6px;min-width:0;font-size:var(--t-sm);color:var(--ink-3)}
+.chq-tarefa{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;font-weight:600;color:var(--accent-2)}
+.chq-autor-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chq-autor time{margin-left:auto;flex-shrink:0;font-family:var(--font-mono);font-size:var(--t-xs);color:var(--muted);font-variant-numeric:tabular-nums}
+.chq-marcas{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
+.chq-marca{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-xs);font-weight:600;color:var(--muted)}
+.chq-marca.publicada{color:var(--success-2)}
+
+/* O cartão aberto por cima do quadro: a conversa ocupa a gaveta inteira. */
+.drawer.chm-gaveta{width:640px}
+.chm-gaveta .chm-conversa,.chm-gaveta .chm-sem-conversa{flex:1;border:0;border-radius:0}
+.chm-gaveta .chm-conv-assunto{white-space:normal;overflow-wrap:anywhere}
+.chm-form{display:grid;gap:14px}
+
+/* ── Notas de atualização (quem escreve) ────────────────────────────────── */
+.chn{display:grid;gap:22px;max-width:900px}
+.chn-vazio{min-height:300px}
+.chn-grupo{margin:0 0 8px;font-size:var(--t-base);font-weight:600;color:var(--ink)}
+.chn-grupo span{margin-left:4px;font-family:var(--font-mono);font-size:var(--t-xs);color:var(--muted)}
+.chn ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.chn-nota{display:flex;align-items:flex-start;gap:10px;padding:13px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md)}
+.chn-corpo{flex:1;min-width:0}
+.chn-titulo{padding:0;border:0;background:none;font:inherit;font-size:var(--t-md);font-weight:600;color:var(--ink);text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.chn-titulo:hover{color:var(--primary-3)}
+.chn-titulo:focus-visible{outline:2px solid var(--primary-3);outline-offset:2px;border-radius:4px}
+.chn-corpo p{margin:4px 0 0;font-size:var(--t-base);line-height:1.55;color:var(--ink-3);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.chn-pe{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;margin-top:9px;font-size:var(--t-sm);color:var(--muted)}
+.chn-pe a{color:var(--primary-3);font-weight:600}
 
 /* Tela estreita: uma coluna por vez. Com um chamado aberto a lista sai de cena
    e a conversa ganha o "voltar"; sem nenhum, fica só a lista. */
@@ -82,4 +171,5 @@
   .chm:not(.com-conversa) .chm-sem-conversa{display:none}
   .chm-conv-voltar{display:inline-flex}
   .chm-msg{max-width:90%}
+  .chq{grid-template-columns:repeat(4,250px)}
 }

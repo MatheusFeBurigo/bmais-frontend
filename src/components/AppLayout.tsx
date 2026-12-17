@@ -5,6 +5,7 @@ import { usePageHeaderValue } from './PageHeader'
 import { LoadingState } from './ui'
 import { AvisoPendencias } from './pendencias/AvisoPendencias'
 import AvisoNovaVersao from './AvisoNovaVersao'
+import AvisoNota from './chamados/AvisoNota'
 
 // Layout persistente da área autenticada: Sidebar + topbar montam UMA vez e
 // permanecem montados entre navegações. Só o miolo (<Outlet/>) troca por rota,
@@ -45,6 +46,8 @@ export default function AppLayout() {
           {/* Deploy novo: avisa em qualquer tela até o usuário recarregar. Fora
               do Suspense para continuar visível enquanto uma tela carrega. */}
           <AvisoNovaVersao />
+          {/* O que foi publicado por último, até a pessoa ler ou fechar. */}
+          <AvisoNota />
           <Suspense fallback={<LoadingState style={{ minHeight: 360 }} />}>
             <Outlet />
           </Suspense>

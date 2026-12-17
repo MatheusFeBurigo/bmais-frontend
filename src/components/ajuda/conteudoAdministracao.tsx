@@ -671,6 +671,15 @@ export function ModuloProgresso() {
         ele expõe e os pontos que pedem atenção.
       </p>
 
+      <h3>Chamados liberados</h3>
+      <p>
+        O bloco logo abaixo do avanço geral mostra, no mês escolhido, quantos chamados foram
+        liberados em até <strong>5 dias corridos</strong> da abertura (o SLA dos chamados), o tempo
+        médio até liberar, o que foi liberado e quantas notas de atualização foram publicadas. As
+        tarefas internas contam nos liberados, e não no SLA. <strong>Em aberto agora</strong> não
+        depende do mês.
+      </p>
+
       <h3>As seis etapas de cada módulo</h3>
       <p>
         Todo módulo percorre a mesma trilha, e cada linha da tela mostra em qual ponto dela o módulo
@@ -716,7 +725,8 @@ export function ModuloProgresso() {
       <Tabela cabecalho={['Ação', 'Como funciona']} larguras={['185px']}>
         <tr><Key>Adicionar atividade</Key>
           <td>Data (já vem com a de hoje), título, obrigatório, e descrição. A atividade entra no
-            módulo da janela aberta.</td></tr>
+            módulo da janela aberta. Publicar uma nota de atualização também registra a atividade,
+            no módulo escolhido na nota.</td></tr>
         <tr><Key>Editar</Key>
           <td>O lápis da atividade abre o mesmo formulário, já preenchido.</td></tr>
         <tr><Key>Remover</Key>
