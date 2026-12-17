@@ -8,21 +8,29 @@ const TOKEN_KEY = 'bmais_token'
 // Metadados da sessão (refresh_token + prazos), gravados no MESMO storage do token.
 const SESSAO_KEY = 'bmais_sessao'
 
-// Duração máxima da sessão. É o "Manter conectado" que decide qual teto vale:
-//  - marcado  → 30 dias (SESSAO_LEMBRADA_MAX_MS): fechar e reabrir o navegador
-//    mantém o usuário dentro, sem digitar a senha de novo.
-//  - desmarcado → 1 dia (SESSAO_MAX_MS), e o token vive em sessionStorage, então
-//    na prática some ao fechar a aba.
-// Em ambos os casos, atingido o teto o usuário é deslogado e precisa entrar de
-// novo. No modo Supabase o JWT dura ~1h e é renovado via refresh_token (POST
-// /api/sessao/renovar) até o teto; nos modos HMAC o backend expira o token junto
-// (BMAIS_TOKEN_TTL / BMAIS_TOKEN_TTL_LEMBRADO — ver login em routes/auth.py).
-// VITE_SESSAO_MAX_HORAS e VITE_SESSAO_LEMBRADA_DIAS (build-time) sobrescrevem.
-const SESSAO_MAX_MS = (Number(import.meta.env.VITE_SESSAO_MAX_HORAS) || 24) * 60 * 60 * 1000
-const SESSAO_LEMBRADA_MAX_MS =
-  (Number(import.meta.env.VITE_SESSAO_LEMBRADA_DIAS) || 30) * 24 * 60 * 60 * 1000
-// Renova o token de acesso quando faltar menos que isto para ele vencer.
+// Sessão de 30 minutos sem uso (02/12/2026, decisão do usuário: "Login com timeout a
+// cada 30 min" — 30 min SEM USO, para todos, no portal e no App; a caixa "Manter
+// conectado" saiu). Conta como uso só a pessoa mexendo na tela (toque, clique, tecla,
+// rolagem, texto digitado ou ditado); as buscas automáticas das telas não contam.
+//  - A última vez que alguém usou fica em localStorage (ATIVIDADE_KEY): as abas abertas
+//    compartilham, então usar uma aba mantém as outras.
+//  - Passados 30 min sem uso, a sessão termina na tela (vigia em iniciarVigiaDeUso e
+//    conferência antes de cada chamada) e o login mostra o porquê.
+//  - O servidor recusa token emitido há mais de 30 min e só renova quem diz ter usado a
+//    tela nos últimos 30 min (`inativo_ms`): enquanto há uso, o token é renovado a cada
+//    RENOVAR_APOS_MS (routes/auth.py, infrastructure/auth.py).
+// VITE_SESSAO_INATIVIDADE_MIN (build-time) muda o prazo, junto do BMAIS_SESSAO_INATIVIDADE_S
+// do servidor.
+const INATIVIDADE_MS = (Number(import.meta.env.VITE_SESSAO_INATIVIDADE_MIN) || 30) * 60_000
+// Com uso depois do token recebido, renova quando ele passa desta idade.
+const RENOVAR_APOS_MS = 5 * 60_000
+// Renova também quando faltar menos que isto para o token de acesso vencer.
 const RENOVACAO_MARGEM_MS = 60_000
+const ATIVIDADE_KEY = 'bmais_atividade'
+// Marca de "a sessão terminou por falta de uso", lida pela tela de login.
+const SAIDA_KEY = 'bmais_saida_inatividade'
+// O que a tela de login mostra (o mesmo texto do servidor).
+export const MSG_INATIVIDADE = 'Sua sessão foi encerrada depois de 30 minutos sem uso. Entre de novo.'
 
 // Timeout de rede das chamadas. Um timeout NÃO desloga o usuário — ele vira um
 // erro de rede (retentável), distinto de um 401 (sessão inválida). Sem um limite
@@ -36,24 +44,22 @@ const REQUEST_TIMEOUT_MS = Number(import.meta.env.VITE_API_TIMEOUT_MS) || 20_000
 // o processamento terminar. (Em serverless, confira também o timeout da função.)
 const UPLOAD_TIMEOUT_MS = 120_000
 
-// "Manter conectado" define ONDE o token vive:
-//  - localStorage  → persiste entre sessões do navegador (fechar e reabrir mantém).
-//  - sessionStorage → some ao fechar a aba/navegador (sessão efêmera).
-// Ao ler o token buscamos nos dois; ao gravar escolhemos o storage conforme a opção.
+// O token vive em localStorage (as abas compartilham a sessão e a última atividade). A
+// leitura também olha o sessionStorage: sessão gravada antes de 02/12/2026 sem "Manter
+// conectado".
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY)
 }
 
-// True se o token vive em localStorage (sessão persistente, remember=true); false
-// se em sessionStorage ou ausente. Usado para o perfil espelhado acompanhar o
-// mesmo storage do token sem precisar repassar `remember` no boot.
+// True se o token vive em localStorage. Usado para o perfil espelhado acompanhar o
+// mesmo storage do token.
 export function tokenPersistente(): boolean {
   return !!localStorage.getItem(TOKEN_KEY)
 }
 
 // Sessão como o backend devolve no login e na renovação. `expires_in` (s) é a
-// validade do token de acesso; `refresh_token` só existe no modo Supabase.
+// validade do token de acesso; `refresh_token` vem nos dois modos (no HMAC, é o próprio token).
 export interface SessaoRecebida {
   token: string
   refresh_token?: string | null
@@ -62,12 +68,10 @@ export interface SessaoRecebida {
 
 interface SessaoMeta {
   refresh_token: string | null
-  // Epoch ms em que o token de acesso vence; null = desconhecido (não renova
-  // proativamente — só reage a um 401).
+  // Epoch ms em que o token de acesso vence; null = desconhecido.
   token_expira_em: number | null
-  // Epoch ms do teto absoluto da sessão (login + SESSAO_MAX_MS). Não é
-  // estendido pela renovação: atingido, o usuário é deslogado.
-  sessao_expira_em: number
+  // Epoch ms (relógio deste computador) em que o token chegou: a idade dele.
+  token_recebido_em: number
 }
 
 function getSessaoMeta(): SessaoMeta | null {
@@ -78,7 +82,7 @@ function getSessaoMeta(): SessaoMeta | null {
     return {
       refresh_token: m.refresh_token ?? null,
       token_expira_em: typeof m.token_expira_em === 'number' ? m.token_expira_em : null,
-      sessao_expira_em: Number(m.sessao_expira_em) || 0,
+      token_recebido_em: Number(m.token_recebido_em) || 0,
     }
   } catch {
     return null
@@ -93,38 +97,31 @@ function limparStorageSessao() {
   sessionStorage.removeItem(SESSAO_KEY)
 }
 
-// persist=true usa localStorage; persist=false usa sessionStorage.
-function gravarSessao(token: string, meta: SessaoMeta, persist: boolean) {
+function gravarSessao(token: string, meta: SessaoMeta) {
   limparStorageSessao()
-  const store = persist ? localStorage : sessionStorage
-  store.setItem(TOKEN_KEY, token)
-  store.setItem(SESSAO_KEY, JSON.stringify(meta))
+  localStorage.setItem(TOKEN_KEY, token)
+  localStorage.setItem(SESSAO_KEY, JSON.stringify(meta))
 }
 
-// Login: grava o token e começa a contar o teto da sessão. `persist` é o
-// "Manter conectado": além de escolher o storage, define o teto (30 dias
-// marcado, 1 dia desmarcado) — sem isso a caixa não muda nada na prática.
-export function iniciarSessao(s: SessaoRecebida, persist = true) {
+function metaDe(s: SessaoRecebida, refreshAnterior: string | null = null): SessaoMeta {
   const agora = Date.now()
-  gravarSessao(s.token, {
-    refresh_token: s.refresh_token ?? null,
+  return {
+    refresh_token: s.refresh_token ?? refreshAnterior,
     token_expira_em: s.expires_in ? agora + s.expires_in * 1000 : null,
-    sessao_expira_em: agora + (persist ? SESSAO_LEMBRADA_MAX_MS : SESSAO_MAX_MS),
-  }, persist)
+    token_recebido_em: agora,
+  }
 }
 
-// Renovação: troca token/refresh_token mas MANTÉM o teto da sessão e o storage.
+// Login: grava o token e conta o login como uso.
+export function iniciarSessao(s: SessaoRecebida) {
+  gravarSessao(s.token, metaDe(s))
+  localStorage.removeItem(SAIDA_KEY)
+  marcarAtividade(true)
+}
+
+// Renovação: troca token/refresh_token.
 function atualizarSessao(s: SessaoRecebida) {
-  const meta = getSessaoMeta()
-  const persist = tokenPersistente()
-  gravarSessao(s.token, {
-    refresh_token: s.refresh_token ?? meta?.refresh_token ?? null,
-    token_expira_em: s.expires_in ? Date.now() + s.expires_in * 1000 : null,
-    // Preserva o teto do login. Só recalcula se a meta sumiu — e aí segue o
-    // storage: em localStorage a sessão era "lembrada", então vale o teto longo.
-    sessao_expira_em: meta?.sessao_expira_em
-      || Date.now() + (persist ? SESSAO_LEMBRADA_MAX_MS : SESSAO_MAX_MS),
-  }, persist)
+  gravarSessao(s.token, metaDe(s, getSessaoMeta()?.refresh_token ?? null))
 }
 
 // Logout / sessão inválida: some com token, metadados e perfil espelhado
@@ -132,6 +129,87 @@ function atualizarSessao(s: SessaoRecebida) {
 export function encerrarSessao() {
   limparStorageSessao()
   setPerfil(null)
+}
+
+// ── Uso da tela (30 min sem uso) ─────────────────────────────────────────────
+
+let atividadeLocal = 0
+let atividadeGravada = 0
+
+// Registra que a pessoa usou a tela. Grava no máximo a cada 5 s (as outras abas leem).
+export function marcarAtividade(forcar = false) {
+  const agora = Date.now()
+  atividadeLocal = agora
+  if (!forcar && agora - atividadeGravada < 5_000) return
+  atividadeGravada = agora
+  try {
+    localStorage.setItem(ATIVIDADE_KEY, String(agora))
+  } catch {
+    /* storage cheio ou bloqueado: vale a memória da aba */
+  }
+}
+
+function ultimaAtividade(): number {
+  const salva = Number(localStorage.getItem(ATIVIDADE_KEY)) || 0
+  return Math.max(salva, atividadeLocal) || emissaoDoToken()
+}
+
+// Sessão aberta na versão anterior da tela, que não registrava o uso: conta de quando o
+// token foi emitido. Sem isso, quem está trabalhando cairia ao receber a versão nova.
+function emissaoDoToken(): number {
+  try {
+    const corpo = (getToken() ?? '').split('.').at(-2) ?? ''
+    return Number(JSON.parse(atob(corpo.replace(/-/g, '+').replace(/_/g, '/'))).iat) * 1000 || 0
+  } catch {
+    return 0
+  }
+}
+
+// Há quanto tempo ninguém usa a tela (em qualquer aba). Sem registro: Infinity.
+export function semUsoHaMs(): number {
+  const u = ultimaAtividade()
+  return u ? Math.max(0, Date.now() - u) : Infinity
+}
+
+// A sessão terminou por falta de uso? (lido uma vez pela tela de login)
+export function saiuPorInatividade(): boolean {
+  const v = localStorage.getItem(SAIDA_KEY) === '1'
+  localStorage.removeItem(SAIDA_KEY)
+  return v
+}
+
+function encerrarPorInatividade() {
+  const tinha = !!getToken()
+  encerrarSessao()
+  if (tinha) localStorage.setItem(SAIDA_KEY, '1')
+  onUnauthorized?.()
+}
+
+// Toque, clique, tecla, rolagem e texto (inclusive o ditado do teclado, que chega como
+// `input` sem tecla). Movimento do mouse sozinho não conta.
+const EVENTOS_DE_USO = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll', 'input'] as const
+
+// Liga a vigia enquanto há sessão: confere a cada 15 s e ao voltar para a aba (o
+// computador que dormiu ou a aba esquecida no fundo); passados 30 min sem uso, encerra.
+// Se outra aba saiu, esta sai junto. Devolve como desligar.
+export function iniciarVigiaDeUso(): () => void {
+  const usar = () => marcarAtividade()
+  const conferir = () => {
+    if (!getToken()) {
+      onUnauthorized?.()
+      return
+    }
+    if (semUsoHaMs() > INATIVIDADE_MS) encerrarPorInatividade()
+  }
+  const aoVoltar = () => { if (document.visibilityState === 'visible') conferir() }
+  EVENTOS_DE_USO.forEach((e) => window.addEventListener(e, usar, { capture: true, passive: true }))
+  document.addEventListener('visibilitychange', aoVoltar)
+  const timer = window.setInterval(conferir, 15_000)
+  return () => {
+    EVENTOS_DE_USO.forEach((e) => window.removeEventListener(e, usar, { capture: true }))
+    document.removeEventListener('visibilitychange', aoVoltar)
+    window.clearInterval(timer)
+  }
 }
 
 // Perfil (papel + username) espelhado no storage junto do token. Serve para o
@@ -217,57 +295,87 @@ export function setUnauthorizedHandler(fn: UnauthorizedHandler | null) {
 
 let renovacaoEmCurso: Promise<string | null> | null = null
 
-// Troca o refresh_token por um novo token de acesso. Deduplica chamadas
-// concorrentes (várias queries disparam juntas ao abrir uma tela) — o
-// refresh_token do Supabase é de uso único, então só UMA renovação por vez.
+// Uma renovação por vez entre as abas (o refresh_token do Supabase é de uso único):
+// a trava do navegador, quando existe; sem ela, só dentro da aba.
+function comTrava<T>(fn: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
+  return locks ? locks.request('bmais-renovar-sessao', fn) : fn()
+}
+
+// Troca o refresh_token por um novo token de acesso, dizendo ao servidor há quanto
+// tempo ninguém usa a tela. Deduplica chamadas concorrentes na aba e, entre abas,
+// reaproveita o token que outra aba acabou de renovar (`tokenVisto` mudou).
 // Resolve com o novo token, ou null se o servidor recusou (sessão encerrada de
 // verdade). Falha de rede/5xx lança NetworkError: a sessão pode estar boa e o
 // chamador NÃO deve deslogar — trata como transitório.
-function renovarToken(): Promise<string | null> {
+function renovarToken(tokenVisto: string | null): Promise<string | null> {
   if (renovacaoEmCurso) return renovacaoEmCurso
-  renovacaoEmCurso = (async () => {
+  renovacaoEmCurso = comTrava(async () => {
+    const atual = getToken()
+    if (tokenVisto && atual && atual !== tokenVisto) return atual
     const meta = getSessaoMeta()
     if (!meta?.refresh_token) return null
+    const inativo = semUsoHaMs()
     const res = await fetchComTimeout(`${API_BASE}/api/sessao/renovar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh_token: meta.refresh_token }),
+      body: JSON.stringify({ refresh_token: meta.refresh_token, inativo_ms: Number.isFinite(inativo) ? inativo : null }),
     })
     if (res.status >= 500) throw new NetworkError(MSG_INDISPONIVEL)
-    if (!res.ok) return null
+    if (!res.ok) {
+      await marcarSeInatividade(res)
+      return null
+    }
     const data = (await res.json()) as Partial<SessaoRecebida>
     if (!data?.token) return null
     atualizarSessao(data as SessaoRecebida)
     return data.token
-  })().finally(() => {
+  }).finally(() => {
     renovacaoEmCurso = null
   })
   return renovacaoEmCurso
 }
 
-// Devolve o token a enviar, renovando-o antes se estiver vencendo. Aplica o teto
-// da sessão: vencido, encerra a sessão e sinaliza 401 sem ir ao servidor.
-// `recusado` = o servidor já recusou renovar (refresh_token morto): a chamada
-// segue com o token atual, mas um 401 dela não deve tentar renovar de novo.
+// O 401 foi pela falta de uso? Então a tela de login diz isso.
+async function marcarSeInatividade(res: Response) {
+  if (res.status !== 401) return
+  try {
+    const d = (await res.clone().json()) as { detail?: unknown }
+    if (typeof d.detail === 'string' && d.detail.includes('sem uso')) localStorage.setItem(SAIDA_KEY, '1')
+  } catch {
+    /* sem corpo JSON */
+  }
+}
+
+// Devolve o token a enviar, renovando-o antes se preciso. Passados 30 min sem uso,
+// encerra a sessão e sinaliza 401 sem ir ao servidor.
+// `recusado` = o servidor já recusou renovar: a chamada segue com o token atual, mas
+// um 401 dela não deve tentar renovar de novo.
 async function garantirToken(
   skipAuthRedirect?: boolean,
 ): Promise<{ token: string | null; recusado: boolean }> {
   const token = getToken()
   if (!token) return { token: null, recusado: false }
-  const meta = getSessaoMeta()
-  // Sessão gravada antes deste mecanismo: sem teto nem renovação (vale até o 401).
-  if (!meta) return { token, recusado: false }
-  if (Date.now() >= meta.sessao_expira_em) {
-    encerrarSessao()
-    if (!skipAuthRedirect) onUnauthorized?.()
-    throw new ApiError(401, 'Sessão expirada. Entre novamente.')
+  if (semUsoHaMs() > INATIVIDADE_MS) {
+    if (skipAuthRedirect) {
+      const tinha = !!getToken()
+      encerrarSessao()
+      if (tinha) localStorage.setItem(SAIDA_KEY, '1')
+    } else {
+      encerrarPorInatividade()
+    }
+    throw new ApiError(401, MSG_INATIVIDADE)
   }
-  const vencendo = meta.token_expira_em !== null
-    && Date.now() >= meta.token_expira_em - RENOVACAO_MARGEM_MS
-  if (meta.refresh_token && vencendo) {
+  const meta = getSessaoMeta()
+  // Sem os metadados não há como renovar: vale até o servidor recusar.
+  if (!meta) return { token, recusado: false }
+  const agora = Date.now()
+  const vencendo = meta.token_expira_em !== null && agora >= meta.token_expira_em - RENOVACAO_MARGEM_MS
+  const usouDepois = ultimaAtividade() > meta.token_recebido_em
+  if (meta.refresh_token && (vencendo || (usouDepois && agora - meta.token_recebido_em >= RENOVAR_APOS_MS))) {
     // Servidor recusou a renovação (null): segue com o token atual — se estiver
     // mesmo vencido, o 401 da chamada encerra a sessão pelo caminho normal.
-    const novo = await renovarToken()
+    const novo = await renovarToken(token)
     return { token: novo ?? token, recusado: novo === null }
   }
   return { token, recusado: false }
@@ -294,13 +402,14 @@ async function fetchAutenticado(
   if (res.status === 401 && token && !recusado && getSessaoMeta()?.refresh_token) {
     // Outra chamada pode já ter renovado (token rotacionado): reaproveita.
     const atual = getToken()
-    const novo = atual && atual !== token ? atual : await renovarToken()
+    const novo = atual && atual !== token ? atual : await renovarToken(token)
     if (novo) res = await fetchComTimeout(url, comToken(novo), timeoutMs)
   }
 
   // Só um 401 real derruba a sessão. Um 503 do middleware significa que o
   // serviço de autenticação não respondeu (timeout/rede) — a sessão pode estar
   // perfeitamente válida, então NÃO deslogamos; tratamos como erro transitório.
+  if (res.status === 401) await marcarSeInatividade(res)
   if (res.status === 401 && !skipAuthRedirect) {
     encerrarSessao()
     onUnauthorized?.()
@@ -508,10 +617,11 @@ async function apiUploadSemSegurar<T>(
       // do upload em vez de se renovar — e o lote inteiro se perdia.
       if (token && !recusado && getSessaoMeta()?.refresh_token) {
         const atual = getToken()
-        const novo = atual && atual !== token ? atual : await renovarToken()
+        const novo = atual && atual !== token ? atual : await renovarToken(token)
         // O FormData é reutilizável: o `send` anterior não o consome.
         if (novo) return await uploadComProgresso<T>(alvo, form, novo, onBytes)
       }
+      if (e.message.includes('sem uso')) localStorage.setItem(SAIDA_KEY, '1')
       encerrarSessao()
       onUnauthorized?.()
       throw e

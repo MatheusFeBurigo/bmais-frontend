@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ApiError, apiFetch, getToken, iniciarSessao, encerrarSessao, getPerfil, setPerfil, tokenPersistente, setUnauthorizedHandler } from '../api/client'
+import { ApiError, apiFetch, getToken, iniciarSessao, iniciarVigiaDeUso, encerrarSessao, getPerfil, setPerfil, tokenPersistente, setUnauthorizedHandler } from '../api/client'
 import { clearSidebarCache } from '../services/dashboard.service'
 import type { LoginResponse, MeResponse, RegisterResponse, UserRole } from '../types/api'
 
@@ -21,15 +21,14 @@ interface AuthState {
   senhaProvisoria: boolean
   // Chamado depois que o usuário troca a senha (a marca sai no servidor também).
   senhaTrocada: () => void
-  // remember=true (padrão) mantém a sessão entre reinícios do navegador.
-  login: (username: string, password: string, remember?: boolean) => Promise<void>
+  // A sessão termina depois de 30 min sem uso (02/12/2026; "Manter conectado" saiu).
+  login: (username: string, password: string) => Promise<void>
   // Devolve o resultado do registro: se exigir confirmação de e-mail, a UI mostra
   // o aviso; senão a sessão já é aplicada e o app redireciona automaticamente.
   register: (
     email: string,
     password: string,
     role: UserRole,
-    remember?: boolean,
   ) => Promise<RegisterResponse>
   logout: () => void
 }
@@ -128,21 +127,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null)
   }, [qc])
 
-  const login = useCallback(async (u: string, p: string, remember = true) => {
+  const login = useCallback(async (u: string, p: string) => {
     const res = await apiFetch<LoginResponse>('/login', {
       method: 'POST',
-      // `remember` vai ao servidor porque nos modos HMAC é ele que decide o
-      // prazo do token (1 ou 30 dias); só guardar em localStorage não bastava.
-      body: { email: u, username: u, password: p, remember },
+      body: { email: u, username: u, password: p },
       skipAuthRedirect: true,
     })
     // Base limpa antes de carregar os dados do novo usuário — não herda o cache
     // (recortado ao escopo) de quem estava logado antes nesta aba.
     qc.clear()
     clearSidebarCache()  // idem para o snapshot persistente da Sidebar
-    // Grava token + refresh_token e inicia a contagem do teto da sessão
-    // (30 dias com "Manter conectado", 1 dia sem).
-    iniciarSessao(res, remember)
+    // Grava token + refresh_token e conta o login como uso (30 min sem uso encerram).
+    iniciarSessao(res)
     setTokenValido(true)
     setUsername(res.username)
     // O login não devolve o papel; resolve-o via /me para o app já ter o role.
@@ -154,9 +150,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setNome(me.nome ?? null)
       setRole(me.role ?? null)
       setSenhaProvisoria(!!me.senha_provisoria)
-      // Espelha o perfil no MESMO storage do token (remember) para o próximo
-      // boot hidratar o papel de forma síncrona — sem flash de menu na Sidebar.
-      setPerfil({ username: res.username, role: me.role ?? null }, remember)
+      // Espelha o perfil junto do token para o próximo boot hidratar o papel de
+      // forma síncrona — sem flash de menu na Sidebar.
+      setPerfil({ username: res.username, role: me.role ?? null })
     } catch {
       setRole(null)
     } finally {
@@ -165,7 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [qc])
 
   const register = useCallback(
-    async (email: string, password: string, role: UserRole, remember = true) => {
+    async (email: string, password: string, role: UserRole) => {
       const res = await apiFetch<RegisterResponse>('/register', {
         method: 'POST',
         body: { email, password, role },
@@ -173,14 +169,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       // Sessão imediata (sem confirmação de e-mail): já entra no app.
       if (!res.confirmacao_necessaria && res.token && res.username) {
-        iniciarSessao(
-          { token: res.token, refresh_token: res.refresh_token, expires_in: res.expires_in },
-          remember,
-        )
+        iniciarSessao({ token: res.token, refresh_token: res.refresh_token, expires_in: res.expires_in })
         setTokenValido(true)
         setUsername(res.username)
         setRole(res.role ?? null)
-        setPerfil({ username: res.username, role: res.role ?? null }, remember)
+        setPerfil({ username: res.username, role: res.role ?? null })
       }
       return res
     },
@@ -190,6 +183,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Autenticado se já temos username OU se há token tido como válido (boot otimista,
   // antes do /me resolver). O 401 do /me zera tokenValido e derruba a sessão.
   const authenticated = !!username || tokenValido
+
+  // 30 min sem uso (02/12/2026): enquanto há sessão, a vigia conta o uso da tela e
+  // encerra a sessão (pelo handler de 401 acima) quando passa do prazo.
+  useEffect(() => {
+    if (!authenticated) return
+    return iniciarVigiaDeUso()
+  }, [authenticated])
 
   const senhaTrocada = useCallback(() => setSenhaProvisoria(false), [])
 

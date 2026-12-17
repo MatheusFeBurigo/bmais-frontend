@@ -159,6 +159,16 @@ export function ModuloVisao({ irPara }: Props) {
         <tr><Key>Escopo de dados</Key><td>Recorte aplicado a cada usuário: por hospital para o técnico e os coordenadores, por operadora para o operacional. Quem tem vínculo só enxerga o que está nele; sem vínculo, enxerga tudo. Exceção: o técnico e o coordenador técnico consultam os outros hospitais pelo filtro <strong>Todos os pacientes</strong>, sem escrever relatório neles.</td></tr>
       </Tabela>
 
+      <h3>Sessão</h3>
+      <p>
+        Por segurança, a sessão termina depois de <strong>30 minutos sem uso</strong>, para todos os
+        perfis. Conta como uso clicar, digitar e rolar a tela; a tela que se atualiza sozinha não
+        conta. Com a plataforma aberta em várias abas, o uso numa delas vale para todas. Depois de
+        30 minutos parado, a tela de entrar avisa{' '}
+        <strong>Sua sessão foi encerrada depois de 30 minutos sem uso</strong>: basta entrar de
+        novo. A opção de manter conectado não existe mais.
+      </p>
+
       <h3>Dúvidas e suporte</h3>
       <p>
         O que esta documentação não responder vai ao suporte por um chamado: use{' '}

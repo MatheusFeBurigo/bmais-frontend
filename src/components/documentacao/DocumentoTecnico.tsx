@@ -387,7 +387,7 @@ export default function DocumentoTecnico() {
               <pre><code>{`POST /api/login
 Content-Type: application/json
 
-{"email": "nome@empresa.com.br", "password": "…", "remember": true}
+{"email": "nome@empresa.com.br", "password": "…"}
 
 200 {"token": "eyJ…", "refresh_token": "…",
      "username": "nome@empresa.com.br", "expires_in": 3600}
@@ -401,8 +401,8 @@ Authorization: Bearer eyJ…
             <div className="card">
               <h4>A sessão no navegador</h4>
               <ul className="lista">
-                <li>Com "Manter conectado", o token vai para o <code>localStorage</code> e a sessão dura até 30 dias; sem ele, vai para o <code>sessionStorage</code> e dura até 24 h.</li>
-                <li>O cliente renova o token 60 s antes de vencer e, num 401, tenta uma renovação antes de deslogar. As renovações não correm em paralelo: o <code>refresh_token</code> do Supabase é de uso único.</li>
+                <li>A sessão termina depois de 30 min sem uso (toque, clique, tecla, rolagem ou texto; as buscas automáticas não contam). O token e a última atividade ficam no <code>localStorage</code>, compartilhados entre as abas.</li>
+                <li>Enquanto há uso, o cliente renova o token a cada 5 min em <code>/api/sessao/renovar</code>, dizendo há quanto tempo a tela está parada (<code>inativo_ms</code>); o servidor recusa a renovação depois de 30 min sem uso e recusa token emitido há mais de 30 min. As renovações não correm em paralelo, nem entre abas: o <code>refresh_token</code> do Supabase é de uso único.</li>
                 <li>Só um 401 encerra a sessão. O 503 do middleware (Auth fora do ar) mantém o usuário dentro, e a chamada pode ser repetida.</li>
                 <li>Timeout de 20 s nas leituras e de 120 s nos uploads. Timeout vira erro de rede, nunca 401.</li>
                 <li>Não há auto-cadastro: contas nascem em <code>/api/usuarios</code>. A senha definida por outra pessoa fica provisória, e o SPA oferece a troca por <code>/api/me/senha</code>.</li>
@@ -634,7 +634,7 @@ npm run dev`}</code></pre>
                 <tr><td><code>BMAIS_METRICAS</code>, <code>BMAIS_METRICAS_AMOSTRAS</code></td><td>1, 50</td><td>Liga a instrumentação e define quantas amostras guardar por rota.</td></tr>
                 <tr><td><code>BMAIS_AUTH</code></td><td>1</td><td><code>0</code> desliga toda a autenticação. Só para desenvolvimento.</td></tr>
                 <tr><td><code>BMAIS_USER</code>, <code>BMAIS_PASS</code>, <code>BMAIS_SECRET</code></td><td>—</td><td>Modo HMAC: credencial única e segredo dos tokens. Sem o segredo, os tokens caem a cada reinício.</td></tr>
-                <tr><td><code>BMAIS_TOKEN_TTL</code>, <code>BMAIS_TOKEN_TTL_LEMBRADO</code></td><td>86400, 2592000</td><td>Duração do token HMAC sem e com "Manter conectado".</td></tr>
+                <tr><td><code>BMAIS_SESSAO_INATIVIDADE_S</code></td><td>1800</td><td>Tempo sem uso que encerra a sessão; também a idade máxima do token.</td></tr>
                 <tr><td><code>DEV_LOCAL_AUTH</code>, <code>DEV_LOCAL_AUTH_STORE</code></td><td>0, <code>dev_users.json</code></td><td>Login local de desenvolvimento.</td></tr>
                 <tr><td><code>BMAIS_CENSOS_DIR</code>, <code>BMAIS_HOSPITAIS_PDF</code></td><td>—</td><td>Pasta do <code>/api/refresh</code> e PDF do <code>/api/importar-hospitais</code>.</td></tr>
                 <tr><td><code>DATABASE_URL</code></td><td>—</td><td>Só o runner de migrations, que fala Postgres direto.</td></tr>
@@ -650,7 +650,7 @@ npm run dev`}</code></pre>
                 <tr><td><code>VITE_API_URL</code></td><td>vazio</td><td>URL pública da API, sem barra final. Vazio usa o proxy do Vite.</td></tr>
                 <tr><td><code>VITE_API_PROXY</code></td><td><code>http://127.0.0.1:8765</code></td><td>Destino do proxy <code>/api</code> no desenvolvimento.</td></tr>
                 <tr><td><code>VITE_AUTO_REFRESH_MS</code></td><td>30000</td><td>Intervalo de revalidação da Visão Geral; 0 desliga.</td></tr>
-                <tr><td><code>VITE_SESSAO_MAX_HORAS</code>, <code>VITE_SESSAO_LEMBRADA_DIAS</code></td><td>24, 30</td><td>Teto da sessão sem e com "Manter conectado".</td></tr>
+                <tr><td><code>VITE_SESSAO_INATIVIDADE_MIN</code></td><td>30</td><td>Minutos sem uso que encerram a sessão no navegador (igual ao do servidor).</td></tr>
               </tbody>
             </table>
           </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
-import { ApiError } from '../api/client'
+import { ApiError, MSG_INATIVIDADE, saiuPorInatividade } from '../api/client'
 import { Spinner } from '../components/ui'
 import AvisoNovaVersao from '../components/AvisoNovaVersao'
 
@@ -69,8 +69,9 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPw, setShowPw] = useState(false)
-  const [remember, setRemember] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
+  // A sessão anterior terminou por 30 min sem uso (02/12/2026): o porquê, sem cara de erro.
+  const [aviso, setAviso] = useState<string | null>(() => (saiuPorInatividade() ? MSG_INATIVIDADE : null))
   const [enviando, setEnviando] = useState(false)
 
   const podeEnviar = !!email.trim() && !!password
@@ -78,9 +79,10 @@ export default function Login() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setErro(null)
+    setAviso(null)
     setEnviando(true)
     try {
-      await login(email.trim(), password, remember)
+      await login(email.trim(), password)
       // A troca de estado de auth redireciona automaticamente (ver App).
     } catch (err) {
       setErro(err instanceof ApiError ? err.message : 'Falha ao entrar')
@@ -190,19 +192,19 @@ export default function Login() {
               </div>
             </div>
 
-            <div className="auth-row-between">
-              <label className="auth-check">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={(e) => setRemember(e.target.checked)}
-                />
-                Manter conectado
-              </label>
+            {/* "Manter conectado" saiu em 02/12/2026: a sessão termina depois de 30 min sem uso. */}
+            <div className="auth-row-between" style={{ justifyContent: 'flex-end' }}>
               <button type="button" className="auth-link" onClick={() => setErro('Contate o administrador para redefinir sua senha.')}>
                 Esqueceu a senha?
               </button>
             </div>
+
+            {aviso && !erro && (
+              <div className="auth-alert info" role="status">
+                <IcoAlert />
+                <span>{aviso}</span>
+              </div>
+            )}
 
             {erro && (
               <div className="auth-alert error">

@@ -957,6 +957,7 @@ button.qf-chip{line-height:inherit}
 .auth-alert{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border-radius:9px;font-size:var(--t-sm);line-height:1.45;animation:auth-rise .25s}
 .auth-alert.error{background:var(--danger-bg);color:var(--danger-2);border:1px solid var(--danger-bg-2)}
 .auth-alert.success{background:var(--success-bg);color:var(--success-2);border:1px solid #BFE3CE}
+.auth-alert.info{background:var(--info-bg);color:var(--info);border:1px solid #C9DAF0}
 .auth-alert svg{flex-shrink:0;margin-top:1px}
 
 .auth-foot-note{text-align:center;font-size:var(--t-sm);color:var(--muted);margin-top:22px}
