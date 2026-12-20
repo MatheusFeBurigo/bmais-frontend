@@ -9,9 +9,9 @@
 import { lazy, type ComponentType } from 'react'
 import type { UserRole } from '../../types/api'
 import {
-  IconAjustes, IconBalanca, IconEnvio, IconEquilibrio, IconFluxo,
+  IconAgendaServicos, IconAjustes, IconAuditores, IconBalanca, IconEnvio, IconEquilibrio, IconFechamentos, IconFluxo,
   IconGrafico, IconHistorico, IconLinhaDoTempo, IconNovidades, IconObra, IconPaciente, IconPerfis, IconPulso,
-  IconQuadro, IconRede, IconVisao,
+  IconQuadro, IconRede, IconSenhas, IconVisao,
 } from './modulos'
 import type { ModuloAjuda } from './tipos'
 import { leSobre } from './acessoAjuda'
@@ -29,6 +29,7 @@ const operacao = () => import('./conteudoOperacao')
 const gestao = () => import('./conteudoGestao')
 const administracao = () => import('./conteudoAdministracao')
 const novidades = () => import('./conteudoNovidades')
+const modulo2 = () => import('./conteudoModulo2')
 
 export const MODULOS: readonly ModuloAjuda[] = [
   // ── Introdução: valem para todos os papéis ────────────────────────────────
@@ -132,6 +133,47 @@ export const MODULOS: readonly ModuloAjuda[] = [
     corpo: lazyCorpo(gestao, 'ModuloVolumetria'),
   },
 
+  // ── Módulo 2 (20/12/2026, pedido do usuário): na ordem do menu ─────────────
+  // Presos às telas, que são só do administrador até o módulo ser apresentado; o
+  // analista, que lê além do menu, também não recebe (TELAS_DO_MODULO_2, em
+  // acessoAjuda.ts). As ausências são decididas em Auditores e ficam no módulo dela.
+  {
+    id: 'auditores',
+    titulo: 'Auditores',
+    subtitulo: 'Documentos, ausências e cadastro de cada médico e enfermeiro auditor',
+    secao: 'Módulo 2',
+    screen: 'auditores',
+    icone: IconAuditores,
+    corpo: lazyCorpo(modulo2, 'ModuloAuditores'),
+  },
+  {
+    id: 'agenda-de-servicos',
+    titulo: 'Agenda de serviços',
+    subtitulo: 'Onde cada auditor atende, em qual serviço e de quando a quando',
+    secao: 'Módulo 2',
+    screen: 'agendaServicos',
+    icone: IconAgendaServicos,
+    corpo: lazyCorpo(modulo2, 'ModuloAgendaServicos'),
+  },
+  {
+    id: 'fechamentos',
+    titulo: 'Fechamentos',
+    subtitulo: 'A agenda de fechamentos de contas e quem vai a cada hospital',
+    secao: 'Módulo 2',
+    screen: 'fechamentos',
+    icone: IconFechamentos,
+    corpo: lazyCorpo(modulo2, 'ModuloFechamentos'),
+  },
+  {
+    id: 'senhas',
+    titulo: 'Senhas',
+    subtitulo: 'As senhas do dia para o auditor lançar no App e a contagem do mês',
+    secao: 'Módulo 2',
+    screen: 'senhasPortal',
+    icone: IconSenhas,
+    corpo: lazyCorpo(modulo2, 'ModuloSenhas'),
+  },
+
   // ── Administração: manutenção do sistema ──────────────────────────────────
   {
     id: 'operacoes',
@@ -143,7 +185,8 @@ export const MODULOS: readonly ModuloAjuda[] = [
     corpo: lazyCorpo(administracao, 'ModuloOperacoes'),
   },
   // Sem módulo para o perfil Admin (25/09/2026, a pedido do usuário): a Ajuda
-  // não documenta nada exclusivo dele. O cadastro de contas entra no módulo de
+  // não documenta nada exclusivo dele (a exceção é o Módulo 2, acima, que é dele
+  // só até ser apresentado). O cadastro de contas entra no módulo de
   // Operações porque o analista também o faz (só a conta de administrador é
   // exclusiva do admin, e essa a Ajuda não mostra).
   {

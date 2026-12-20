@@ -15,6 +15,11 @@
 // do usuário, 29/09/2026). Os trechos de gestão dentro dos demais módulos
 // (`SoGestao`) seguem fechados para ele.
 //
+// O Módulo 2 fica fora da leitura ampla do analista (20/12/2026): as telas são só
+// do administrador até o módulo ser apresentado, e a Ajuda delas também. Ao abrir
+// o módulo aos demais papéis, basta tirar as telas de TELAS_DO_MODULO_2: quem
+// passar a ver a tela no menu já recebe o capítulo dela por `podeVer`.
+//
 // Exceção nos perfis: o analista interno lê o quadro de perfis e a matriz inteiros,
 // com Gestor e Diretor, porque cria as contas desses tipos e precisa saber o que
 // cada um faz para escolher (decisão do usuário, 05/11/2026). Vale só para ele e
@@ -29,6 +34,7 @@ const PAPEIS_GESTAO: readonly UserRole[] = ['gestor', 'diretor']
 // Papéis que leem sobre telas que não abrem, e as telas que nem eles leem.
 const PAPEIS_LEITURA_AMPLA: readonly UserRole[] = ['analista']
 const TELAS_DE_DECISAO: readonly Screen[] = ['diretoria', 'gestor']
+const TELAS_DO_MODULO_2: readonly Screen[] = ['auditores', 'agendaServicos', 'fechamentos', 'ausencias', 'senhasPortal']
 
 export function veTudo(role: UserRole | null): boolean {
   return role === 'admin'
@@ -47,7 +53,7 @@ export function useLeAlemDoMenu(): boolean {
  *  menu (`podeVer`); as exceções são o admin e a leitura ampla do analista. */
 export function leSobre(role: UserRole | null, screen: Screen): boolean {
   if (veTudo(role)) return true
-  if (leAlemDoMenu(role)) return !TELAS_DE_DECISAO.includes(screen)
+  if (leAlemDoMenu(role) && !TELAS_DO_MODULO_2.includes(screen)) return !TELAS_DE_DECISAO.includes(screen)
   return podeVer(role, screen)
 }
 
