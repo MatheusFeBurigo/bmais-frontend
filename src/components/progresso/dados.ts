@@ -9,8 +9,10 @@
 // contrato que o endpoint precisa devolver.
 //
 // Desde 09/11/2026 o quadro é dividido por FASE do roadmap, e os módulos foram
-// renumerados por fase ("Módulo 0" a "Módulo 10"). A numeração nova está em
-// `codigo`; o `id` segue o antigo, porque é a chave dos ajustes no banco.
+// renumerados por fase. Em 21/12/2026 a ordem mudou de novo (App, Senhas, Pré
+// análise, Agenda, Produtividade, Fechamento) e a lista vai de "Módulo 0" a
+// "Módulo 12". A numeração nova está em `codigo`; o `id` segue o antigo, porque
+// é a chave dos ajustes no banco.
 
 /** Data da última conferência. Aparece na tela, para ninguém ler os números
  *  como se fossem de hoje. */
@@ -88,6 +90,10 @@ export interface ModuloProjeto {
 // do Relatório da auditoria, com a numeração corrida. A ordem do array é a da
 // tela: por fase e, dentro dela, pelo número do módulo. O código antigo de cada
 // um é o próprio `id`.
+//
+// 21/12/2026 (pedido do usuário): 2 App, 3 Senhas, 4 Pré análise de contas,
+// 5 Agenda de serviços (Cobertura), 6 Produtividade e 7 Fechamento de contas. Os
+// dois últimos são novos; os que vinham depois da Agenda andaram duas posições.
 export const MODULOS: readonly ModuloProjeto[] = [
   // ── Fase 1 ──
   {
@@ -126,35 +132,34 @@ export const MODULOS: readonly ModuloProjeto[] = [
   },
   // ── Fase 2 ──
   {
-    // Módulo novo em 09/11/2026: antes a senha ia dentro da Agenda de serviços
-    // ("4 Agenda de serviços e senhas" no relatório). A chave é nova, sem linha
-    // no banco, então ele abre no catálogo: não iniciado.
-    id: 'Senhas',
+    id: 'App', // antes "Registro em campo"
     codigo: 'Módulo 2',
-    nome: 'Validação de senhas',
+    nome: 'App do auditor',
     fase: 2,
-    grupo: 'A construir',
-    status: 'A construir',
+    grupo: 'Em construção',
+    status: 'Em construção',
+    pct: 0,
+    etapasPct: [0, 0, 0, 0, 0, 0],
+  },
+  {
+    // Módulo novo em 09/11/2026: antes a senha ia dentro da Agenda de serviços
+    // ("4 Agenda de serviços e senhas" no relatório).
+    id: 'Senhas',
+    codigo: 'Módulo 3',
+    nome: 'Senhas',
+    fase: 2,
+    grupo: 'Em construção',
+    status: 'Em construção',
     pct: 0,
     etapasPct: [0, 0, 0, 0, 0, 0],
   },
   {
     id: 'Mód. 2A',
-    codigo: 'Módulo 3',
+    codigo: 'Módulo 4',
     nome: 'Pré análise de contas',
     fase: 2,
-    grupo: 'A construir',
-    status: 'A construir',
-    pct: 0,
-    etapasPct: [0, 0, 0, 0, 0, 0],
-  },
-  {
-    id: 'App', // antes "Registro em campo"
-    codigo: 'Módulo 4',
-    nome: 'App do auditor',
-    fase: 2,
-    grupo: 'A estudar',
-    status: 'A estudar',
+    grupo: 'Em construção',
+    status: 'Em construção',
     pct: 0,
     etapasPct: [0, 0, 0, 0, 0, 0],
   },
@@ -162,17 +167,40 @@ export const MODULOS: readonly ModuloProjeto[] = [
   {
     id: 'Mód. 4',
     codigo: 'Módulo 5',
-    nome: 'Agenda de serviços',
+    nome: 'Agenda de serviços (Cobertura)',
     fase: 3,
-    grupo: 'Iniciados',
-    status: 'Iniciado',
+    grupo: 'Em construção',
+    status: 'Em construção',
     pct: 8,
     etapasPct: [48, 0, 0, 0, 0, 0],
     datas: [{}, { inicio: 'desde 15/09' }, {}, {}, {}, {}],
   },
   {
-    id: 'Mód. 2B',
+    // Módulos 6 e 7, novos em 21/12/2026. As chaves são por extenso porque
+    // "Mód. 6" já é a da Inteligência de dados e BI no banco. Sem percentual
+    // informado, abrem em zero, à espera do ajuste pela tela.
+    id: 'Produtividade',
     codigo: 'Módulo 6',
+    nome: 'Produtividade',
+    fase: 3,
+    grupo: 'Em construção',
+    status: 'Em construção',
+    pct: 0,
+    etapasPct: [0, 0, 0, 0, 0, 0],
+  },
+  {
+    id: 'Fechamento',
+    codigo: 'Módulo 7',
+    nome: 'Fechamento de contas',
+    fase: 3,
+    grupo: 'Em construção',
+    status: 'Em construção',
+    pct: 0,
+    etapasPct: [0, 0, 0, 0, 0, 0],
+  },
+  {
+    id: 'Mód. 2B',
+    codigo: 'Módulo 8',
     nome: 'Assistente com IA',
     fase: 3,
     grupo: 'A construir',
@@ -182,7 +210,7 @@ export const MODULOS: readonly ModuloProjeto[] = [
   },
   {
     id: 'Mód. 3',
-    codigo: 'Módulo 7',
+    codigo: 'Módulo 9',
     nome: 'Gestão financeira',
     fase: 3,
     grupo: 'A construir',
@@ -193,7 +221,7 @@ export const MODULOS: readonly ModuloProjeto[] = [
   // ── Fase 4 ──
   {
     id: 'Mód. 5A',
-    codigo: 'Módulo 8',
+    codigo: 'Módulo 10',
     nome: 'Gestão de prestadores',
     fase: 4,
     grupo: 'Iniciados',
@@ -207,7 +235,7 @@ export const MODULOS: readonly ModuloProjeto[] = [
   },
   {
     id: 'Mód. 5B',
-    codigo: 'Módulo 9',
+    codigo: 'Módulo 11',
     nome: 'Gestão da qualidade',
     fase: 4,
     grupo: 'A construir',
@@ -218,7 +246,7 @@ export const MODULOS: readonly ModuloProjeto[] = [
   // ── Fase 5 ──
   {
     id: 'Mód. 6',
-    codigo: 'Módulo 10',
+    codigo: 'Módulo 12',
     nome: 'Inteligência de dados e BI',
     fase: 5,
     grupo: 'A construir',

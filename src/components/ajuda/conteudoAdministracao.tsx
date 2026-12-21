@@ -724,7 +724,7 @@ export function ModuloProgresso() {
         abaixo, e quantos módulos há em cada situação. Em seguida, a legenda das seis etapas e o
         quadro, dividido pelas <strong>fases do projeto</strong>, da Fase 1 à Fase 5, cada uma com
         a contagem de módulos. Os módulos são numerados na ordem das fases, do Módulo 0 ao
-        Módulo 10.
+        Módulo 12.
       </p>
       <p>
         Cada módulo traz uma etiqueta com a sua <strong>situação</strong>, que é independente da
