@@ -285,7 +285,7 @@ export default function AcompanhamentoView({
             <Medidores itens={hc.itens} base={hc.comRespostas} cor={COR_SITUACAO.homecare} />
           ) : hc.total > 0 ? (
             <Vazio titulo="Sem respostas para mostrar"
-              texto="Os pacientes em home care deste recorte vêm das altas antigas com o motivo Homecare, que não têm as respostas do relatório." />
+              texto="Os pacientes em home care deste recorte saíram com Alta com Home Care, que não tem as respostas do relatório." />
           ) : (
             <Vazio titulo="Nenhum paciente em home care" texto="Entra aqui o home care registrado num relatório aprovado." />
           )}

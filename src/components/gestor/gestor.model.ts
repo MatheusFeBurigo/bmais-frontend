@@ -61,11 +61,11 @@ export const SITUACOES: Array<{
   {
     // Desde 13/11/2026 o home care é registrado no relatório, como a
     // prorrogação (vale o do relatório aprovado mais recente). Entram também as
-    // altas antigas com o motivo Homecare (08/10 a 13/11) e quem ficou no
+    // altas com o motivo Alta com Home Care (chave homecare) e quem ficou no
     // leito HOMECARE de antes de 08/10, para nada sumir da lista.
     key: 'homecare',
     label: 'Homecare',
-    titulo: 'Pacientes com home care registrado no relatório (e as altas antigas com motivo Homecare)',
+    titulo: 'Pacientes com home care registrado no relatório ou com Alta com Home Care',
     aplica: (p) => p.homecare != null || p.motivo_alta === 'homecare'
       || (p.tipo_leito ?? '').toUpperCase() === 'HOMECARE',
   },
@@ -82,7 +82,7 @@ export function filtrarPacientes(
   // Sem dia escolhido a lista traz também as altas de hoje (para o "Altas do
   // Dia"), mas "Todos" segue sendo "Pacientes internados", como diz o título.
   // Com uma situação escolhida as altas ficam: a negociação e o home care de
-  // quem saiu hoje também contam (e as altas antigas com motivo Homecare).
+  // quem saiu hoje também contam (e as altas com Home Care).
   if (!faixa) return periodoAtivo || sit ? lista : lista.filter((p) => p.situacao === 'INTERNADO')
   return lista.filter((p) => p.faixa === faixa && p.situacao === 'INTERNADO')
 }

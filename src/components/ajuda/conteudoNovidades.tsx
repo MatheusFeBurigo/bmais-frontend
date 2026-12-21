@@ -530,6 +530,7 @@ export function ModuloNovidades({ irPara }: Props) {
         }>
         <li>Em <strong>Registrar relatório</strong>, depois de Prorrogação, marque <strong>Registrar home care</strong>.</li>
         <li>As perguntas são as de antes e <strong>nenhuma é obrigatória</strong>: marcar já registra.</li>
+        <li>Para quem sai do hospital para o home care, use o motivo <strong>Alta com Home Care</strong> na alta.</li>
         <li>Vale o do relatório aprovado mais recente. Aparece na coluna Home care das Tarefas{ve('nv-gestor') ? ' e no filtro do Gestor' : ''}.</li>
       </Bloco>
 

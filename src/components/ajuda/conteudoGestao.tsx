@@ -263,8 +263,8 @@ export function ModuloGestor() {
           <strong>Prorrogados</strong> (prorrogação aprovada que ainda não terminou, inclusive as
           pausadas), <strong>Negociação</strong> (folha rosa num relatório aprovado),{' '}
           <strong>Aguardando aceite</strong> (a negociação mais recente ainda espera o hospital) e{' '}
-          <strong>Homecare</strong> (home care registrado no relatório). Recortam a lista de
-          pacientes.</li>
+          <strong>Homecare</strong> (home care registrado no relatório ou Alta com Home Care). Recortam
+          a lista de pacientes.</li>
         <li>Todos os filtros ativos aparecem como pastilhas removíveis, com a opção de limpar tudo.</li>
       </ul>
 

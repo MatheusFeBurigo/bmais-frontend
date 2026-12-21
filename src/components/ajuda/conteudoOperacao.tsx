@@ -375,7 +375,7 @@ export function ModuloPaciente({ irPara }: Props) {
         titulo="Dar alta a um paciente que já saiu"
         passos={[
           { n: 1, titulo: "Clique em Alta", corpo: <>No rodapé da ficha rápida ou no topo da ficha completa. Serve para quando o hospital demora a mandar o censo e já se sabe que o paciente saiu: sem censo, ninguém sai da lista sozinho.</> },
-          { n: 2, titulo: "Escolha o motivo da alta", corpo: <>Obrigatório: alta médica, transferência, óbito, a pedido, evasão, administrativa ou outro. Home care não é motivo de alta: ele é registrado no relatório, na seção <strong>Home care</strong>, descrita em Relatórios, mais abaixo, e o paciente segue internado.</> },
+          { n: 2, titulo: "Escolha o motivo da alta", corpo: <>Obrigatório: alta melhorada, alta com home care, transferência, óbito, a pedido, evasão, administrativa ou outro. Use <strong>Alta com Home Care</strong> quando o paciente sai do hospital para o home care. Se ele segue internado, registre no relatório, na seção <strong>Home care</strong>, descrita em Relatórios, mais abaixo.</> },
           { n: 3, titulo: "Informe a data da alta", corpo: <>Obrigatória. Vai da data de internação até hoje.</> },
           { n: 4, titulo: "Informe o horário, se souber", corpo: <>Opcional.</> },
           { n: 5, titulo: "Clique em Confirmar alta", corpo: <>O botão só libera com o motivo e a data. O paciente sai da lista de internados e passa a constar nas altas. Se havia visita agendada, ela é cancelada. A alta fica registrada na timeline, com o seu nome e o motivo.</> },

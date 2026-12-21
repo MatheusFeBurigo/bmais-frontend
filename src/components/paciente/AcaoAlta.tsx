@@ -15,7 +15,7 @@ import { invalidarPorEvento } from '../../lib/invalidation'
 import { queryKeys } from '../../lib/queryKeys'
 import { dataBR, hojeISO, paraISO } from '../../lib/datas'
 import { identificacaoPaciente } from '../../lib/texto'
-import { MOTIVOS_ALTA_NOVA, rotuloMotivoAlta, type MotivoAlta } from '../../lib/motivoAlta'
+import { MOTIVOS_ALTA, rotuloMotivoAlta, type MotivoAlta } from '../../lib/motivoAlta'
 import type { InternacaoDados } from '../../types/api'
 import { ConfirmarModal } from '../ConfirmarModal'
 import { Modal, Spinner } from '../ui'
@@ -177,7 +177,6 @@ export function AcaoAlta({ d, sobreposta, onFeito, pequeno = true }: {
             </div>
             <div className="nh-campo">
               <label htmlFor="alta-motivo" className="form-lbl">Motivo da alta<span className="req">*</span></label>
-              {/* Sem o Homecare desde 13/11/2026: ele vai no relatório. */}
               <select
                 id="alta-motivo"
                 className="bm-input bm-select"
@@ -185,7 +184,7 @@ export function AcaoAlta({ d, sobreposta, onFeito, pequeno = true }: {
                 onChange={(e) => setMotivo(e.target.value as MotivoAlta | '')}
               >
                 <option value="">Escolha o motivo</option>
-                {MOTIVOS_ALTA_NOVA.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+                {MOTIVOS_ALTA.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
               </select>
             </div>
             <div style={{ display: 'flex', gap: 10 }}>

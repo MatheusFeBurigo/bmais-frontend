@@ -595,7 +595,7 @@ export function ReplicaModalAlta({ marcas = {} }: {
         {marcar(marcas.motivo, (
           <div style={{ width: '100%' }}>
             <div className="aj-campo-lbl">Motivo da alta *</div>
-            <input className="bm-input bm-select" readOnly value="Alta médica" />
+            <input className="bm-input bm-select" readOnly value="Alta Melhorada" />
           </div>
         ), true)}
         <div style={{ display: 'flex', gap: 10 }}>
