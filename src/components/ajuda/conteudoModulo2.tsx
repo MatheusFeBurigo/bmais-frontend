@@ -1,9 +1,9 @@
-// Conteúdo dos módulos do Módulo 2 (20/12/2026, pedido do usuário): Auditores,
+// Conteúdo dos módulos do Bloco 2 (20/12/2026, pedido do usuário): Auditores,
 // Agenda de serviços, Fechamentos e Senhas, na ordem do menu.
 //
 // As quatro telas são só do administrador até o módulo ser apresentado, e a Ajuda
 // segue a mesma regra (catalogo.tsx e acessoAjuda.ts). Por isso as novidades do
-// Módulo 2 continuam fora de "O que há de novo", que todos os papéis leem.
+// Bloco 2 continuam fora de "O que há de novo", que todos os papéis leem.
 //
 // O texto descreve o que a tela do portal faz hoje. Ao mudar uma tela, mudar aqui.
 import { Callout, Chip, Key, Tabela } from './blocos'
@@ -28,7 +28,7 @@ function QuemAcessa({ children }: { children?: string }) {
     <>
       <h3>Quem acessa</h3>
       <p>
-        Por enquanto, só o administrador, como nas demais telas do Módulo 2. Os outros perfis não
+        Por enquanto, só o administrador, como nas demais telas do Bloco 2. Os outros perfis não
         veem a tela nem este capítulo da Ajuda.{children && <> {children}</>}
       </p>
     </>

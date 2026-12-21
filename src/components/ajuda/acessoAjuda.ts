@@ -15,7 +15,7 @@
 // do usuário, 29/09/2026). Os trechos de gestão dentro dos demais módulos
 // (`SoGestao`) seguem fechados para ele.
 //
-// O Módulo 2 fica fora da leitura ampla do analista (20/12/2026): as telas são só
+// O Bloco 2 fica fora da leitura ampla do analista (20/12/2026): as telas são só
 // do administrador até o módulo ser apresentado, e a Ajuda delas também. Ao abrir
 // o módulo aos demais papéis, basta tirar as telas de TELAS_DO_MODULO_2: quem
 // passar a ver a tela no menu já recebe o capítulo dela por `podeVer`.

@@ -23,7 +23,7 @@ export interface ModuloAjuda {
   corpo: LazyExoticComponent<ComponentType<{ irPara: (id: string) => void }>>
 }
 
-export type SecaoAjuda = 'Introdução' | 'Operação' | 'Gestão' | 'Módulo 2' | 'Administração' | 'Referência'
+export type SecaoAjuda = 'Introdução' | 'Operação' | 'Gestão' | 'Bloco 2' | 'Administração' | 'Referência'
 
 /** Tela de Chamados (dúvidas ao suporte), aberta pelo atalho da Ajuda. Fica sob
  *  /ajuda para a barra lateral seguir no modo Ajuda enquanto ela está em tela.
@@ -32,5 +32,5 @@ export { ROTA_CHAMADOS_AJUDA as ROTA_CHAMADOS } from '../../auth/permissions'
 
 /** Ordem das seções no índice — do primeiro contato ao anexo de referência. */
 export const SECOES: readonly SecaoAjuda[] = [
-  'Introdução', 'Operação', 'Gestão', 'Módulo 2', 'Administração', 'Referência',
+  'Introdução', 'Operação', 'Gestão', 'Bloco 2', 'Administração', 'Referência',
 ]

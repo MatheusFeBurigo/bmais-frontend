@@ -534,7 +534,7 @@ export function ModuloMovimentacoes() {
 }
 
 // Linha do tempo (24/11/2026): a trilha de Movimentações em ordem, por área. As
-// áreas do Módulo 2 (Senhas, Contas, Fechamentos, Auditores) existem na tela, mas
+// áreas do Bloco 2 (Senhas, Contas, Fechamentos, Auditores) existem na tela, mas
 // ficam fora deste texto até o módulo ser apresentado (pedido do usuário, 03/12/2026).
 export function ModuloLinhaDoTempo() {
   return (

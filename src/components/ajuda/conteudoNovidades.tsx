@@ -12,7 +12,7 @@
 // ficar antiga, ela pode sair (o módulo da tela continua sendo a referência).
 //
 // 03/12/2026 (pedido do usuário): entraram as novidades de 13/11 a 03/12, as mais
-// novas primeiro. As do Módulo 2 (Senhas, Agendas, Auditores e o App do auditor)
+// novas primeiro. As do Bloco 2 (Senhas, Agendas, Auditores e o App do auditor)
 // ficam de fora até o módulo ser apresentado.
 //
 // 17/12/2026 (pedido do usuário): entrou a dos chamados. O Quadro e a escrita das notas são do admin, e a

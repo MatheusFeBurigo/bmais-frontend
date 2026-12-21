@@ -71,7 +71,7 @@ export const IconObra = () => (
   <Svg><path d="M3 20h18" /><path d="M5.5 20V9.5l6.5-4.5 6.5 4.5V20" />
     <path d="M9.2 20v-5.2h5.6V20" /></Svg>
 )
-/** Módulo 2: os mesmos desenhos do menu (Sidebar.tsx). */
+/** Bloco 2: os mesmos desenhos do menu (Sidebar.tsx). */
 export const IconAuditores = () => (
   <Svg><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="11" r="2.5" />
     <path d="M5.5 17a3.5 3.5 0 0 1 7 0" /><path d="M15 10h3M15 14h3" /></Svg>

@@ -1,4 +1,4 @@
-// Réplicas das telas do Módulo 2 (Auditores, Agenda de serviços, Fechamentos e
+// Réplicas das telas do Bloco 2 (Auditores, Agenda de serviços, Fechamentos e
 // Senhas), usadas nos "como fazer" de conteudoModulo2.tsx.
 //
 // As telas reais são páginas com busca de dados e janelas embutidas, então são
