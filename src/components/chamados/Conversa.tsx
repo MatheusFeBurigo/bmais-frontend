@@ -1,6 +1,6 @@
 // A conversa de um chamado: cabeçalho, mensagens e o campo de resposta.
 // Componente puro: recebe a conversa pronta e devolve as ações por callback.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Badge } from '../ui'
 import { ROLE_LABEL } from '../../lib/usuarioRoles'
 import type { ConversaChamado } from '../../services/chamados.service'
@@ -68,6 +68,23 @@ export default function Conversa({
   useEffect(() => {
     fim.current?.scrollIntoView({ block: 'end' })
   }, [chamado.id, mensagens.length, nota?.id])
+
+  // O campo cresce com o texto até o max-height do CSS; daí em diante rola.
+  // Com altura fixa, o texto longo rolava dentro e a linha de cima saía cortada.
+  // Para medir, o campo encolhe por um instante: o rodapé fica preso na altura
+  // atual (senão a lista de mensagens perde a rolagem) e a rolagem do próprio
+  // campo é devolvida (senão o texto longo pula para o começo a cada tecla).
+  useLayoutEffect(() => {
+    const el = campo.current
+    if (!el) return
+    const rodape = el.parentElement
+    if (rodape) rodape.style.height = `${rodape.offsetHeight}px`
+    const rolagem = el.scrollTop
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
+    el.scrollTop = rolagem
+    if (rodape) rodape.style.height = ''
+  }, [texto])
 
   async function enviar() {
     if (!temOQueEnviar || ocupado) return

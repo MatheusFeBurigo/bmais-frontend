@@ -70,7 +70,7 @@
 
 .chm-escrever{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border);flex-shrink:0}
 .chm-campo{resize:vertical;min-height:38px;max-height:180px;line-height:1.5}
-.chm-escrever .chm-campo{flex:1;min-width:0;resize:none}
+.chm-escrever .chm-campo{flex:1;min-width:0;resize:none;max-height:min(260px,40vh);overflow-y:auto}
 .chm-encerrado{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;border-top:1px solid var(--border);flex-shrink:0;font-size:var(--t-base);color:var(--muted);background:var(--surface-3)}
 .chm-erro{margin:0;font-size:var(--t-sm);color:var(--danger)}
 /* A pastilha neutra do design-system não pinta o ponto: sem cor ele vira um
