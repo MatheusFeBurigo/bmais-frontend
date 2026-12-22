@@ -64,6 +64,8 @@ export const TIPO_CLASSE: Record<string, string> = {
   CENSO_DESFAZER_SOLICITADO: 'tp-status',
   CENSO_DESFAZER_APROVADO: 'tp-edit',
   CENSO_DESFAZER_RECUSADO: 'tp-relatorio',
+  // Comentário da equipe na ficha (22/12/2026).
+  COMENTARIO: 'tp-comentario',
 }
 
 /**
@@ -131,8 +133,8 @@ export function apresentacaoDoEvento(ev: TimelineEvento) {
     cancelada,
     cardClass: tipoClasse ? `tl-card ${tipoClasse}` : '',
     dotClass: tipoClasse || ev.variante,
-    // Hora só quando o evento traz: VISITA_AGENDADA (migration 0035) e os da
-    // timeline do card de censo. Os demais não têm hora registrada, e um "—"
+    // Hora só quando o evento traz: VISITA_AGENDADA (migration 0035), o
+    // comentário (22/12/2026) e os da timeline do card de censo. Os demais não têm hora registrada, e um "—"
     // gratuito seria ruído.
     hora: ev.hora ? ev.hora.slice(0, 5) : null,
     chip,

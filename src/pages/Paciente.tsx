@@ -24,6 +24,7 @@ import { CardCids } from '../components/paciente/CardCids'
 import { CardDadosPaciente } from '../components/paciente/CardDadosPaciente'
 import { CardNegociacao } from '../components/paciente/CardNegociacao'
 import { CardRelatorios } from '../components/paciente/CardRelatorios'
+import { ComentarioModal } from '../components/paciente/ComentarioModal'
 import { CorrigirRelatorio } from '../components/paciente/relatorio/CorrigirRelatorio'
 import { FichaRelatorio, type AlvoRelatorio } from '../components/paciente/relatorio/FichaRelatorio'
 import { KpisPaciente } from '../components/paciente/KpisPaciente'
@@ -113,6 +114,9 @@ export default function Paciente() {
   }
   // Ficha do hospital, aberta pelo nome no subtítulo da página.
   const [hospitalAberto, setHospitalAberto] = useState(false)
+  // Comentário na timeline (22/12/2026): só a equipe interna lê.
+  const [comentando, setComentando] = useState(false)
+  const podeComentar = !foraDaArea && podeExecutar(role, 'registrarComentario')
   const edicao = useEdicaoFicha(internacaoId, d, { onSalvo: setToast })
   // Outra internação ligada a esta pessoa que alguém marcou "Não é este
   // paciente": a confirmação abre antes de desligar.
@@ -254,11 +258,17 @@ export default function Paciente() {
           <div className="card" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
             <div className="card-header" style={{ flexShrink: 0 }}>
               <div className="card-title">Timeline</div>
-              <span style={{ display: 'inline-flex', gap: 6 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                 {(timeline.data?.internacoes ?? 1) > 1 && (
                   <span className="badge info">{timeline.data?.internacoes} internações</span>
                 )}
                 <span className="badge muted">{timeline.data?.eventos.length ?? 0}</span>
+                {podeComentar && (
+                  <button className="btn btn-outline btn-sm" style={{ gap: 6 }} onClick={() => setComentando(true)}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+                    Registrar comentário
+                  </button>
+                )}
               </span>
             </div>
             <div className="card-body" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
@@ -274,6 +284,11 @@ export default function Paciente() {
           </div>
         </div>
       </div>
+
+      {comentando && (
+        <ComentarioModal internacaoId={internacaoId} onFechar={() => setComentando(false)}
+                         onRegistrado={() => { setComentando(false); setToast('✓ Comentário registrado') }} />
+      )}
 
       {hospitalAberto && d.hospital_key && (
         <HospitalDetalhesModal

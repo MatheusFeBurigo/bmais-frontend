@@ -760,6 +760,7 @@ button.qf-chip{line-height:inherit}
 .tl-dot.tp-visita-agendada{background:var(--info)}
 .tl-dot.tp-visita-cancelada{background:var(--muted-2)}
 .tl-dot.tp-troca-hospital{background:var(--primary)}
+.tl-dot.tp-comentario{background:var(--caution)}
 .tl-date{font-family:var(--font-mono);font-size:var(--t-xs);color:var(--muted);letter-spacing:.02em}
 /* Hora da visita (migration 0035), ao lado da data: peso normal para não competir
    com ela, que é o dado principal da linha. */
@@ -806,6 +807,12 @@ button.qf-chip{line-height:inherit}
    "antes" e "depois". */
 .tl-item.tl-card.tp-troca-hospital{background:var(--primary-soft);border-color:rgba(6,46,92,.2);border-left-color:var(--primary)}
 .tl-item.tl-card.tp-troca-hospital .tl-label{color:var(--primary)}
+/* Comentário da equipe na ficha (22/12/2026): amarelo de bilhete, o card
+   inteiro na cor, sem a borda lateral forte dos outros. O texto é o conteúdo
+   principal: tom mais escuro e as quebras de linha de quem escreveu. */
+.tl-item.tl-card.tp-comentario{background:var(--caution-bg);border-color:rgba(181,134,6,.3);border-left-width:1px}
+.tl-item.tl-card.tp-comentario .tl-label{color:#7A5A00}
+.tl-item.tl-card.tp-comentario .tl-desc{color:var(--ink-3);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:3px}
 /* Evento de OUTRA internação da mesma pessoa: um pouco apagado, para a
    internação aberta seguir sendo a leitura principal. O hospital vai escrito
    (.tl-hosp), então a diferença nunca depende só do tom. */

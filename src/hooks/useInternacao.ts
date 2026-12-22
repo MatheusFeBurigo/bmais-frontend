@@ -14,6 +14,7 @@ import {
   fetchInternacaoRelatorios,
   fetchInternacaoTimeline,
   fetchSugestoesPessoa,
+  registrarComentario,
   registrarRelatorioComAnexo,
   registrarRelatorioRapido,
   responderSugestaoPessoa,
@@ -119,6 +120,15 @@ export function useRegistrarRelatorio(id: number) {
       qc.invalidateQueries({ queryKey: queryKeys.internacaoDados(id) })
       invalidarPorEvento(qc, 'relatorioAdicionado')
     },
+  })
+}
+
+// Comentário na ficha (22/12/2026): só a timeline muda.
+export function useRegistrarComentario(id: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (texto: string) => registrarComentario(id, texto),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.internacaoTimeline(id) }),
   })
 }
 

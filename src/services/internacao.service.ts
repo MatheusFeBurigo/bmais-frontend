@@ -267,6 +267,11 @@ export function marcarNegociacao(
   return apiFetch(`/internacao/${internacaoId}/negociacao`, { method: 'POST', body: { ocorrencia, finalizada } })
 }
 
+/** Comentário na ficha (22/12/2026): vai para a timeline, que só a equipe interna lê. */
+export function registrarComentario(internacaoId: number, texto: string): Promise<unknown> {
+  return apiFetch(`/internacao/${internacaoId}/comentario`, { method: 'POST', body: { texto } })
+}
+
 /** O técnico aprova o relatório pendente: ele passa a valer como visita. */
 export function aprovarRelatorio(relatorioId: number): Promise<unknown> {
   return apiFetch(`/relatorio/${relatorioId}/aprovar`, { method: 'POST' })

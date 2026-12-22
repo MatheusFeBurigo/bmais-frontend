@@ -269,12 +269,16 @@ const ACOES: Record<AcaoProtegida, readonly UserRole[]> = {
   // 17/11/2026): coordenador técnico, coordenador operacional e gestor, como
   // REGRAS 2.1 do Bloco 2, e o admin. Espelha ROLES_DECIDIR_AUSENCIAS no backend.
   decidirAusencias: SO_ADMIN,
+  // Comentário na ficha, que vai para a timeline (22/12/2026): todo papel do
+  // portal que grava. Espelha `requer_escrita` na rota do comentário.
+  registrarComentario: ['admin', 'diretor', 'gestor', 'administrativo', 'tecnico',
+                        'coordenador_administrativo', 'coordenador_tecnico'],
 }
 
 export type AcaoProtegida = 'registrarRelatorio' | 'criarConvenio' | 'agendarVisita' | 'atribuirCid'
   | 'darAlta' | 'aprovarRelatorio' | 'controlarProrrogacao' | 'leitoHomecare' | 'vincularPessoa'
   | 'criarPendencia' | 'excluirPacientesDaOperadora' | 'pedirAutorizacaoRelatorio'
-  | 'gerirDocumentosAuditor' | 'gerirFechamentos' | 'decidirAusencias'
+  | 'gerirDocumentosAuditor' | 'gerirFechamentos' | 'decidirAusencias' | 'registrarComentario'
 
 /** True se o papel pode executar a ação. `role` null/desconhecido NÃO libera:
  *  ação sensível exige papel resolvido (diferente de `podeVer`, que é permissivo). */
