@@ -166,7 +166,7 @@ export const MODULOS: readonly ModuloAjuda[] = [
   },
   {
     id: 'senhas',
-    titulo: 'Senhas',
+    titulo: 'Validação de senhas',
     subtitulo: 'As senhas do dia para o auditor lançar no App e a contagem do mês',
     secao: 'Bloco 2',
     screen: 'senhasPortal',

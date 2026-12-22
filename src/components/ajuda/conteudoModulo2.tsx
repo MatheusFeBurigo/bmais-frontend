@@ -194,7 +194,7 @@ export function ModuloAgendaServicos({ irPara }: Props) {
 
       <h3>Os serviços</h3>
       <Tabela cabecalho={['Serviço', 'Para que serve o posto']} larguras={['170px']}>
-        <tr><Key>Senhas</Key><td>Validação de senha. O auditor do posto é o titular que recebe as senhas do hospital, em <Ir para="senhas" irPara={irPara}>Senhas</Ir>. É o único serviço com <strong>tipo de dia</strong>.</td></tr>
+        <tr><Key>Senhas</Key><td>Validação de senha. O auditor do posto é o titular que recebe as senhas do hospital, em <Ir para="senhas" irPara={irPara}>Validação de senhas</Ir>. É o único serviço com <strong>tipo de dia</strong>.</td></tr>
         <tr><Key>Contas</Key><td>Análise de conta. Só hospital com este posto aparece para lançar em <Ir para="fechamentos" irPara={irPara}>Fechamentos</Ir>, com o médico e o enfermeiro já sugeridos.</td></tr>
         <tr><Key>Visitas</Key><td>Auditoria concorrente. Define a carteira de pacientes do auditor no App.</td></tr>
         <tr><Key>Ambulatório e Pronto-socorro</Key><td>Registram quem atende esses serviços no hospital.</td></tr>
@@ -412,7 +412,7 @@ export function ModuloSenhas({ irPara }: Props) {
           { n: 7, titulo: 'Clique em Cadastrar', corpo: <>A senha aparece no App do auditor, em <strong>Para lançar</strong>. O aviso na tela diz com quem ela ficou.</> },
         ]}
       >
-        <Tela nome="Senhas" largura={1120} descricao="Uma senha perto do prazo e outra já lançada.">
+        <Tela nome="Validação de senhas" largura={1120} descricao="Uma senha perto do prazo e outra já lançada.">
           <ReplicaSenhas marcas={{ cadastrar: 1 }} />
         </Tela>
         <Tela nome="Cadastrar senha" largura={680} descricao="Senha da CarePlus para o Hospital Santa Clara.">
@@ -430,7 +430,7 @@ export function ModuloSenhas({ irPara }: Props) {
           { n: 5, titulo: 'Remover', corpo: <>Para cadastro errado. Pede o motivo, tira a senha do App e guarda o registro como removido.</> },
         ]}
       >
-        <Tela nome="Senhas" largura={1120} descricao="As ações aparecem só enquanto a senha não foi lançada.">
+        <Tela nome="Validação de senhas" largura={1120} descricao="As ações aparecem só enquanto a senha não foi lançada.">
           <ReplicaSenhas marcas={{ quadros: 1, lembrete: 2, redirecionar: 3, saiu: 4, remover: 5 }} />
         </Tela>
       </ComoFazer>
@@ -446,10 +446,10 @@ export function ModuloSenhas({ irPara }: Props) {
           { n: 6, titulo: 'Tudo certo? Aprovar', corpo: <>Encerra a contagem do mês. <strong>Quem enviou não pode aprovar nem devolver</strong>: outra pessoa precisa decidir.</> },
         ]}
       >
-        <Tela nome="Senhas" largura={1000} descricao="Contagem de novembro, pronta para enviar.">
+        <Tela nome="Validação de senhas" largura={1000} descricao="Contagem de novembro, pronta para enviar.">
           <ReplicaContagem marcas={{ abas: 1, mes: 2, numeros: 3, enviar: 4 }} />
         </Tela>
-        <Tela nome="Senhas" largura={1000} descricao="A mesma contagem, já enviada por Carla Nunes.">
+        <Tela nome="Validação de senhas" largura={1000} descricao="A mesma contagem, já enviada por Carla Nunes.">
           <ReplicaContagem enviada marcas={{ devolver: 5, aprovar: 6 }} />
         </Tela>
       </ComoFazer>

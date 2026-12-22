@@ -557,7 +557,7 @@ export function ReplicaSenhas({ marcas = {} }: {
 }) {
   return (
     <>
-      <Topo titulo="Senhas" sub="Senhas do dia copiadas do portal da operadora, para o auditor lançar no App"
+      <Topo titulo="Validação de senhas" sub="Senhas do dia copiadas do portal da operadora, para o auditor lançar no App"
         acoes={<Marcado n={marcas.cadastrar}><span className="btn btn-primary btn-sm">Cadastrar senha</span></Marcado>} />
       <AbasSenhas ativa={0} />
       <Marcado n={marcas.quadros} bloco>
@@ -650,7 +650,7 @@ export function ReplicaContagem({ enviada, marcas = {} }: {
   ]
   return (
     <>
-      <Topo titulo="Senhas" sub="Senhas do dia copiadas do portal da operadora, para o auditor lançar no App" />
+      <Topo titulo="Validação de senhas" sub="Senhas do dia copiadas do portal da operadora, para o auditor lançar no App" />
       <AbasSenhas ativa={1} n={marcas.abas} />
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="card-header">
