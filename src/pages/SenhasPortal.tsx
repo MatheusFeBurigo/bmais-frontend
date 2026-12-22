@@ -278,7 +278,7 @@ export default function SenhasPortal() {
   const [aba, setAba] = useState<'dia' | 'contagem'>('dia')
 
   usePageHeader(useMemo(() => ({
-    title: 'Senhas',
+    title: 'Validação de senhas',
     subtitle: 'Senhas do dia copiadas do portal da operadora, para o auditor lançar no App',
     actions: aba === 'dia' && data?.pode_gerir && data.disponivel
       ? <button type="button" className="btn btn-primary btn-sm" onClick={() => setCadastrando(true)}>Cadastrar senha</button>

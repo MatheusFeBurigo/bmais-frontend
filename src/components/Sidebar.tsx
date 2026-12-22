@@ -351,7 +351,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }: Sidebar
           {mostrar('senhasPortal') && (
           <NavLink to="/modulo-2/senhas" className={itemClass} {...prefetchProps('/modulo-2/senhas')}>
             <span className="sb-item-icon"><IconSenhas /></span>
-            <span className="sb-item-label">Senhas</span>
+            <span className="sb-item-label">Validação de senhas</span>
           </NavLink>
           )}
         </div>
