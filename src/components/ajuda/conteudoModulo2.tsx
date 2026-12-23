@@ -380,7 +380,7 @@ export function ModuloSenhas({ irPara }: Props) {
         para conferência.
       </p>
 
-      <QuemAcessa>O auditor recebe e lança as senhas no App, na aba Senhas.</QuemAcessa>
+      <QuemAcessa>O auditor recebe e lança as senhas no App, na aba Validação de senhas.</QuemAcessa>
 
       <h3>Situação de cada senha</h3>
       <p>

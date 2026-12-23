@@ -146,7 +146,7 @@ export const MODULOS: readonly ModuloProjeto[] = [
     // ("4 Agenda de serviços e senhas" no relatório).
     id: 'Senhas',
     codigo: 'Módulo 3',
-    nome: 'Senhas',
+    nome: 'Validação de senhas',
     fase: 2,
     grupo: 'Em construção',
     status: 'Em construção',

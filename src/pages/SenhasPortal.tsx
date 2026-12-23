@@ -286,7 +286,7 @@ export default function SenhasPortal() {
   }), [aba, data?.pode_gerir, data?.disponivel]))
 
   const abas = (
-    <div className="sp-abas" role="tablist" aria-label="Senhas">
+    <div className="sp-abas" role="tablist" aria-label="Validação de senhas">
       <button type="button" role="tab" aria-selected={aba === 'dia'} onClick={() => setAba('dia')}>Senhas do dia</button>
       <button type="button" role="tab" aria-selected={aba === 'contagem'} onClick={() => setAba('contagem')}>Contagem do mês</button>
     </div>
