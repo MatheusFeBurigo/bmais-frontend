@@ -3,7 +3,8 @@
 // completou para cada paciente que o parser não conseguiu validar.
 import { apiFetch, apiUpload } from '../api/client'
 import type {
-  CompletarPendenciaPayload, CompletarPendenciaResponse, HospitalManual, UploadCensoResponse,
+  CompletarPendenciaPayload, CompletarPendenciaResponse, HospitalManual, PacienteGravado,
+  UploadCensoResponse,
 } from '../types/api'
 
 function formDe(files: File[]): FormData {
@@ -74,6 +75,10 @@ export interface PreviaCenso {
   /** Vazio = o arquivo é todo do hospital escolhido. */
   hospitais_encontrados?: GrupoHospitalCenso[]
   avisos?: string[]
+  /** Quem o Salvar grava, com a operadora de cada um (sem id: nada foi gravado). */
+  pacientes?: PacienteGravado[]
+  /** Os mesmos pacientes contados por operadora, do maior para o menor. */
+  por_operadora?: { operadora_key: string | null; operadora_nome: string | null; pacientes: number }[]
 }
 
 /** Um arquivo a processar depois da confirmação. `unidade`: a cópia de um arquivo

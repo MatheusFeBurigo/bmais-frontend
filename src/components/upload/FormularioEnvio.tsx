@@ -178,6 +178,7 @@ export function FormularioEnvio({
   operadoras, hospitaisDaOperadora, hospitalEscolhido, carregandoHospitais,
   operadora, hospital, files, busy, progresso,
   onTrocarOperadora, onHospital, onFiles, onSubmit,
+  conferido = false, onSalvar, onCancelarConferencia,
 }: {
   operadoras: Operadora[]
   hospitaisDaOperadora: Hospital[]
@@ -193,6 +194,10 @@ export function FormularioEnvio({
   onHospital: (key: string) => void
   onFiles: (files: File[]) => void
   onSubmit: (e: React.FormEvent) => void
+  /** Os arquivos já foram conferidos: no lugar do Conferir, Salvar e Cancelar. */
+  conferido?: boolean
+  onSalvar?: () => void
+  onCancelarConferencia?: () => void
 }) {
   return (
     <div className="card">
@@ -274,20 +279,33 @@ export function FormularioEnvio({
           </div>
 
           <div className="up-acoes">
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={!files.length || !hospital || busy}
-            >
-              {busy && <Spinner size={14} style={{ borderTopColor: '#fff', borderColor: 'rgba(255,255,255,.4)' }} />}
-              {/* Primeiro confere (nada é gravado) e abre a confirmação com o hospital;
-                  o Salvar dela é que grava (25/11/2026). */}
-              {busy ? 'Aguarde…' : 'Conferir e salvar'}
-            </button>
+            {conferido && !busy ? (
+              // Chamado #8 (22/12/2026): conferido, o Salvar aparece no lugar do
+              // Conferir e abre a confirmação com a contagem por operadora.
+              <>
+                <button type="button" className="btn btn-primary" onClick={onSalvar}>
+                  Salvar
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={onCancelarConferencia}>
+                  Cancelar
+                </button>
+              </>
+            ) : (
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={!files.length || !hospital || busy}
+              >
+                {busy && <Spinner size={14} style={{ borderTopColor: '#fff', borderColor: 'rgba(255,255,255,.4)' }} />}
+                {/* Só confere (nada é gravado): a lista de quem vai entrar aparece
+                    abaixo, e o Salvar vem depois dela. */}
+                {busy ? 'Aguarde…' : 'Conferir'}
+              </button>
+            )}
             {/* A contagem some daqui: o cabeçalho da lista logo acima já diz
                 "N arquivos anexados", e repetir o mesmo número a dois centímetros
                 de distância não confirma nada — só ocupa a linha das ações. */}
-            {files.length > 0 && !busy && (
+            {files.length > 0 && !busy && !conferido && (
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => onFiles([])}>
                 Limpar arquivos
               </button>

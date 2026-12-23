@@ -26,6 +26,7 @@ import Toast from '../components/Toast'
 import WizardComplemento from '../components/upload/WizardComplemento'
 import { ConfirmarModal } from '../components/ConfirmarModal'
 import { ConfirmarEnvio, type DecisaoArquivo } from '../components/upload/ConfirmarEnvio'
+import { ConferenciaEnvio } from '../components/upload/ConferenciaEnvio'
 import { FormularioEnvio, formularioStyles } from '../components/upload/FormularioEnvio'
 import { ResultadoEnvio, estilosResultado } from '../components/upload/ResultadoEnvio'
 import { nomeDoGrupo, plural } from '../components/upload/comuns'
@@ -74,6 +75,9 @@ export default function Upload() {
   // Confirmação antes de salvar (25/11/2026): os arquivos já subiram e foram lidos
   // pela prévia, que não grava nada; o Salvar da modal é que processa.
   const [conferencia, setConferencia] = useState<{ sessao: string; previas: PreviaCenso[] } | null>(null)
+  // Chamado #8 (22/12/2026): a conferência fica na página, com a lista de quem vai
+  // entrar; a modal de confirmação só abre no Salvar.
+  const [confirmando, setConfirmando] = useState(false)
   // Hospital do LOTE, escolhido antes de anexar os arquivos. É o 1º passo do envio:
   // com ele o sistema já lê cada PDF sabendo a origem (usando o leitor próprio
   // daquele hospital quando existe) em vez de perguntar depois.
@@ -152,9 +156,20 @@ export default function Upload() {
   }, [operadora, operadoras, sidebarQ.data])
 
   // Trocar de operadora invalida o hospital anterior (era de outra operadora).
+  // Qualquer mudança no formulário invalida a conferência: ela era destes
+  // arquivos, neste hospital.
   function trocarOperadora(nova: string) {
     setOperadora(nova)
     setHospital('')
+    setConferencia(null)
+  }
+  function trocarHospital(novo: string) {
+    setHospital(novo)
+    setConferencia(null)
+  }
+  function trocarArquivos(novos: File[]) {
+    setFiles(novos)
+    setConferencia(null)
   }
 
   // Arquivos ignorados saem de tudo o que a tela mostra — inclusive do placar,
@@ -177,10 +192,10 @@ export default function Upload() {
   // operadora errada.
   const hospitalLote: HospitalManual = { key: hospital, operadora_key: operadora }
 
-  // 1º passo do botão: sobe os arquivos e confere cada um (prévia), SEM gravar. A
-  // modal de confirmação mostra em qual hospital cada um será salvo e, quando o
-  // arquivo traz pacientes de mais de um hospital, pergunta se são hospitais
-  // diferentes (25/11/2026).
+  // Conferir: sobe os arquivos e confere cada um (prévia), SEM gravar. A tela
+  // lista quem vai entrar; o Salvar abre a confirmação, que mostra em qual
+  // hospital cada um será salvo, a contagem por operadora e, quando o arquivo traz
+  // pacientes de mais de um hospital, pergunta se são hospitais diferentes.
   async function processar(e: React.FormEvent) {
     e.preventDefault()
     if (!files.length) return
@@ -205,6 +220,7 @@ export default function Upload() {
     const conf = conferencia
     if (!conf) return
     setConferencia(null)
+    setConfirmando(false)
     setBusy(true)
     try {
       const itens: ItemEnvioCenso[] = []
@@ -434,12 +450,26 @@ export default function Upload() {
           busy={busy}
           progresso={progresso}
           onTrocarOperadora={trocarOperadora}
-          onHospital={setHospital}
-          onFiles={setFiles}
+          onHospital={trocarHospital}
+          onFiles={trocarArquivos}
           onSubmit={processar}
+          conferido={conferencia != null}
+          onSalvar={() => setConfirmando(true)}
+          onCancelarConferencia={() => {
+            setConferencia(null)
+            setToast('Envio cancelado. Nada foi salvo')
+          }}
         />
 
-        {result && visiveis.length > 0 && (
+        {conferencia && (
+          <ConferenciaEnvio
+            previas={conferencia.previas}
+            operadoraEscolhida={operadora}
+            operadoras={operadoras}
+          />
+        )}
+
+        {!conferencia && result && visiveis.length > 0 && (
           <>
             <div className="section-label">Resultado do processamento</div>
             <ResultadoEnvio
@@ -488,17 +518,16 @@ export default function Upload() {
         />
       )}
 
-      {conferencia && (
+      {conferencia && confirmando && (
         <ConfirmarEnvio
           previas={conferencia.previas}
           hospitalNome={hospitalEscolhido?.nome || hospital}
           operadoraNome={operadoras.find((o) => o.key === operadora)?.nome}
+          operadoras={operadoras}
           hospitaisOpcoes={hospitaisDaOperadora.map((h) => ({ key: h.key, nome: h.nome }))}
           ocupado={busy}
-          onCancelar={() => {
-            setConferencia(null)
-            setToast('Envio cancelado. Nada foi salvo')
-          }}
+          // Cancelar a confirmação volta à conferência, que continua na tela.
+          onCancelar={() => setConfirmando(false)}
           onSalvar={(d) => void salvarConferido(d)}
         />
       )}

@@ -18,6 +18,7 @@
 import { useMemo, useState } from 'react'
 import { Modal, Spinner } from '../ui'
 import type { PreviaCenso } from '../../services/censos.service'
+import { varsOperadora } from '../../lib/coresOperadora'
 import { nomeDoGrupo, plural } from './comuns'
 
 /** O que o usuário decidiu para um arquivo com mais de um hospital. */
@@ -41,6 +42,11 @@ const estilos = `
 .ce-topo small{font-size:var(--t-xs);color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
 .ce-topo b{font-size:var(--t-xl);line-height:1.25;color:var(--primary);font-weight:700;word-break:break-word}
 .ce-topo-op{font-size:var(--t-sm);color:var(--ink-2)}
+/* Quantos pacientes entram em cada operadora (chamado #8, 22/12/2026). */
+.ce-por-op{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:3px}
+.ce-por-op li{display:flex;align-items:center;gap:7px;font-size:var(--t-sm);color:var(--ink-2)}
+.ce-por-op-cor{width:8px;height:8px;border-radius:50%;background:var(--op-cor);flex-shrink:0}
+.ce-por-op b{font-family:var(--font-mono);font-size:var(--t-md);color:var(--ink);font-weight:700}
 .ce-destinos{margin:2px 0 0;padding-left:18px;display:grid;gap:2px}
 .ce-destinos li{font-size:var(--t-md);font-weight:700;color:var(--primary)}
 /* Botão de salvar com o destino escrito nele: maior que o padrão e com quebra de
@@ -68,12 +74,14 @@ const estilos = `
 `
 
 export function ConfirmarEnvio({
-  previas, hospitalNome, operadoraNome, hospitaisOpcoes, ocupado, onSalvar, onCancelar,
+  previas, hospitalNome, operadoraNome, operadoras, hospitaisOpcoes, ocupado, onSalvar, onCancelar,
 }: {
   previas: PreviaCenso[]
   /** O hospital escolhido no passo 2 (o do lote). */
   hospitalNome: string
   operadoraNome?: string | null
+  /** Cadastro de operadoras, para o nome de cada uma na contagem. */
+  operadoras?: { key: string; nome: string }[]
   /** Hospitais da operadora, para o grupo que o cadastro não reconheceu. */
   hospitaisOpcoes: { key: string; nome: string }[]
   ocupado?: boolean
@@ -134,6 +142,23 @@ export function ConfirmarEnvio({
     return { quantos: n, destinos: nomes }
   }, [previas, decisoes, hospitaisOpcoes, hospitalNome])
 
+  // Os mesmos pacientes do botão, por operadora (só os arquivos que serão salvos).
+  const porOperadora = useMemo(() => {
+    const soma = new Map<string, { nome: string; n: number }>()
+    for (const p of previas) {
+      if (p.erro || p.precisa_hospital) continue
+      for (const g of p.por_operadora ?? []) {
+        const key = g.operadora_key ?? ''
+        const nome = operadoras?.find((o) => o.key === key)?.nome
+          || g.operadora_nome || key || 'Sem operadora'
+        const atual = soma.get(key) ?? { nome, n: 0 }
+        atual.n += g.pacientes
+        soma.set(key, atual)
+      }
+    }
+    return [...soma.entries()].map(([key, v]) => ({ key, ...v })).sort((a, b) => b.n - a.n)
+  }, [previas, operadoras])
+
   const variosDestinos = destinos.length > 1
   const pacientesTxt = quantos > 0 ? <><strong>{quantos}</strong> {plural(quantos, 'paciente')} </> : null
   const rotuloSalvar = !salvaveis
@@ -186,7 +211,19 @@ export function ConfirmarEnvio({
           ) : (
             <b>{destinos[0] ?? hospitalNome}</b>
           )}
-          {operadoraNome && <span className="ce-topo-op">Operadora {operadoraNome}</span>}
+          {porOperadora.length > 0 ? (
+            <ul className="ce-por-op" aria-label="Pacientes por operadora">
+              {porOperadora.map((o) => (
+                <li key={o.key || 'sem-operadora'} style={varsOperadora(o.key)}>
+                  <span className="ce-por-op-cor" aria-hidden />
+                  <span>{o.nome}</span>
+                  <b>{o.n}</b>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            operadoraNome && <span className="ce-topo-op">Operadora {operadoraNome}</span>
+          )}
         </div>
       </div>
       <div className="ce-lista">

@@ -142,8 +142,12 @@ export function aguardaDecisao(p: PacienteGravado): boolean {
  *  tela) e, por fim, a própria key. A key crua é feia ("careplus"), mas é
  *  melhor que "—": ela identifica a operadora, e este é um caso que só acontece
  *  com dado incompleto. */
+/** O que o agrupamento usa do resultado do arquivo. A conferência de ANTES de
+ *  salvar (prévia) não tem resultado: monta só estes dois campos. */
+type FonteGrupos = Pick<UploadCensoResult, 'operadoras_divergentes' | 'operadora_escolhida'>
+
 function nomesDasOperadoras(
-  res: UploadCensoResult,
+  res: FonteGrupos,
   operadoras?: { key: string; nome: string }[],
 ): Map<string, string> {
   const nomes = new Map<string, string>()
@@ -173,7 +177,7 @@ function nomesDasOperadoras(
 export function agruparPorOperadora(
   emLeito: PacienteGravado[],
   comAlta: PacienteGravado[],
-  res: UploadCensoResult,
+  res: FonteGrupos,
   operadoras?: { key: string; nome: string }[],
 ): GrupoOperadora[] {
   const nomes = nomesDasOperadoras(res, operadoras)
