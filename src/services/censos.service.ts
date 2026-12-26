@@ -79,6 +79,19 @@ export interface PreviaCenso {
   pacientes?: PacienteGravado[]
   /** Os mesmos pacientes contados por operadora, do maior para o menor. */
   por_operadora?: { operadora_key: string | null; operadora_nome: string | null; pacientes: number }[]
+  /** Censos do mesmo hospital, dia e operadora que já chegaram (26/12/2026): a tela avisa. */
+  ja_recebidos?: CensoJaRecebido[]
+}
+
+/** Um censo que já chegou no mesmo dia, para o aviso antes de salvar. */
+export interface CensoJaRecebido {
+  arquivo: string
+  /** Quando chegou, com fuso. */
+  processado_em?: string | null
+  data_censo?: string | null
+  pacientes?: number | null
+  /** Nomes das operadoras em comum com o arquivo que está sendo enviado. */
+  operadoras?: string[]
 }
 
 /** Um arquivo a processar depois da confirmação. `unidade`: a cópia de um arquivo

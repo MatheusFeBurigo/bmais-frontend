@@ -20,6 +20,7 @@ import { Modal, Spinner } from '../ui'
 import type { PreviaCenso } from '../../services/censos.service'
 import { varsOperadora } from '../../lib/coresOperadora'
 import { nomeDoGrupo, plural } from './comuns'
+import { AvisoMesmoDia } from './AvisoMesmoDia'
 
 /** O que o usuário decidiu para um arquivo com mais de um hospital. */
 export interface DecisaoArquivo {
@@ -159,6 +160,7 @@ export function ConfirmarEnvio({
     return [...soma.entries()].map(([key, v]) => ({ key, ...v })).sort((a, b) => b.n - a.n)
   }, [previas, operadoras])
 
+  const mesmoDia = previas.some((p) => !p.erro && (p.ja_recebidos?.length ?? 0) > 0)
   const variosDestinos = destinos.length > 1
   const pacientesTxt = quantos > 0 ? <><strong>{quantos}</strong> {plural(quantos, 'paciente')} </> : null
   const rotuloSalvar = !salvaveis
@@ -178,6 +180,9 @@ export function ConfirmarEnvio({
         <div className="ce-pe">
           {salvaveis > 0 && !pronto && (
             <span className="ce-pe-aviso">Responda “São hospitais diferentes?” em cada arquivo.</span>
+          )}
+          {salvaveis > 0 && pronto && mesmoDia && (
+            <span className="ce-pe-aviso">Já chegou censo deste dia: confira antes de salvar.</span>
           )}
           <button type="button" className="btn btn-outline btn-sm" disabled={ocupado} onClick={onCancelar}>
             Cancelar
@@ -255,6 +260,7 @@ export function ConfirmarEnvio({
                       O arquivo indica <strong>{p.hospital_divergente}</strong>, não {hospitalNome}. Confira se é o hospital certo antes de salvar.
                     </div>
                   )}
+                  <AvisoMesmoDia recebidos={p.ja_recebidos} dataCenso={p.data_censo} />
                   {grupos.length > 0 && (
                     <div className="ce-multi">
                       <div className="ce-aviso atencao">

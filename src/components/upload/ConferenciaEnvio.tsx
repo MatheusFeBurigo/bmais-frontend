@@ -11,6 +11,7 @@ import type { PreviaCenso } from '../../services/censos.service'
 import { ABA_TODOS, AbasOperadora, agruparPorOperadora } from './AbasOperadora'
 import { ListaPacientes } from './ListaPacientes'
 import { plural } from './comuns'
+import { AvisoMesmoDia } from './AvisoMesmoDia'
 
 function dataBr(iso?: string | null): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
@@ -59,6 +60,7 @@ function ArquivoConferido({ previa, operadoraEscolhida, operadoras }: {
             )}
             {(previa.pendentes ?? 0) > 0 && <> · {previa.pendentes} para completar</>}
           </div>
+          <AvisoMesmoDia recebidos={previa.ja_recebidos} dataCenso={previa.data_censo} />
           {variasOperadoras && (
             <AbasOperadora
               grupos={grupos}
