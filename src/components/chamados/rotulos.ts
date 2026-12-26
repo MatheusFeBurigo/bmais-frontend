@@ -78,7 +78,7 @@ export const ETAPAS: ReadonlyArray<{ id: EtapaChamado; nome: string; vazia: stri
   { id: 'recebido', nome: 'Recebido', vazia: 'Nada novo' },
   { id: 'em_andamento', nome: 'Em andamento', vazia: 'Nada em andamento' },
   { id: 'feito', nome: 'Feito', vazia: 'Nada à espera de liberação' },
-  { id: 'liberado', nome: 'Liberado', vazia: 'Nada liberado nos últimos 30 dias' },
+  { id: 'liberado', nome: 'Liberado', vazia: 'Nada esperando nota' },
 ]
 
 export const etapaDe = (c: Chamado): EtapaChamado => c.etapa ?? 'recebido'
@@ -94,13 +94,15 @@ export function etapaParaQuemAbriu(c: Chamado): string | null {
 const DIAS_NO_LIBERADO = 30
 
 /** O chamado aparece no quadro? Cancelado, não. Encerrado sem ter saído de
- *  "Recebido" era dúvida respondida, sem trabalho a fazer. Liberado sai depois
- *  de 30 dias, para a coluna não crescer sem fim. */
+ *  "Recebido" era dúvida respondida, sem trabalho a fazer. Liberado que já saiu
+ *  em nota terminou: publicar o encerra e ele sai (26/12/2026). O resto do
+ *  Liberado sai depois de 30 dias, para a coluna não crescer sem fim. */
 export function noQuadro(c: Chamado): boolean {
   if (c.status === 'cancelado') return false
   const etapa = etapaDe(c)
   if (etapa === 'recebido') return c.status !== 'encerrado'
   if (etapa !== 'liberado') return true
+  if (c.status === 'encerrado' && c.nota_id) return false
   const desde = new Date(c.etapa_em ?? c.atualizado_em).getTime()
   return Date.now() - desde < DIAS_NO_LIBERADO * 86_400_000
 }
