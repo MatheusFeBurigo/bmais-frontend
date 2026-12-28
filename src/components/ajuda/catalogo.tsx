@@ -50,11 +50,10 @@ export const MODULOS: readonly ModuloAjuda[] = [
     corpo: lazyCorpo(introducao, 'ModuloNavegacao'),
   },
   {
-    // Resumo das funcionalidades recentes (13/11/2026). Todos os papéis leem; a
-    // novidade do Painel do Gestor é filtrada dentro do módulo (conteudoNovidades).
+    // As notas de atualização publicadas (conteudoNovidades). Todos os papéis leem.
     id: 'o-que-ha-de-novo',
     titulo: 'O que há de novo',
-    subtitulo: 'As funcionalidades mais recentes, explicadas uma a uma',
+    subtitulo: 'O que mudou na plataforma, da atualização mais nova para a mais antiga',
     secao: 'Introdução',
     icone: IconNovidades,
     corpo: lazyCorpo(novidades, 'ModuloNovidades'),
