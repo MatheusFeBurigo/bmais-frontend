@@ -206,8 +206,10 @@ const ACOES: Record<AcaoProtegida, readonly UserRole[]> = {
   // vale na hora, aprovar, CID, agendar, alta, vincular pessoa, homecare).
   // Os coordenadores entraram em 21/10/2026, cada um com as ações do grupo dele
   // (o coordenador técnico as do técnico; o administrativo as do administrativo).
-  registrarRelatorio: ['tecnico', 'administrativo', 'coordenador_tecnico', 'coordenador_administrativo',
-                       'gestor', 'admin'],
+  // O operacional e o coordenador dele saíram em 28/12/2026 (pedido da equipe:
+  // "o operacional não faz relatórios, apenas os auditores externos ou a equipe
+  // técnica"). Espelha ROLES_REGISTRAR_RELATORIO no backend.
+  registrarRelatorio: ['tecnico', 'coordenador_tecnico', 'gestor', 'admin'],
   // Aprovar ou editar o relatório do administrativo (a devolução saiu em
   // 21/10/2026). Espelha ROLES_APROVAR_RELATORIO no backend.
   aprovarRelatorio: ['tecnico', 'coordenador_tecnico', 'gestor', 'admin'],

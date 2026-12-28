@@ -479,6 +479,10 @@ export interface VolumetriaPessoa {
   user_id: string
   /** Coordenador do grupo, que também trabalha nele (21/10/2026). */
   coordenador?: boolean
+  /** Linha e posição na ordem definida pela equipe (28/12/2026). Ausente em quem
+   *  não está nela, no grupo operacional e com o backend antigo. */
+  linha_equipe?: number | null
+  posicao_equipe?: number | null
   /** Pendências avulsas abertas (pedidas pelo gestor ou coordenador). Fora da
    *  carga em horas. Ausente com o backend antigo. */
   pendencias_abertas?: number
@@ -1135,7 +1139,7 @@ export type KanbanColuna = 'sem_relatorio' | 'aguardando_visita' | 'visitas_atra
 
 /** Aba Acompanhamento (13/11/2026): prorrogação e negociação em colunas
  *  próprias. Não são pendência; o paciente pode estar em dia. */
-export type ColunaAcompanhamento = 'prorrogados' | 'negociacao' | 'aguardando_aceite' | 'homecare'
+export type ColunaAcompanhamento = 'negociacao' | 'aguardando_aceite' | 'homecare'
 
 /** Coluna de aprovação (no quadro de pacientes): o relatório do administrativo
  *  espera quem aprova. "Devolvidos" saiu em 21/10/2026. */
@@ -1163,6 +1167,8 @@ export interface PedidoProrrogacao {
   pausada?: boolean
   /** A partir de quando a prorrogação ficou pausada (03/12/2026, pausa por período). */
   pausa_inicio?: string | null
+  /** Por que ficou pausada (28/12/2026). */
+  pausa_motivo?: string | null
   /** A negociação da pausa já terminou (17/12/2026). Só no envio. */
   negociacao_finalizada?: boolean
 }
@@ -1357,6 +1363,8 @@ export interface RelatorioEmAprovacao {
   prorrogacao_pausada?: boolean
   /** A partir de quando (ausente nas marcadas antes da pausa por período). */
   prorrogacao_pausa_inicio?: string | null
+  /** Por que ficou pausada (28/12/2026). */
+  prorrogacao_pausa_motivo?: string | null
   /** "Negociação finalizada" marcada na pausa (17/12/2026). */
   prorrogacao_negociacao_finalizada?: boolean
   /** Folha rosa negociada neste relatório. */
@@ -1553,7 +1561,6 @@ export interface KanbanColunas {
   censos_processados?: KanbanTarefa[]
   aguardando_aprovacao?: KanbanTarefa[]
   // Aba Acompanhamento (13/11/2026). Ausentes com o backend antigo.
-  prorrogados?: KanbanTarefa[]
   negociacao?: KanbanTarefa[]
   aguardando_aceite?: KanbanTarefa[]
   homecare?: KanbanTarefa[]
@@ -2194,6 +2201,8 @@ export interface RelatorioItem {
   prorrogacao_pausada?: boolean
   /** A partir de quando (ausente nas marcadas antes da pausa por período). */
   prorrogacao_pausa_inicio?: string | null
+  /** Por que ficou pausada (28/12/2026). */
+  prorrogacao_pausa_motivo?: string | null
   /** "Negociação finalizada" marcada na pausa (17/12/2026). */
   prorrogacao_negociacao_finalizada?: boolean
   /** Folha rosa negociada neste relatório. */

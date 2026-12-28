@@ -30,7 +30,6 @@ import { FichaRelatorio, type AlvoRelatorio } from '../components/paciente/relat
 import { KpisPaciente } from '../components/paciente/KpisPaciente'
 import { SubtituloPaciente } from '../components/paciente/SubtituloPaciente'
 import { useEdicaoFicha } from '../components/paciente/useEdicaoFicha'
-import { BotaoFormularioPorto } from '../components/porto/BotaoFormularioPorto'
 import { TimelineEventos } from '../components/timeline/TimelineEventos'
 import { useDesvincularPessoa, useInternacaoDados, useInternacaoRelatorios, useInternacaoTimeline } from '../hooks/useInternacao'
 import { useEquipe } from '../hooks/useEquipe'
@@ -187,7 +186,6 @@ export default function Paciente() {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V2h12v7" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v8H6z" /></svg>
               Imprimir / PDF
             </button>
-            <BotaoFormularioPorto d={d} />
             <button className="btn btn-outline btn-sm" onClick={() => navigate(-1)}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
               Voltar
@@ -266,7 +264,7 @@ export default function Paciente() {
                 {podeComentar && (
                   <button className="btn btn-outline btn-sm" style={{ gap: 6 }} onClick={() => setComentando(true)}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
-                    Registrar comentário
+                    Registrar Anotação
                   </button>
                 )}
               </span>

@@ -90,7 +90,7 @@ const LINHAS_PAINEL: LinhaPainel[] = [
   { id: 1, sr: 'SEM_RELATORIO', op: 'careplus', opNome: 'CarePlus', hospital: 'Hospital Santa Clara',
     nome: 'Ana Beatriz Moura', atend: '771204', leito: 'UTI', entrada: '09/09/2026', ultima: null,
     semRel: 16, janela: 7, dias: 16, gatilho: 10, longa10: true },
-  { id: 2, sr: 'VENCIDO', op: 'porto', opNome: 'Porto Seguro', hospital: 'Hospital São Lucas',
+  { id: 2, sr: 'VENCIDO', op: 'porto', opNome: 'Porto Saúde', hospital: 'Hospital São Lucas',
     nome: 'Carlos Eduardo Lima', atend: '552318', leito: 'APARTAMENTO', entrada: '12/09/2026', ultima: '15/09/2026',
     semRel: 10, janela: 7, dias: 13, gatilho: 10, longa10: true },
   { id: 3, sr: 'PROXIMO_VENCER', op: 'careplus', opNome: 'CarePlus', hospital: 'Hospital Santa Clara',
@@ -653,7 +653,7 @@ function PacienteDoRelatorio() {
   return (
     <div className="rr-ctx">
       <div className="rr-ctx-nome">Carlos Eduardo Lima</div>
-      <div className="rr-ctx-linha">Porto Seguro · Hospital São Lucas</div>
+      <div className="rr-ctx-linha">Porto Saúde · Hospital São Lucas</div>
       <div className="rr-ctx-fatos">
         <span><b>Internado desde</b>12/09/2026, 08:40 (13 dias)</span>
         <span><b>Nascimento</b>03/05/1961 (65 anos)</span>
@@ -818,7 +818,7 @@ export function ReplicaProrrogacaoRelatorio({ marcas = {} }: {
   )
 }
 
-/** A ficha de um relatório do operacional esperando aprovação, aberta pelo card
+/** A ficha de um relatório do auditor externo esperando aprovação, aberta pelo card
  *  de Tarefas: o rodapé de quem aprova. Redesenhada: a real (FichaRelatorio) lê
  *  a lista de relatórios da internação. */
 export function ReplicaFichaRelatorioPendente({ marcas = {} }: {
@@ -838,14 +838,13 @@ export function ReplicaFichaRelatorioPendente({ marcas = {} }: {
         <>
           <span className="btn btn-outline">Fechar</span>
           <span className="btn btn-outline" style={{ marginRight: 'auto' }}>Imprimir ou PDF</span>
-          <span className="btn btn-outline">Recusar</span>
           {marcar(marcas.editar, <span className="btn btn-outline">Editar</span>)}
           {marcar(marcas.aprovar, <span className="btn btn-success">Aprovar</span>)}
         </>
       }
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
-        <AutorChip role="administrativo" autor="marina.costa@bmais.com" nome="Marina Costa" />
+        <AutorChip role="medico" autor="paulo.mendes@bmais.com" nome="Paulo Mendes" />
         <span>Registrado em 20/10/2026 14:32</span>
         <span className="badge info">Aguardando aprovação</span>
       </div>
@@ -1035,7 +1034,7 @@ const LUCIA: ResponsavelCard = { user_id: 'r3', nome: 'Lúcia Prado', papel: 'co
 function tarefasCenso(): KanbanTarefa[] {
   return [
     { id: 'c1', coluna: 'censos_atrasados', estado_censo: 'censos_atrasados', titulo: 'HOSPITAL SÃO LUCAS',
-      hospital_key: 'sao_lucas', operadora_key: 'porto', operadora_nome: 'Porto Seguro', data_ref: diaISO(-3),
+      hospital_key: 'sao_lucas', operadora_key: 'porto', operadora_nome: 'Porto Saúde', data_ref: diaISO(-3),
       ultimo_censo: diaISO(-4), dias_sem_censo: 4, responsaveis: [RAFAEL, LUCIA] },
     { id: 'c2', coluna: 'aguardando_retorno', estado_censo: 'aguardando_retorno', titulo: 'HOSPITAL VILA NOVA',
       hospital_key: 'vila_nova', operadora_key: 'careplus', operadora_nome: 'CarePlus', data_ref: diaISO(-1),
@@ -1045,7 +1044,7 @@ function tarefasCenso(): KanbanTarefa[] {
       hospital_key: 'santa_clara', operadora_key: 'careplus', operadora_nome: 'CarePlus', ultimo_censo: diaISO(-1),
       dias_sem_censo: 1, responsaveis: [MARINA, LUCIA] },
     { id: 'c4', coluna: 'censos_processados', estado_censo: 'censos_processados', titulo: 'HOSPITAL BOA VISTA',
-      hospital_key: 'boa_vista', operadora_key: 'porto', operadora_nome: 'Porto Seguro', ultimo_censo: diaISO(0),
+      hospital_key: 'boa_vista', operadora_key: 'porto', operadora_nome: 'Porto Saúde', ultimo_censo: diaISO(0),
       dias_sem_censo: 0, responsaveis: [] },
   ]
 }
@@ -1165,7 +1164,7 @@ export function ReplicaCobranca({ marcas = {} }: { marcas?: Partial<Record<'card
 
 const OPERADORAS: Operadora[] = [
   { key: 'careplus', nome: 'CarePlus' },
-  { key: 'porto', nome: 'Porto Seguro' },
+  { key: 'porto', nome: 'Porto Saúde' },
   { key: 'sulamerica', nome: 'SulAmérica' },
 ]
 

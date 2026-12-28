@@ -64,7 +64,7 @@ const HOSPITAIS: Hospital[] = [
 ]
 const OPERADORAS = [
   { key: 'careplus', nome: 'CarePlus' },
-  { key: 'porto', nome: 'Porto Seguro' },
+  { key: 'porto', nome: 'Porto Saúde' },
   { key: 'sulamerica', nome: 'SulAmérica' },
 ]
 // Os mesmos hospitais com o nome das operadoras, como a API manda: é dele que

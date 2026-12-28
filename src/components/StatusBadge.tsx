@@ -78,6 +78,11 @@ const ROLE_VISUAL: Record<string, RoleVisual> = {
   // para diferenciá-los na legenda/chip: técnico verde, administrativo âmbar.
   administrativo: { label: 'Operacional', color: 'var(--caution)', bg: 'var(--caution-bg)' },
   tecnico: { label: 'Técnico', color: 'var(--success)', bg: 'var(--success-bg)' },
+  coordenador_tecnico: { label: 'Coordenador técnico', color: 'var(--success)', bg: 'var(--success-bg)' },
+  // O auditor externo, que registra pelo App (28/12/2026, pedido da equipe: cor
+  // diferente da equipe interna). A mesma cor do card dele na timeline.
+  medico: { label: 'Auditor externo', color: 'var(--indigo)', bg: 'var(--indigo-bg)' },
+  enfermeiro: { label: 'Auditor externo', color: 'var(--indigo)', bg: 'var(--indigo-bg)' },
   // Alias defensivo: registros históricos com autor_role='analista' que escapem da
   // migration 0012 ainda coloram corretamente (mesmo visual do administrativo).
   analista: { label: 'Operacional', color: 'var(--caution)', bg: 'var(--caution-bg)' },

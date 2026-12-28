@@ -77,7 +77,7 @@ export function ModuloVisao({ irPara }: Props) {
               <Link para="dashboard-da-diretoria">Dashboard da Diretoria</Link> (no menu,{' '}
               <strong>Diretoria / KPIs</strong>),{' '}
               <Link para="painel-do-gestor">Painel do Gestor</Link> (no menu,{' '}
-              <strong>Gestor / Fluxo</strong>),{' '}
+              <strong>Painel do Gestor</strong>),{' '}
             </SoGestao>
             <Link para="distribuicao-de-tarefas">Distribuição de tarefas</Link>
           </td>
@@ -282,16 +282,15 @@ export function ModuloNavegacao() {
           <Key>Técnico</Key>
           <td>Faz as visitas de auditoria: registra os
             relatórios,{ACOES_NO_PAINEL ? ' agenda as visitas,' : ''} informa os CIDs do paciente
-            e dá alta a quem já saiu. Aprova o relatório do operacional, ou o corrige e salva para
+            e dá alta a quem já saiu. Aprova o relatório do auditor externo, ou o corrige e salva para
             depois ou já aprova. Trabalha no Painel Operacional, nas Tarefas e no Envio de
             Censos.</td>
         </tr>
         <tr>
           <Key>Operacional</Key>
           <td>Operação do dia a dia: envia os censos, cobra os hospitais que atrasam, dá alta a
-            quem já saiu e pausa ou retoma a prorrogação do paciente. Registra relatórios, que só
-            valem depois que um técnico, um coordenador técnico ou um gestor aprova. Trabalha no
-            Painel Operacional, no Envio de Censos e nas Tarefas.</td>
+            quem já saiu e pausa ou retoma a prorrogação do paciente. Não registra relatório.
+            Trabalha no Painel Operacional, no Envio de Censos e nas Tarefas.</td>
         </tr>
         {todosOsPerfis && (
           <>
@@ -300,7 +299,7 @@ export function ModuloNavegacao() {
               <td>Painel do Gestor, Configurações e Distribuição de tarefas, além do Painel
                 Operacional, das Tarefas e do Envio de Censos, para acompanhar quem ele gerencia.
                 Tem as ações do técnico: o
-                relatório dele vale na hora, e ele aprova o do operacional, ou o corrige e
+                relatório dele vale na hora, e ele aprova o do auditor externo, ou o corrige e
                 salva para depois ou já aprova. Pede pendências a quem é da equipe e aprova ou
                 recusa os pedidos para desfazer a atualização de um censo. Não acessa a
                 Diretoria.</td>
@@ -323,7 +322,7 @@ export function ModuloNavegacao() {
           <Key>Coordenador técnico</Key>
           <td>Coordena os técnicos: acompanha a carga de análise de cada um na Distribuição de
             tarefas e define quais hospitais cada um cobre. Também é da equipe: tem Tarefas e as
-            ações do técnico, inclusive aprovar e editar o relatório do operacional e mexer nos
+            ações do técnico, inclusive aprovar e editar o relatório do auditor externo e mexer nos
             CIDs, e envia censos. Decide, em Aprovações, os pedidos de relatório de paciente fora
             da área.</td>
         </tr>
@@ -332,8 +331,7 @@ export function ModuloNavegacao() {
           <td>Coordena os operacionais: acompanha a carga de cobrança de censo de cada um na
             Distribuição de tarefas e define quais operadoras cada um cobre. Também é da equipe:
             tem Tarefas e as ações do operacional, inclusive pausar e retomar a prorrogação, e
-            envia censos. O relatório dele, como o do operacional, só vale depois de
-            aprovado.</td>
+            envia censos. Não registra relatório.</td>
         </tr>
         <tr>
           <Key>Médico e enfermeiro</Key>
@@ -403,8 +401,8 @@ export function ModuloNavegacao() {
           <td>As colunas do operacional: censos e, em Pacientes, Sem relatório e aprovação</td></tr>
         <tr><Key>Relatório que registra</Key>
           <td>Vale na hora</td>
-          <td>Só vale depois de aprovado</td></tr>
-        <tr><Key>Relatório do operacional</Key>
+          <td>Não registra</td></tr>
+        <tr><Key>Relatório do auditor externo</Key>
           <td>Aprova, ou edita e aprova</td>
           <td>Não aprova</td></tr>
         <tr><Key>CIDs do paciente</Key>

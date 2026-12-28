@@ -25,7 +25,7 @@ export function ordenarRecentePrimeiro(eventos: TimelineEvento[]): TimelineEvent
 export const TIPO_CLASSE: Record<string, string> = {
   ADMISSAO: 'tp-admissao',
   RELATORIO: 'tp-relatorio',
-  RELATORIO_INTERNO: 'tp-relatorio-interno',
+  RELATORIO_INTERNO: 'tp-relatorio',
   STATUS: 'tp-status',
   ALTA_AUTO: 'tp-alta-auto',
   ALTA_MANUAL: 'tp-status',
@@ -68,6 +68,9 @@ export const TIPO_CLASSE: Record<string, string> = {
   COMENTARIO: 'tp-comentario',
 }
 
+/** Papéis de quem registra pelo App; os demais são a equipe interna. */
+const ehAuditorExterno = (role?: string | null) => role === 'medico' || role === 'enfermeiro'
+
 /**
  * Classe de cor do evento: normalmente o TIPO decide (`TIPO_CLASSE`), mas
  * VISITA_AGENDADA cancelada (migration 0034) é o MESMO evento com um status
@@ -80,6 +83,9 @@ export function classeDoEvento(ev: TimelineEvento): string | undefined {
   }
   // Relatório com folha rosa (0052): rosa claro no lugar do verde.
   if (ev.tipo === 'RELATORIO' && ev.folha_rosa) return 'tp-folha-rosa'
+  // Registrado pelo próprio auditor externo, no App: outra cor que a da equipe
+  // interna (28/12/2026, pedido da equipe).
+  if (ev.tipo === 'RELATORIO' && ehAuditorExterno(ev.autor_role)) return 'tp-relatorio-auditor'
   return TIPO_CLASSE[ev.tipo]
 }
 

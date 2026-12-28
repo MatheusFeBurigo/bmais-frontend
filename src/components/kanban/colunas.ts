@@ -36,11 +36,11 @@ export const COLUNAS: ColunaKanban[] = [
     cor: 'var(--danger)',
     corBg: 'var(--danger-bg)',
   },
-  // ── Aprovação de paciente: o relatório do administrativo espera o técnico ─
+  // ── Aprovação de paciente: o relatório do auditor externo espera o técnico ─
   {
     key: 'aguardando_aprovacao',
     titulo: 'Aguardando aprovação',
-    descricao: 'Relatórios enviados pelo operacional. Quem aprova confere, edita se precisar e libera',
+    descricao: 'Relatórios enviados pelos auditores externos. Quem aprova confere, edita se precisar e libera',
     cor: 'var(--info)',
     corBg: 'var(--info-bg)',
   },
@@ -81,13 +81,6 @@ export const COLUNAS: ColunaKanban[] = [
   // O paciente em dia também aparece aqui, e o que está sem relatório segue
   // também na fila; por isso não fica ao lado de "Sem relatório".
   {
-    key: 'prorrogados',
-    titulo: 'Prorrogados',
-    descricao: 'Internados com prorrogação em curso, terminando hoje ou pausada. A que termina antes vem primeiro',
-    cor: 'var(--indigo)',
-    corBg: 'var(--indigo-bg)',
-  },
-  {
     key: 'negociacao',
     titulo: 'Negociação',
     descricao: 'Internados com negociação (folha rosa) num relatório aprovado, já com a resposta do hospital ou sem aceite informado',
@@ -114,7 +107,7 @@ export const COLUNAS: ColunaKanban[] = [
 const CHAVES_CENSO: KanbanColuna[] = [
   'censos_atrasados', 'aguardando_retorno', 'aguardando_censo', 'censos_processados',
 ]
-const CHAVES_ACOMPANHAMENTO: KanbanColuna[] = ['prorrogados', 'negociacao', 'aguardando_aceite', 'homecare']
+const CHAVES_ACOMPANHAMENTO: KanbanColuna[] = ['negociacao', 'aguardando_aceite', 'homecare']
 
 /** As colunas de paciente (a fila do técnico e a aprovação de relatório, no
  *  mesmo quadro), as de censo (do administrativo) e as de acompanhamento. */

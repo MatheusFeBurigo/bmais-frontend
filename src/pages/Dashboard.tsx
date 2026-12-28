@@ -268,19 +268,21 @@ export default function Dashboard() {
   // servidor antigo também manda os números junto da lista.
   const temPanorama = Boolean(ovAtual || data?.stats)
 
-  // No consolidado, os hospitais vão agrupados por operadora (<optgroup>) — o
-  // seletor diz de quem é cada hospital. Numa operadora só, lista plana como antes.
-  const gruposHospitais = useMemo(() => {
-    if (!todas) return null
-    const grupos = new Map<string, { nome: string; hospitais: Hospital[] }>()
+  // Uma lista só, de A a Z (28/12/2026, pedido da equipe: separada por operadora,
+  // ela ficava longa demais). No consolidado o panorama traz o hospital uma vez por
+  // operadora que ele atende: aqui ele entra uma vez, com os números somados.
+  const hospitaisDoSeletor = useMemo(() => {
+    const porKey = new Map<string, Hospital>()
     for (const h of hospitaisPanorama) {
-      const k = h.operadora_key ?? ''
-      const g = grupos.get(k) ?? { nome: h.operadora_nome || k || 'Outras', hospitais: [] }
-      g.hospitais.push(h)
-      grupos.set(k, g)
+      const ja = porKey.get(h.key)
+      porKey.set(h.key, ja ? {
+        ...ja,
+        internados: (ja.internados ?? 0) + (h.internados ?? 0),
+        urgente: (ja.urgente ?? 0) + (h.urgente ?? 0),
+      } : h)
     }
-    return [...grupos.values()]
-  }, [todas, hospitaisPanorama])
+    return [...porKey.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }))
+  }, [hospitaisPanorama])
 
   // Mapa operadora → hospitais (do panorama, já recortado ao escopo do usuário):
   // alimenta o fluxo operadora→hospital do modal "Adicionar paciente".
@@ -374,7 +376,7 @@ export default function Dashboard() {
     actions,
   })
 
-  // Uma opção do seletor de hospital (plana ou dentro de um <optgroup>).
+  // Uma opção do seletor de hospital.
   const opcaoHospital = (h: Hospital) => (
     <option key={h.key} value={h.key}>
       {h.nome}
@@ -478,7 +480,7 @@ export default function Dashboard() {
           {/* Seletor de hospital */}
           <div className="section-label" style={{ marginTop: 18 }}>
             {temPanorama
-              ? `Hospital: ${hospitaisPanorama.length} unidades cadastradas${todas && operadorasLista.length > 0 ? ` em ${operadorasLista.length} operadoras` : ''}`
+              ? `Hospital: ${hospitaisDoSeletor.length} unidades cadastradas${todas && operadorasLista.length > 0 ? ` em ${operadorasLista.length} operadoras` : ''}`
               : 'Hospital'}
           </div>
           <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
@@ -492,11 +494,7 @@ export default function Dashboard() {
                 <option value="">
                   {temPanorama ? `Todos os hospitais (${stats.total_internados || 0} internados)` : 'Carregando hospitais…'}
                 </option>
-                {gruposHospitais
-                  ? gruposHospitais.map((g) => (
-                      <optgroup key={g.nome} label={g.nome}>{g.hospitais.map(opcaoHospital)}</optgroup>
-                    ))
-                  : hospitaisPanorama.map(opcaoHospital)}
+                {hospitaisDoSeletor.map(opcaoHospital)}
               </select>
             </div>
             {hospital && (

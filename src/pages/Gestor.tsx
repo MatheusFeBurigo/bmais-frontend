@@ -161,7 +161,7 @@ export default function Gestor() {
                   ? `Principais hospitais de ${v.nomeOpFiltrada} · clique numa barra para filtrar`
                   : 'Clique numa barra para filtrar; clique de novo para desfazer'}
               </div>
-              <div style={{ height: 300 }}>
+              <div style={{ height: 460 }}>
                 <HospBar m={m} selKey={v.fHospital} onHosp={(key) => v.setFiltro({ hospital: key === v.fHospital ? '' : key })} />
               </div>
             </div>
@@ -169,7 +169,7 @@ export default function Gestor() {
               <div className="chart-card">
                 <div className="chart-title">Internados por região</div>
                 <div className="chart-hint">Clique numa barra para filtrar; clique de novo para desfazer</div>
-                <div style={{ height: 300 }}>
+                <div style={{ height: 460 }}>
                   <RegBar m={m} selNome={v.fRegiao} onReg={(nome) => v.setFiltro({ regiao: nome === v.fRegiao ? '' : nome })} />
                 </div>
               </div>

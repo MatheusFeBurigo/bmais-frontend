@@ -266,6 +266,7 @@ export function ConteudoRelatorio({ r, acaoProrrogacao }: {
               ['Justificativa', prr.justificativa_desc, true],
               ['Complemento', prr.complemento, true],
               ['Situação', prr.pausada ? pausadaDesde(prr.pausa_inicio ?? r.prorrogacao_pausa_inicio) : ''],
+              ['Motivo da pausa', prr.pausada ? r.prorrogacao_pausa_motivo : '', true],
               ['Negociação', r.prorrogacao_negociacao_finalizada ? 'Finalizada' : ''],
             ]} />
           </div>
@@ -277,6 +278,7 @@ export function ConteudoRelatorio({ r, acaoProrrogacao }: {
         <Secao titulo="Prorrogação">
           <Dados itens={[
             ['Situação', pausadaDesde(r.prorrogacao_pausa_inicio)],
+            ['Motivo', r.prorrogacao_pausa_motivo, true],
             ['Negociação', r.prorrogacao_negociacao_finalizada ? 'Finalizada' : ''],
           ]} />
         </Secao>

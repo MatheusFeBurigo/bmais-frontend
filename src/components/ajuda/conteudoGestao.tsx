@@ -357,7 +357,7 @@ export function ModuloVolumetria() {
         passos={[
           { n: 1, titulo: 'Olhe o indicador Equipe', corpo: <>Ele diz quantas pessoas estão em <strong>sobrecarga</strong> e quantas em <strong>atenção</strong>. Fica vermelho quando há alguém em sobrecarga.</> },
           { n: 2, titulo: 'Leia o cartão de cada pessoa', corpo: <>O número grande são as <strong>demandas</strong> abertas, e o selo ao lado é o nível. A barra compara a pessoa com quem tem mais demandas no grupo, e a quebra usa os mesmos nomes das colunas de Tarefas. As horas e os dias de fila ficam nos gráficos mais abaixo e no painel da pessoa.</> },
-          { n: 3, titulo: 'Ordene por Maior carga', corpo: <>É a ordem padrão: quem está em sobrecarga vem primeiro. <strong>Nome</strong> serve para achar alguém específico, e a lupa ao lado busca pelo nome.</> },
+          { n: 3, titulo: 'Ordene por Maior carga', corpo: <>Quem está em sobrecarga vem primeiro. O grupo técnico abre em <strong>Equipe</strong>, com uma linha de cartões por time. <strong>Nome</strong> serve para achar alguém específico, e a lupa ao lado busca pelo nome.</> },
           { n: 4, titulo: 'Repare em quem está sem área', corpo: <>O cartão esmaecido, no fim, é de quem não tem hospitais: vê a rede inteira e por isso <strong>não entra na conta</strong> de carga. Clique nele para definir a área.</> },
         ]}
       >
@@ -617,7 +617,8 @@ export function ModuloVolumetria() {
         <li><strong>Resumo</strong>, com os indicadores acima.</li>
         <li><strong>Equipe</strong>: um cartão por pessoa, com o nível de carga, o número de
           demandas e a quebra delas pelos mesmos nomes das colunas de Tarefas. A lista pode ser
-          ordenada por <strong>Maior carga</strong> ou por <strong>Nome</strong>. O ⋮ de cada cartão
+          ordenada por <strong>Equipe</strong> (só no grupo técnico), <strong>Maior carga</strong> ou{' '}
+          <strong>Nome</strong>. O ⋮ de cada cartão
           traz <strong>Dividir a carga</strong> e <strong>Dar hospitais por um período</strong>.</li>
         <li><strong>Demandas x distribuição</strong>: a parte das demandas abertas e a parte dos
           hospitais de cada pessoa, lado a lado.</li>

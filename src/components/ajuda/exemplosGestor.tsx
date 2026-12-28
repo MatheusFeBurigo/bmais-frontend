@@ -73,7 +73,7 @@ const M: GestorMetrics = {
   media_janela_dias: 30,
   por_operadora: [
     { key: 'careplus', nome: 'CarePlus', internados: 47, altas: 3, hospitais: 3 },
-    { key: 'porto', nome: 'Porto Seguro', internados: 26, altas: 1, hospitais: 2 },
+    { key: 'porto', nome: 'Porto Saúde', internados: 26, altas: 1, hospitais: 2 },
     { key: 'sulamerica', nome: 'SulAmérica', internados: 15, altas: 1, hospitais: 1 },
   ],
   por_hospital: HOSPITAIS,
@@ -87,7 +87,7 @@ const M: GestorMetrics = {
 
 const OPERADORAS = [
   { key: 'careplus', nome: 'CarePlus' },
-  { key: 'porto', nome: 'Porto Seguro' },
+  { key: 'porto', nome: 'Porto Saúde' },
   { key: 'sulamerica', nome: 'SulAmérica' },
 ]
 

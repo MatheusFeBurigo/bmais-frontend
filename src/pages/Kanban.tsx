@@ -52,7 +52,8 @@ import {
 // pausar/retomar ficou na ficha do paciente.
 //
 // A aba Acompanhamento (13/11/2026, pedido do usuário: colunas em vez de
-// etiquetas) traz Prorrogados, Negociação e Aguardando aceite. Fica numa aba e
+// etiquetas) traz Negociação, Aguardando aceite e Home care (Prorrogados saiu em
+// 28/12/2026, a pedido da equipe). Fica numa aba e
 // não ao lado da fila porque não é pendência: o paciente em dia aparece ali, e
 // o que está sem relatório segue também na fila de Pacientes.
 //
@@ -66,7 +67,7 @@ const QUADROS: readonly Quadro[] = ['pacientes', 'censos', 'acompanhamento', 'pe
 // (é o retrato de quem mandou), mas não entram no "N tarefas pendentes".
 // O Acompanhamento também não é tarefa: o paciente pode estar em dia.
 const SEM_ACAO = new Set(['aguardando_censo', 'censos_processados',
-  'prorrogados', 'negociacao', 'aguardando_aceite', 'homecare'])
+  'negociacao', 'aguardando_aceite', 'homecare'])
 
 // Um card de censo = hospital + operadora: é a chave da trava de clique.
 const chaveCenso = (t: KanbanTarefa) => `${t.hospital_key}|${t.operadora_key ?? ''}`
@@ -79,7 +80,6 @@ const VAZIO: Record<string, string> = {
   aguardando_censo: 'Nenhum hospital aguardando o censo de hoje.',
   censos_processados: 'Nenhum censo atualizado hoje ainda.',
   aguardando_aprovacao: 'Nenhum relatório aguardando aprovação.',
-  prorrogados: 'Nenhum paciente prorrogado.',
   negociacao: 'Nenhuma negociação aprovada.',
   aguardando_aceite: 'Nenhuma negociação esperando o aceite do hospital.',
   homecare: 'Nenhum paciente com home care registrado.',
@@ -172,7 +172,7 @@ export default function Kanban() {
   // pacientes da aprovação; os demais, os dois. Pendências por último, para
   // quem a tem.
   // Acompanhamento só se o backend já manda as colunas (versão anterior não).
-  const temAcompanhamento = Boolean(data?.tarefas && 'prorrogados' in data.tarefas)
+  const temAcompanhamento = Boolean(data?.tarefas && 'negociacao' in data.tarefas)
   const quadros: Quadro[] = [
     ...(ehTecnico ? ['pacientes'] as const : ehAdmin ? ['pacientes', 'censos'] as const : ['censos', 'pacientes'] as const),
     ...(temAcompanhamento ? ['acompanhamento'] as const : []),
@@ -200,7 +200,7 @@ export default function Kanban() {
     : q === 'censos'
       ? { key: q, label: 'Censos', count: somar(data?.gerais, soTarefas(COLUNAS_CENSO)), legenda: 'cobranças de censo pendentes', alerta: true }
       : q === 'acompanhamento'
-        ? { key: q, label: 'Acompanhamento', count: data?.pacientes_acompanhamento ?? 0, legenda: 'pacientes prorrogados, em negociação ou em home care' }
+        ? { key: q, label: 'Acompanhamento', count: data?.pacientes_acompanhamento ?? 0, legenda: 'pacientes em negociação ou em home care' }
         // As abertas (pendentes e aguardando), recebidas e pedidas.
         : { key: q, label: 'Pendências', count: abertasAvulsas, legenda: 'pendências abertas', alerta: true }))
 

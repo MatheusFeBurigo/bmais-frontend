@@ -28,7 +28,7 @@ export function ComentarioModal({ internacaoId, onFechar, onRegistrado }: {
 
   return (
     <Modal
-      title="Registrar comentário"
+      title="Registrar Anotação"
       onClose={salvando ? () => {} : onFechar}
       footer={
         <>
@@ -45,7 +45,7 @@ export function ComentarioModal({ internacaoId, onFechar, onRegistrado }: {
     >
       <div style={{ display: 'grid', gap: 8 }}>
         <label className="form-lbl" htmlFor="ficha-comentario">
-          Comentário<span className="req">*</span>
+          Anotação<span className="req">*</span>
         </label>
         <textarea
           id="ficha-comentario" className="bm-input" rows={5} autoFocus maxLength={MAX}

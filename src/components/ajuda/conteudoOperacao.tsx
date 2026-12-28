@@ -46,7 +46,7 @@ export function ModuloOperacional({ irPara }: Props) {
           { n: 3, titulo: "Afine com os filtros, se precisar", corpo: <>Por exemplo, <strong>UTI / CTI</strong> no campo <strong>Leito</strong>, para começar pela terapia intensiva, ou a partir de quantos dias no campo <strong>Permanência</strong>, para ver quem está internado há mais tempo. O campo com filtro ligado fica azul.</> },
           { n: 4, titulo: "Clique na linha do paciente", corpo: ACOES_NO_PAINEL
             ? <>Abre a ficha rápida ao lado, sem sair da lista. É ali que se registra o relatório e se agenda a visita (veja{' '} <button type="button" className="aj-link" onClick={() => irPara('ficha-do-paciente')}>Ficha do Paciente</button>).</>
-            : <>Abre a ficha rápida ao lado, sem sair da lista. Para registrar o relatório, clique em <strong>Detalhes</strong>: a ficha completa tem o botão <strong>Registrar</strong> (veja{' '} <button type="button" className="aj-link" onClick={() => irPara('ficha-do-paciente')}>Ficha do Paciente</button>).</> },
+            : <>Abre a ficha rápida ao lado, sem sair da lista. Para registrar o relatório, clique em <strong>Detalhes</strong>: a ficha completa tem o botão <strong>Registrar Relatório</strong> (veja{' '} <button type="button" className="aj-link" onClick={() => irPara('ficha-do-paciente')}>Ficha do Paciente</button>).</> },
         ]}
       >
         <Tela nome="Painel Operacional" largura={1120}
@@ -139,7 +139,7 @@ export function ModuloOperacional({ irPara }: Props) {
         {todosOsPacientes && (
           <tr><Key>Minha área / Todos os pacientes</Key><td>Só para o técnico e o coordenador técnico com hospitais na área. <strong>Minha área</strong> é a lista de sempre. <strong>Todos os pacientes</strong> mostra os pacientes de todos os hospitais, só para consulta: os de fora da área vêm marcados com <strong>Fora da sua área</strong>, e na ficha deles não se escreve relatório, nem se mexe em CID, alta ou dados. Nesse modo, <strong>Exportar</strong> e <strong>Adicionar paciente</strong> não aparecem. As Tarefas continuam sendo as da área.</td></tr>
         )}
-        <tr><Key>Hospital</Key><td>Restringe a uma unidade. Cada opção já mostra quantos internados e quantos alertas ela tem. Na visão consolidada, os hospitais aparecem agrupados por operadora. <strong>Limpar filtro</strong> volta a todos.</td></tr>
+        <tr><Key>Hospital</Key><td>Restringe a uma unidade. Cada opção já mostra quantos internados e quantos alertas ela tem. Os hospitais vêm em ordem alfabética, cada um uma vez, mesmo os que atendem várias operadoras. Com uma operadora escolhida, só os dela. <strong>Limpar filtro</strong> volta a todos.</td></tr>
         <tr><Key>Período</Key><td><strong>Internação de</strong> e <strong>até</strong>: recorta a lista pela data de internação. Na lista de altas vira <strong>Alta de</strong> e recorta pela data da alta. Digite a data ou escolha no calendário; <strong>Limpar datas</strong> tira o recorte.</td></tr>
         <tr><Key>Busca</Key><td>A lupa, no fim da linha dos filtros, abre o campo de busca. Procura por nome do segurado, número de atendimento e senha de autorização, entre os internados e também entre as altas (sem precisar escolher <strong>Altas</strong>). Aberta, fica no lugar da ordenação. Esc limpa e fecha; com o campo vazio, um novo clique na lupa também fecha.</td></tr>
         <tr><Key>Situação</Key><td><strong>Internados</strong>, como a tela abre, ou <strong>Altas</strong>: a lista passa a ser a dos pacientes que já saíram, vira <strong>Pacientes com Alta</strong> e ganha a coluna <strong>Alta</strong>, com a data e o motivo; <strong>Dias internado</strong> vira <strong>Dias</strong>, contados até a alta. Com <strong>Prorrogação pausada</strong> ou <strong>Evento adverso</strong> marcados, a lista traz <strong>Internados e altas</strong>.</td></tr>
@@ -177,7 +177,7 @@ export function ModuloOperacional({ irPara }: Props) {
 
       <h3>Ações disponíveis</h3>
       <Tabela cabecalho={['Ação', 'Efeito']} larguras={['185px']}>
-        <tr><Key>Clicar numa linha</Key><td>Abre a <strong>ficha rápida do paciente</strong> em painel lateral: dias internado, dias sem relatório, leito, timeline da internação{ACOES_NO_PAINEL ? ' e, para técnico, gestor e operacional, o formulário de registrar relatório' : ''}. O nome do hospital abre a ficha dele, e um relatório da timeline abre o relatório. No topo ficam <strong>Detalhes</strong>, que leva à ficha completa, e, em paciente da Porto, <strong>Formulário Porto</strong>; o analista não vê os dois nem abre os relatórios. Técnico, coordenador técnico, gestor, operacional e coordenador operacional têm ainda o botão <strong>Alta</strong>, no rodapé; em quem saiu por alta dada à mão ou automática, ele vira <strong>Desfazer alta</strong>.</td></tr>
+        <tr><Key>Clicar numa linha</Key><td>Abre a <strong>ficha rápida do paciente</strong> em painel lateral: dias internado, dias sem relatório, leito, timeline da internação{ACOES_NO_PAINEL ? ' e, para o técnico e o gestor, o formulário de registrar relatório' : ''}. O nome do hospital abre a ficha dele, e um relatório da timeline abre o relatório. No topo fica <strong>Detalhes</strong>, que leva à ficha completa; o analista não o vê nem abre os relatórios. Técnico, coordenador técnico, gestor, operacional e coordenador operacional têm ainda o botão <strong>Alta</strong>, no rodapé; em quem saiu por alta dada à mão ou automática, ele vira <strong>Desfazer alta</strong>.</td></tr>
         <tr><Key>Clicar no hospital</Key><td>Abre a ficha do hospital, com indicadores, operadoras atendidas, dados cadastrais e histórico de censos sob demanda.<SoGestao> Gestor e diretor têm ainda <strong>Abrir cadastro</strong>, que leva ao cadastro do hospital em Configurações.</SoGestao></td></tr>
         <tr><Key>Adicionar paciente</Key><td>Cadastro manual de um ou vários pacientes do mesmo hospital, em linhas: operadora e hospital uma vez e, em cada linha, nome ou senha (um dos dois é obrigatório), atendimento, data de entrada, data de alta só para quem já saiu e leito; especialidade e médico abrem no <strong>⋯</strong> da linha. A caixa <strong>O hospital já atualizou o censo de hoje</strong> leva o censo para Censos atualizados, em Tarefas. Não duplica: se o atendimento já existir no hospital, avisa que o paciente não foi duplicado.</td></tr>
         <tr><Key>Exportar</Key><td>Gera a planilha de controle de auditoria. Com algum filtro ligado (card de status, hospital, busca, filtro rápido ou período), a primeira opção já vem marcada: <strong>Com os filtros do painel</strong>, só com os pacientes que a lista mostra, de todas as páginas. Enquanto a lista inteira chega, a opção mostra <strong>carregando a lista…</strong>, e o botão é liberado em seguida. As outras dão a planilha inteira, sem os filtros da tela: da operadora aberta, ou de todas num único arquivo, com uma aba por hospital.</td></tr>
@@ -203,9 +203,9 @@ export function ModuloPaciente({ irPara }: Props) {
       <p>
         Pelo botão <strong>Detalhes</strong> da ficha rápida do Painel Operacional, ou por link
         direto. O perfil analista vê a ficha rápida, mas não abre a completa.{' '}
-        <strong>Técnico, coordenador técnico, gestor, operacional e coordenador operacional
-        registram relatório</strong>; o do operacional e o do coordenador operacional só valem
-        depois que um técnico, um coordenador técnico ou um gestor aprova.{' '}
+        <strong>Técnico, coordenador técnico e gestor registram relatório</strong>; o que o auditor
+        externo registra só vale depois que um deles aprova. O operacional e o coordenador
+        operacional não registram relatório.{' '}
         <strong>Mexer nos CIDs é do técnico, do coordenador técnico e do gestor</strong>. Cada
         pessoa faz isso só nos pacientes dos hospitais da sua área.
         {todosOsPacientes && <> O técnico e o coordenador técnico também abrem a ficha dos
@@ -216,8 +216,8 @@ export function ModuloPaciente({ irPara }: Props) {
         Cada coordenador tem na ficha as ações de quem ele coordena, e o gestor tem as do técnico:
       </p>
       <Tabela cabecalho={['Ação na ficha', 'Técnico e coordenador técnico', 'Operacional e coordenador operacional']} larguras={['220px']}>
-        <tr><Key>Registrar relatório</Key><td>Vale na hora</td><td>Vai para aprovação</td></tr>
-        <tr><Key>Aprovar, editar ou recusar o relatório do operacional</Key><td><Sim /></td><td><Nao /></td></tr>
+        <tr><Key>Registrar relatório</Key><td>Vale na hora</td><td><Nao /></td></tr>
+        <tr><Key>Aprovar ou editar o relatório do auditor externo</Key><td><Sim /></td><td><Nao /></td></tr>
         <tr><Key>Adicionar e remover CID</Key><td><Sim /></td><td><Nao /></td></tr>
         <tr><Key>Pausar e retomar a prorrogação</Key><td><Sim /></td><td><Sim /></td></tr>
         <tr><Key>Dar e desfazer alta</Key><td><Sim /></td><td><Sim /></td></tr>
@@ -228,7 +228,7 @@ export function ModuloPaciente({ irPara }: Props) {
           A ficha de um paciente que não é dos hospitais da sua área traz no topo o aviso{' '}
           <strong>Este paciente não é da sua área</strong> e abre só para leitura. Dá para consultar
           os dados, os relatórios já registrados, os CIDs e a timeline, mas{' '}
-          <strong>não dá para escrever o relatório</strong>: o botão <strong>Registrar</strong>, do
+          <strong>não dá para escrever o relatório</strong>: o botão <strong>Registrar Relatório</strong>, do
           card Relatórios, não aparece. Também ficam de fora <strong>Editar</strong>, adicionar ou
           remover CID, <strong>Dar alta</strong>, aprovar ou corrigir relatório e responder se é o
           mesmo paciente. O relatório desse paciente é de quem cobre o hospital dele. A ficha
@@ -247,7 +247,7 @@ export function ModuloPaciente({ irPara }: Props) {
           { n: 2, titulo: "Escolha o médico auditor", corpo: <>Comece a digitar o nome. A lista traz os médicos ativos do cadastro, e um nome fora dela também é aceito.</> },
           { n: 3, titulo: "Informe o CID observado, se houver", corpo: <>Opcional. A lista traz primeiro os CIDs que o paciente já tem e depois o catálogo inteiro. Um CID que o paciente ainda não tem aparece como <strong>Novo no paciente</strong> e passa a constar na ficha dele ao registrar.</> },
           { n: 4, titulo: "Escreva a observação, se houver", corpo: <>Texto livre, que aparece no histórico do paciente.</> },
-          { n: 5, titulo: "Clique em Registrar relatório", corpo: <>O status do paciente é recalculado na hora e ele sai das listas de pendência. O relatório aparece na timeline com a cor do seu perfil. No perfil operacional o botão é <strong>Enviar para aprovação</strong>, sem o campo CID, e o paciente fica como <strong>Aguardando aprovação</strong> até um técnico aprovar.</> },
+          { n: 5, titulo: "Clique em Registrar relatório", corpo: <>O status do paciente é recalculado na hora e ele sai das listas de pendência. O relatório aparece na timeline.</> },
         ]}
       >
         <Tela nome="Ficha rápida do paciente" largura={640}
@@ -262,10 +262,10 @@ export function ModuloPaciente({ irPara }: Props) {
         titulo="Registrar o relatório de uma visita"
         passos={[
           { n: 1, titulo: "Preencha o Relatório de visita e clique em OK", corpo: <>A data já vem com a de hoje. Informe quem fez a visita: o médico auditor, o enfermeiro auditor ou os dois. Um deles é obrigatório. O <strong>OK</strong> confere a seção, fecha com a marca verde <strong>Concluída</strong> e abre a seguinte.</> },
-          { n: 2, titulo: "Escreva o relatório no Quadro clínico", corpo: <>O texto é obrigatório: motivo da internação, antecedentes, procedimentos, evolução e plano. Os diagnósticos são opcionais, e o CID que o paciente ainda não tem passa a constar na ficha dele. No perfil operacional os diagnósticos não aparecem: o CID fica com quem aprova.</> },
+          { n: 2, titulo: "Escreva o relatório no Quadro clínico", corpo: <>O texto é obrigatório: motivo da internação, antecedentes, procedimentos, evolução e plano. Os diagnósticos são opcionais, e o CID que o paciente ainda não tem passa a constar na ficha dele.</> },
           { n: 3, titulo: "Clique em OK", corpo: <>Faltou algo? O aviso aparece no alto da seção, em cima dos campos, e ela continua aberta. Corrija e clique de novo.</> },
           { n: 4, titulo: "Abra as seções opcionais que se aplicam", corpo: <>Quadro de internação, No período e Prorrogação não são obrigatórias. Abra cada uma pela seta ao lado do título.</> },
-          { n: 5, titulo: "Clique em Registrar relatório", corpo: <>Vale de qualquer ponto: se faltar algo, o aviso aparece e a seção do campo abre sozinha. No perfil operacional o botão é <strong>Enviar para aprovação</strong>, e o paciente fica como <strong>Aguardando aprovação</strong> até um técnico, coordenador técnico ou gestor aprovar.</> },
+          { n: 5, titulo: "Clique em Registrar relatório", corpo: <>Vale de qualquer ponto: se faltar algo, o aviso aparece e a seção do campo abre sozinha.</> },
         ]}
       >
         <Tela nome="Registrar relatório" largura={900}
@@ -281,7 +281,7 @@ export function ModuloPaciente({ irPara }: Props) {
           { n: 1, titulo: "Marque Prorrogar", corpo: <>Na seção <strong>Prorrogação</strong> da janela do relatório. O primeiro período já vem começando na data final da prorrogação atual, se houver.</> },
           { n: 2, titulo: "Adicione os períodos", corpo: <>Acomodação, início e fim, e <strong>Adicionar</strong>. As diárias contam a data inicial e não a final: de 01/10 a 05/10 são 4 diárias. Para cobrar o último dia, use a acomodação <strong>Alta tardia</strong>. O período seguinte já vem começando na data final do anterior.</> },
           { n: 3, titulo: "Escolha a justificativa", corpo: <>Obrigatória, entre os motivos clínicos da lista. O complemento é livre.</> },
-          { n: 4, titulo: "Paciente da Porto: gere o formulário", corpo: <><strong>Gerar PDF</strong> gera o formulário de prorrogação no modelo da Porto, já preenchido com o paciente e com o que está na janela: períodos, justificativa, negociação, procedimentos, alto custo e CIDs. Isolamento, diária da madrugada e alta tardia saem marcados pela acomodação pedida. Envie o PDF à Porto junto do pedido. Para ajustar algum campo antes, use <strong>Formulário Porto</strong>, no topo da ficha.</> },
+          { n: 4, titulo: "Paciente da Porto: gere o formulário", corpo: <><strong>Gerar PDF</strong> gera o formulário de prorrogação no modelo da Porto, já preenchido com o paciente e com o que está na janela: períodos, justificativa, negociação, procedimentos, alto custo e CIDs. Isolamento, diária da madrugada e alta tardia saem marcados pela acomodação pedida. Envie o PDF à Porto junto do pedido.</> },
         ]}
       >
         <Tela nome="Registrar relatório" largura={760}
@@ -290,22 +290,14 @@ export function ModuloPaciente({ irPara }: Props) {
           <ReplicaProrrogacaoRelatorio marcas={{ periodos: 2, justificativa: 3, porto: 4 }} />
         </Tela>
       </ComoFazer>
-      <p>
-        <strong>Formulário Porto</strong>, no topo da ficha do paciente da Porto, abre o mesmo
-        formulário já preenchido com o paciente e com um relatório: por padrão, o último que pediu
-        prorrogação. Para usar outro, ou só os dados do paciente, troque em{' '}
-        <strong>Preencher com o relatório</strong>. Clique em qualquer campo da folha para ajustar
-        e use <strong>Baixar PDF</strong>. O que se ajusta na folha não fica gravado no sistema:
-        trocar o relatório ou clicar em <strong>Desfazer alterações</strong> preenche a folha de novo.
-      </p>
       <Callout tipo="info" titulo="Pausar e retomar a prorrogação">
         A pausa tem começo e fim. Por exemplo: prorrogado de 01 a 03, pausado de 03 a 05 e
         prorrogado de novo a partir de 06. Quem registra o relatório marca{' '}
         <strong>Prorrogação pausada</strong>, na seção Prorrogação do <strong>Registrar
         relatório</strong>, ao lado de <strong>Prorrogar</strong>, e informa{' '}
-        <strong>a partir de quando</strong> ficou pausada (começa na data da visita). Vale com ou sem
-        prorrogação em curso, a partir do momento em que o relatório vale (o do operacional, depois
-        de aprovado). Com a prorrogação valendo, o topo da ficha também mostra{' '}
+        <strong>a partir de quando</strong> ficou pausada (começa na data da visita) e, se quiser, o{' '}
+        <strong>Motivo</strong>, que fica no relatório e na timeline. Vale com ou sem
+        prorrogação em curso, a partir do momento em que o relatório vale. Com a prorrogação valendo, o topo da ficha também mostra{' '}
         <strong>Pausar prorrogação</strong>, que pede a data de início. Pausada, ela não termina na
         data final: o paciente segue como prorrogado, com <strong>(pausada desde ...)</strong> no
         subtítulo da ficha e a etiqueta <strong>Prorrogação pausada</strong> no Painel Operacional e
@@ -321,16 +313,16 @@ export function ModuloPaciente({ irPara }: Props) {
       </Callout>
 
       <ComoFazer
-        titulo="Corrigir e aprovar o relatório do operacional"
+        titulo="Corrigir e aprovar o relatório do auditor externo"
         passos={[
           { n: 1, titulo: "Abra o relatório e clique em Editar", corpo: <>Pelo card em <strong>Tarefas</strong>, coluna <strong>Aguardando aprovação</strong>, ou pela ficha do paciente. Só técnico, coordenador técnico e gestor veem o botão.</> },
-          { n: 2, titulo: "Corrija o que precisar", corpo: <>É a janela do registro, já com tudo o que o operacional preencheu: texto, acomodações, No período e prorrogação. Os diagnósticos o operacional não informa: quem corrige os escolhe aqui.</> },
+          { n: 2, titulo: "Corrija o que precisar", corpo: <>É a janela do registro, já com tudo o que o auditor preencheu: texto, acomodações, No período e prorrogação. Confira também os diagnósticos.</> },
           { n: 3, titulo: "Salvar, ou Salvar e aprovar", corpo: <><strong>Salvar</strong> grava a correção e o relatório segue em <strong>Aguardando aprovação</strong>, para editar de novo depois. <strong>Salvar e aprovar</strong> grava e libera: o relatório já vale. Ele segue com o nome de quem escreveu; quem corrigiu fica na trilha de{' '} <button type="button" className="aj-link" onClick={() => irPara('movimentacoes')}>Movimentações</button>, com o que mudou.</> },
         ]}
       >
         <>
           <Tela nome="Ficha do relatório" largura={760}
-            descricao="Relatório do operacional esperando aprovação. Recusar e Editar ficam ao lado de Aprovar.">
+            descricao="Relatório do auditor externo esperando aprovação. Editar fica ao lado de Aprovar.">
             <ReplicaFichaRelatorioPendente marcas={{ editar: 1 }} />
           </Tela>
           <Tela nome="Corrigir relatório" largura={900}
@@ -339,16 +331,12 @@ export function ModuloPaciente({ irPara }: Props) {
           </Tela>
         </>
       </ComoFazer>
-      <Callout tipo="info" titulo="Quem aprova libera o relatório do operacional">
-        O relatório do operacional vai para a coluna <strong>Aguardando aprovação</strong>, em
+      <Callout tipo="info" titulo="Quem aprova libera o relatório do auditor externo">
+        O relatório do auditor externo vai para a coluna <strong>Aguardando aprovação</strong>, em
         Tarefas, e só vale depois de aprovado. No rodapé dele: <strong>Aprovar</strong> vale como
         está; <strong>Editar</strong> abre a correção, que pode só ser salva (o relatório segue
-        aguardando) ou salva e aprovada; e <strong>Recusar</strong> pede o motivo. O relatório
-        recusado não vale como visita, sai da coluna e fica na ficha com a etiqueta{' '}
-        <strong>Recusado</strong>, quem recusou, quando e o motivo. A recusa é final: o relatório
-        não volta para ser corrigido; quem escreveu vê o motivo e, se precisar, registra outro.
-        Aprovam e recusam o técnico, o coordenador técnico e o gestor; o relatório deles vale na
-        hora.
+        aguardando) ou salva e aprovada. Se faltar informação, peça um novo relatório ao auditor.
+        Aprovam o técnico, o coordenador técnico e o gestor; o relatório deles vale na hora.
       </Callout>
 
       <ComoFazer
@@ -412,7 +400,7 @@ export function ModuloPaciente({ irPara }: Props) {
       </ComoFazer>
       <Callout tipo="info" titulo="Só técnico, coordenador técnico e gestor adicionam e removem CID">
         Os demais perfis veem o card quando o paciente tem algum CID. Ao registrar um relatório, ou
-        ao corrigir e aprovar o do operacional, eles também podem informar um CID novo, que entra
+        ao corrigir e aprovar o do auditor externo, eles também podem informar um CID novo, que entra
         junto na lista do paciente.
       </Callout>
 
@@ -464,7 +452,7 @@ export function ModuloPaciente({ irPara }: Props) {
       <h3>Relatórios</h3>
       <p>
         Lista os relatórios de auditoria já registrados, com contador. O botão{' '}
-        <strong>Registrar</strong> abre o relatório completo numa janela. No alto ficam os dados do
+        <strong>Registrar Relatório</strong> abre o relatório completo numa janela. No alto ficam os dados do
         paciente; os relatórios anteriores continuam na timeline da ficha. A janela abre simples:
         só o relatório de visita aberto, e as demais seções fechadas, com o resumo do que já está
         preenchido.
@@ -539,7 +527,7 @@ export function ModuloPaciente({ irPara }: Props) {
         numa seção própria, <strong>Negociação com o hospital</strong>, no fim), e o botão{' '}
         <strong>Baixar</strong> do documento. Quando o relatório pede prorrogação, a seção{' '}
         <strong>Prorrogação</strong> traz <strong>Gerar relatório</strong>: a opção{' '}
-        <strong>Relatório para Porto Seguro</strong> baixa o formulário de prorrogação da Porto em
+        <strong>Relatório para Porto Saúde</strong> baixa o formulário de prorrogação da Porto em
         PDF, no modelo dela, já preenchido com o paciente e com esse relatório. No relatório pendente, o rodapé da ficha traz as
         ações de quem aprova. <strong>Imprimir ou PDF</strong>, no rodapé, abre a folha do
         relatório com a identificação do paciente no topo (hospital, atendimento, convênio e
@@ -749,8 +737,8 @@ export function ModuloKanban({ irPara }: Props) {
 
       <h3>A coluna de aprovação</h3>
       <p>
-        No mesmo quadro de pacientes, à direita da fila. O relatório que o operacional ou o
-        coordenador operacional registra chega aqui para o técnico, o coordenador técnico ou o
+        No mesmo quadro de pacientes, à direita da fila. O relatório que o auditor
+        externo registra chega aqui para o técnico, o coordenador técnico ou o
         gestor conferir. Enquanto
         espera, o paciente aparece como <strong>Aguardando aprovação</strong> e não conta como
         visitado. Aprovado, o paciente sai do quadro e volta para <strong>Sem relatório</strong>{' '}
@@ -758,8 +746,8 @@ export function ModuloKanban({ irPara }: Props) {
       </p>
       <Tabela cabecalho={['Coluna', 'O que reúne', 'O que fazer']} larguras={['160px', undefined, '215px']}>
         <tr><Key>Aguardando aprovação</Key>
-          <td>Relatórios enviados pelo operacional e pelo coordenador operacional: paciente, visita, quem enviou, a prorrogação pedida e se há documento anexado.</td>
-          <td>Técnico, coordenador técnico ou gestor: clique no card. A ficha do paciente abre com o relatório, e Recusar, Editar e Aprovar ficam no rodapé dele. Na edição, Salvar deixa o relatório aqui; Salvar e aprovar libera. Recusar pede o motivo: o relatório não vale como visita, sai daqui e quem registrou vê o motivo.</td></tr>
+          <td>Relatórios enviados pelos auditores externos: paciente, visita, quem enviou, a prorrogação pedida e se há documento anexado.</td>
+          <td>Técnico, coordenador técnico ou gestor: clique no card. A ficha do paciente abre com o relatório, e Editar e Aprovar ficam no rodapé dele. Na edição, Salvar deixa o relatório aqui; Salvar e aprovar libera.</td></tr>
       </Tabela>
 
       <h3>Pendências</h3>

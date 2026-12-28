@@ -311,7 +311,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }: Sidebar
           {mostrar('gestor') && (
             <NavLink to="/gestor" className={itemClass} {...prefetchProps('/gestor')}>
               <span className="sb-item-icon"><IconGestor /></span>
-              <span className="sb-item-label">Gestor / Fluxo</span>
+              <span className="sb-item-label">Painel do Gestor</span>
             </NavLink>
           )}
           {/* Linha do tempo: no grupo Painel, como no protótipo do Bloco 2. */}

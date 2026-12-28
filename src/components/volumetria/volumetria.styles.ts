@@ -29,6 +29,8 @@ export const localStyles = `
   .vol-busca,.vol-busca input,.vol-busca-btn{transition:none}
 }
 .vol-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;padding:2px 0}
+/* Ordem da equipe: até quatro cartões por linha, que é o tamanho dos times. */
+.vol-grade.time{grid-template-columns:repeat(auto-fill,minmax(max(240px,calc((100% - 36px)/4)),1fr))}
 .vol-av{width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:var(--t-sm);font-weight:700;letter-spacing:.02em;background:var(--surface-3);color:var(--ink-2);flex-shrink:0}
 
 /* Cartão da pessoa: o bloco. Clicável inteiro (abre o drawer), mesmo hover

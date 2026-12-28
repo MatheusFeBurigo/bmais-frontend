@@ -1,7 +1,6 @@
 // Card "Relatórios" da ficha: lista dos relatórios e o "Registrar", que abre a
 // modal do relatório completo (08/10/2026; antes era um formulário inline). Só
-// quem pode registrar (técnico, administrativo e admin) vê o botão; o relatório
-// do administrativo vai para aprovação do técnico. Os demais veem o card
+// quem pode registrar (a equipe técnica) vê o botão. Os demais veem o card
 // somente-leitura.
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -88,7 +87,7 @@ function RelatorioCard({ r, onAbrir }: { r: RelatorioItem; onAbrir?: () => void 
       )}
       {r.detalhes && <ResumoDetalhes d={r.detalhes} />}
       {r.prorrogacao && <ResumoProrrogacao p={r.prorrogacao} />}
-      {!r.prorrogacao && r.prorrogacao_pausada && <ResumoPausa inicio={r.prorrogacao_pausa_inicio} />}
+      {!r.prorrogacao && r.prorrogacao_pausada && <ResumoPausa inicio={r.prorrogacao_pausa_inicio} motivo={r.prorrogacao_pausa_motivo} />}
       {r.detalhes?.homecare && <ResumoHomecare h={r.detalhes.homecare} />}
       {r.folha_rosa && <ResumoFolhaRosa f={r.folha_rosa} />}
       {r.tem_anexo && (
@@ -158,7 +157,7 @@ export function CardRelatorios({
           {podeRegistrar && (
             <button className="btn btn-primary btn-sm" style={{ gap: 6 }} onClick={abrir}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg>
-              Registrar
+              Registrar Relatório
             </button>
           )}
         </div>
@@ -182,7 +181,7 @@ export function CardRelatorios({
           <div style={{ textAlign: 'center', padding: '24px 8px', color: 'var(--muted-2)' }}>
             <div style={{ fontWeight: 600, color: 'var(--muted)' }}>Nenhum relatório</div>
             <div style={{ fontSize: 'var(--t-sm)', marginTop: 4 }}>
-              {podeRegistrar ? 'Use “Registrar” para adicionar o primeiro.' : 'Nenhum registro ainda.'}
+              {podeRegistrar ? 'Use “Registrar Relatório” para adicionar o primeiro.' : 'Nenhum registro ainda.'}
             </div>
           </div>
         )}

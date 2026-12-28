@@ -1,8 +1,9 @@
-// Bloco "Equipe": busca, ordem e a grade de cartões — quem tem área definida
-// primeiro (na ordem que o backend já dá: sobrecarga → atenção → normal), quem
-// não tem no fim, esmaecido.
+// Bloco "Equipe": busca, ordem e a grade de cartões. O grupo técnico abre na
+// ordem que a equipe definiu (28/12/2026), uma linha de cartões por time; os
+// outros, por carga: quem tem área definida primeiro (na ordem que o backend já
+// dá: sobrecarga → atenção → normal), quem não tem no fim, esmaecido.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { VolumetriaGrupo } from '../../types/api'
+import type { VolumetriaGrupo, VolumetriaPessoa } from '../../types/api'
 import CardPessoa from './CardPessoa'
 import { ORDENS, maxDemandas, normalizar, rotuloGrupo, type OrdemPessoas } from './volumetria.model'
 
@@ -18,7 +19,11 @@ export default function GradePessoas({ grupo, onAbrir, onDividir, onCompartilhar
   onCompartilhar: (userId: string) => void
 }) {
   const [busca, setBusca] = useState('')
-  const [ordem, setOrdem] = useState<OrdemPessoas>('carga')
+  // Só há ordem da equipe quando o servidor a manda (o grupo técnico).
+  const temOrdemEquipe = grupo.pessoas.some((p) => p.linha_equipe != null)
+  const [escolhida, setOrdem] = useState<OrdemPessoas | null>(null)
+  const padrao: OrdemPessoas = temOrdemEquipe ? 'equipe' : 'carga'
+  const ordem = escolhida && (escolhida !== 'equipe' || temOrdemEquipe) ? escolhida : padrao
   // A busca nasce fechada (só a lupa): a equipe cabe na tela e o campo vazio
   // só ocupava espaço ao lado do seletor de ordem.
   const [aberta, setAberta] = useState(false)
@@ -53,6 +58,20 @@ export default function GradePessoas({ grupo, onAbrir, onDividir, onCompartilhar
     }
     return lista
   }, [grupo.pessoas, busca, ordem])
+
+  // Na ordem da equipe, cada time numa grade própria: a linha seguinte começa
+  // embaixo mesmo quando a tela comporta mais cartões. Quem não está na ordem
+  // (entrou depois) fica no fim, por carga.
+  const linhas = useMemo(() => {
+    if (ordem !== 'equipe') return [visiveis]
+    const porLinha = new Map<number, VolumetriaPessoa[]>()
+    for (const p of visiveis) {
+      const n = p.linha_equipe ?? Infinity
+      porLinha.set(n, [...(porLinha.get(n) ?? []), p])
+    }
+    return [...porLinha.entries()].sort(([a], [b]) => a - b)
+      .map(([, ps]) => [...ps].sort((a, b) => (a.posicao_equipe ?? 0) - (b.posicao_equipe ?? 0)))
+  }, [visiveis, ordem])
 
   return (
     <div className="card" style={{ marginTop: 16 }}>
@@ -96,7 +115,7 @@ export default function GradePessoas({ grupo, onAbrir, onDividir, onCompartilhar
             onChange={(e) => setOrdem(e.target.value as OrdemPessoas)}
             aria-label="Ordenar por"
           >
-            {ORDENS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+            {ORDENS.filter((o) => o.key !== 'equipe' || temOrdemEquipe).map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
           </select>
         </div>
       </div>
@@ -107,10 +126,14 @@ export default function GradePessoas({ grupo, onAbrir, onDividir, onCompartilhar
             {grupo.pessoas.length === 0 ? `Nenhum ${rotulo.singular} cadastrado.` : 'Ninguém com esse nome.'}
           </div>
         ) : (
-          <div className="vol-grade">
-            {visiveis.map((p) => (
-              <CardPessoa key={p.user_id} pessoa={p} grupo={grupo} maxDemandas={maximo} onAbrir={onAbrir}
-                onDividir={onDividir} onCompartilhar={onCompartilhar} />
+          <div style={{ display: 'grid', gap: 12 }}>
+            {linhas.map((pessoas) => (
+              <div className={ordem === 'equipe' ? 'vol-grade time' : 'vol-grade'} key={pessoas[0].user_id}>
+                {pessoas.map((p) => (
+                  <CardPessoa key={p.user_id} pessoa={p} grupo={grupo} maxDemandas={maximo} onAbrir={onAbrir}
+                    onDividir={onDividir} onCompartilhar={onCompartilhar} />
+                ))}
+              </div>
             ))}
           </div>
         )}

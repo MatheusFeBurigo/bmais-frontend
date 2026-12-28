@@ -99,8 +99,9 @@ export const NIVEL_BADGE: Record<VolumetriaNivel, 'info' | 'warning' | 'danger'>
   sobrecarga: 'danger',
 }
 
-export type OrdemPessoas = 'carga' | 'nome'
+export type OrdemPessoas = 'equipe' | 'carga' | 'nome'
 export const ORDENS: Array<{ key: OrdemPessoas; label: string }> = [
+  { key: 'equipe', label: 'Equipe' },
   { key: 'carga', label: 'Maior carga' },
   { key: 'nome', label: 'Nome' },
 ]

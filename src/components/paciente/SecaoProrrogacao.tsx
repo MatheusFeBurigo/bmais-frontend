@@ -74,6 +74,12 @@ export function SecaoProrrogacao({ form, paciente }: { form: FormRelatorio; paci
             <input type="date" className="bm-input" value={prr.pausaInicio}
                    onChange={(e) => prr.setPausaInicio(e.target.value)} disabled={form.salvando} />
           </label>
+          <label className="rr-campo">
+            <span className="form-lbl">Motivo</span>
+            <textarea className="bm-input" rows={2} maxLength={1000} value={prr.pausaMotivo}
+                      style={{ resize: 'vertical', fontFamily: 'inherit' }}
+                      onChange={(e) => prr.setPausaMotivo(e.target.value)} disabled={form.salvando} />
+          </label>
           <CaixaNegociacao marcada={prr.negociada} onMudar={prr.setNegociada} desabilitada={form.salvando} />
           <p className="rr-nota" style={{ margin: 0 }}>
             A pausa termina quando alguém retoma a prorrogação na ficha ou quando um novo pedido de
@@ -89,7 +95,7 @@ export function SecaoProrrogacao({ form, paciente }: { form: FormRelatorio; paci
 }
 
 /** "Prorrogação pausada" marcada num relatório sem pedido de prorrogação (03/12/2026). */
-export function ResumoPausa({ inicio }: { inicio?: string | null }) {
+export function ResumoPausa({ inicio, motivo }: { inicio?: string | null; motivo?: string | null }) {
   return (
     <div style={{
       marginTop: 6, padding: '6px 10px', borderRadius: 8, background: 'var(--info-bg)',
@@ -98,6 +104,7 @@ export function ResumoPausa({ inicio }: { inicio?: string | null }) {
       <b style={{ color: 'var(--info)' }}>
         Prorrogação pausada{inicio ? ` a partir de ${dataBR(inicio)}` : ''}
       </b>
+      {motivo && <div style={{ color: 'var(--ink-2)', marginTop: 2, whiteSpace: 'pre-wrap' }}>{motivo}</div>}
     </div>
   )
 }
@@ -117,6 +124,7 @@ export function ResumoProrrogacao({ p, compacto = false }: { p: PedidoProrrogaca
       {p.periodos.map((x, i) => (
         <span key={i}>{x.acomodacao}: {dataBR(x.data_inicio)} a {dataBR(x.data_fim)}</span>
       ))}
+      {!compacto && p.pausa_motivo && <span>Motivo da pausa: {p.pausa_motivo}</span>}
       {!compacto && p.justificativa_desc && <span>{p.justificativa_desc}{p.complemento ? `. ${p.complemento}` : ''}</span>}
     </div>
   )

@@ -206,7 +206,7 @@ export function ModuloOperacoes() {
       <Callout tipo="info" titulo="Coordenador técnico ou coordenador operacional?">
         Escolha pela equipe que a pessoa vai coordenar. O <strong>coordenador técnico</strong>{' '}
         coordena quem faz as visitas e registra os relatórios: divide os hospitais entre os
-        técnicos, aprova o relatório do operacional e decide os pedidos de relatório fora da área.
+        técnicos, aprova o relatório do auditor externo e decide os pedidos de relatório fora da área.
         O <strong>coordenador operacional</strong> coordena quem envia e cobra os censos: divide as
         operadoras entre os operacionais e pausa e retoma a prorrogação. Nos dois papéis a etapa de
         área não aparece no cadastro: os hospitais da pessoa vêm da Distribuição de tarefas. Para
@@ -621,17 +621,16 @@ export function ModuloRegras() {
       </Tabela>
 
       <Callout tipo="info" titulo="Relatório aguardando aprovação">
-        O relatório registrado pelo operacional ou pelo coordenador operacional só conta depois de
+        O relatório registrado pelo auditor externo só conta depois de
         aprovado: até lá, o prazo segue o último relatório aprovado. Enquanto ele espera, a
         pastilha do paciente internado mostra <strong>Aguardando aprovação</strong> no lugar do
-        status, no Painel Operacional e na ficha do paciente. O relatório <strong>recusado</strong>{' '}
-        nunca conta: o prazo continua no último relatório aprovado.
+        status, no Painel Operacional e na ficha do paciente.
       </Callout>
 
       <Callout tipo="info" titulo="Prorrogação">
         A prorrogação aprovada não muda a pastilha: o status segue o último relatório. Ela muda o
-        quadro de Tarefas. Enquanto corre, o paciente fica em <strong>Prorrogados</strong>, na aba
-        Acompanhamento; quando a data final passa, ele volta para <strong>Sem relatório</strong>{' '}
+        quadro de Tarefas: quando a data final passa, o paciente volta para{' '}
+        <strong>Sem relatório</strong>{' '}
         mesmo com o relatório no prazo, porque acabou a cobertura pedida. A prorrogação{' '}
         <strong>pausada</strong> não termina na data final e não devolve o paciente à fila; ao ser
         retomada, se a data final já passou, ela termina. A pausa marcada no relatório sem

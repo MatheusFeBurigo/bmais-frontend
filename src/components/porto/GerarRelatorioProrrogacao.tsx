@@ -61,7 +61,7 @@ export function GerarRelatorioProrrogacao({ internacaoId, relatorio }: {
           conteudo: <>{icone}{isPending ? 'Gerando…' : 'Gerar relatório'}{!isPending && IconAbrir}</>,
         }}
         itens={[{
-          rotulo: 'Relatório para Porto Seguro',
+          rotulo: 'Relatório para Porto Saúde',
           icone,
           dica: `Formulário de prorrogação da Porto, em PDF, preenchido com ${origem}`,
           desabilitado: !paciente,

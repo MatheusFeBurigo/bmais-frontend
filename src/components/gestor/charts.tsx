@@ -160,11 +160,11 @@ export function FaixasDonut({ m, onFaixa }: { m: GestorMetrics; onFaixa: (f: '0_
   )
 }
 
-// 4. Barras horizontais por hospital (top 12) — clique filtra por hospital.
+// 4. Barras horizontais por hospital (top 20; eram 12 até 28/12/2026) — clique filtra por hospital.
 // Cor sólida única (mesmo conceito dos gráficos de operadora/região). Quando um
 // hospital está filtrado (`selKey`), ele fica em cor cheia e os demais esmaecem.
 export function HospBar({ m, selKey, onHosp }: { m: GestorMetrics; selKey: string; onHosp: (key: string) => void }) {
-  const hosps = m.por_hospital.slice(0, 12)
+  const hosps = m.por_hospital.slice(0, 20)
   const corBarra = (ctx: { dataIndex: number }) =>
     !selKey || hosps[ctx.dataIndex]?.key === selKey ? COR.azul : 'rgba(26,93,168,.30)'
   const options: ChartOptions<'bar'> = {

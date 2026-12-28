@@ -153,6 +153,8 @@ export function useFormRelatorio(internacaoId: number, {
   // A partir de quando ficou pausada (03/12/2026, pausa por período): ao marcar,
   // começa na data da visita; quem registra ajusta.
   const [prrPausaInicio, setPrrPausaInicio] = useState('')
+  // Por que ficou pausada (28/12/2026, pedido da equipe). Texto livre, opcional.
+  const [prrPausaMotivo, setPrrPausaMotivo] = useState('')
   // A negociação da pausa já terminou (17/12/2026).
   const [prrNegociada, setPrrNegociada] = useState(false)
   // Folha rosa (custo evitado negociado com o hospital): fechada até ser marcada.
@@ -255,6 +257,7 @@ export function useFormRelatorio(internacaoId: number, {
     setComplemento('')
     setPrrPausada(false)
     setPrrPausaInicio('')
+    setPrrPausaMotivo('')
     setPrrNegociada(false)
     setFrAtiva(false)
     setFolha(folhaVazia())
@@ -294,6 +297,7 @@ export function useFormRelatorio(internacaoId: number, {
     setComplemento(prr?.complemento ?? '')
     setPrrPausada(Boolean(prr?.pausada || rel.prorrogacao_pausada))
     setPrrPausaInicio(paraISO(rel.prorrogacao_pausa_inicio ?? prr?.pausa_inicio ?? '') || '')
+    setPrrPausaMotivo(rel.prorrogacao_pausa_motivo ?? prr?.pausa_motivo ?? '')
     setPrrNegociada(Boolean(rel.prorrogacao_negociacao_finalizada))
     const fr = rel.folha_rosa
     setFrAtiva(Boolean(fr))
@@ -376,7 +380,8 @@ export function useFormRelatorio(internacaoId: number, {
     // O principal vai primeiro; o relatório do administrativo não leva CID.
     const todosCids = vaiParaAprovacao ? [] : [...(cidPrincipal ? [cidPrincipal] : []), ...cids]
     const pausa = {
-      pausada: true, pausa_inicio: prrPausaInicio, ...(prrNegociada ? { negociacao_finalizada: true } : {}),
+      pausada: true, pausa_inicio: prrPausaInicio, pausa_motivo: prrPausaMotivo.trim(),
+      ...(prrNegociada ? { negociacao_finalizada: true } : {}),
     }
     const pedido: RelatorioRapido = {
       data_visita: dataVisita, medico, descricao: obs,
@@ -429,6 +434,7 @@ export function useFormRelatorio(internacaoId: number, {
       ativa: prrAtiva, alternar: alternarProrrogacao,
       pausada: prrPausada, alternarPausada,
       pausaInicio: prrPausaInicio, setPausaInicio: setPrrPausaInicio,
+      pausaMotivo: prrPausaMotivo, setPausaMotivo: setPrrPausaMotivo,
       negociada: prrNegociada, setNegociada: setPrrNegociada,
       periodos,
       justificativa, setJustificativa, complemento, setComplemento,
