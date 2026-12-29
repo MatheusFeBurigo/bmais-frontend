@@ -160,6 +160,15 @@ export function FaixasDonut({ m, onFaixa }: { m: GestorMetrics; onFaixa: (f: '0_
   )
 }
 
+// O corte poupa o estado do fim ("Casa de Saúde de Santos - Un… (SP)"): é ele que
+// separa os nomes iguais (29/12/2026).
+const nomeCurto = (nome: string | null) => {
+  if (!nome) return 'Sem hospital'
+  if (nome.length <= 34) return nome
+  const uf = / \([A-Z]{2}\)$/.exec(nome)?.[0] ?? ''
+  return nome.slice(0, 33 - uf.length).trimEnd() + '…' + uf
+}
+
 // 4. Barras horizontais por hospital (top 20; eram 12 até 28/12/2026) — clique filtra por hospital.
 // Cor sólida única (mesmo conceito dos gráficos de operadora/região). Quando um
 // hospital está filtrado (`selKey`), ele fica em cor cheia e os demais esmaecem.
@@ -190,7 +199,7 @@ export function HospBar({ m, selKey, onHosp }: { m: GestorMetrics; selKey: strin
       options={options}
       data={{
         // Menos truncação (34) e barras um pouco mais grossas.
-        labels: hosps.map((h) => (h.nome.length > 34 ? h.nome.slice(0, 33) + '…' : h.nome)),
+        labels: hosps.map(({ nome }) => nomeCurto(nome)),
         datasets: [{
           label: 'Internados',
           data: hosps.map((h) => h.internados),
