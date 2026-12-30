@@ -157,6 +157,9 @@ button.vol-dxd-row:focus-visible{outline:2px solid var(--primary-3);outline-offs
 .vol-toggle{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;cursor:pointer;color:var(--primary-3);font-size:var(--t-sm);font-weight:600;padding:4px 0;white-space:nowrap}
 
 /* Formulário de parâmetros de carga */
+.vol-af{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vol-af label{font-size:var(--t-sm);color:var(--muted);white-space:nowrap}
+.vol-af .bm-input{width:150px;text-align:right}
 .vol-param-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 16px}
 .vol-param{display:flex;flex-direction:column;gap:5px}
 .vol-param label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:600;color:var(--muted)}

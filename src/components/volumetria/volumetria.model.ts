@@ -116,6 +116,17 @@ export interface LinhaQuebra {
   sub?: string
 }
 
+/** A pessoa trabalha as contas de alto fluxo (Técnico 2), e não os relatórios. */
+export function eDeContas(p: Pick<VolumetriaPessoa, 'demanda'> | null | undefined): boolean {
+  return p?.demanda === 'contas'
+}
+
+/** Como chamar a pessoa no cartão e no painel dela. */
+export function cargoDaPessoa(g: VolumetriaGrupo, p: VolumetriaPessoa): string {
+  const rotulo = rotuloGrupo(g.papel)
+  return p.coordenador ? rotulo.coordenador : eDeContas(p) ? 'Técnico 2 (Contas)' : rotulo.singular
+}
+
 /** Linhas da quebra na ordem em que o quadro de Tarefas as mostra, mais o que
  *  já venceu (que não é coluna, mas é demanda). */
 export function linhasQuebra(
@@ -131,6 +142,9 @@ export function linhasQuebra(
       sub: atraso > 0 ? `maior atraso: ${atraso} ${atraso === 1 ? 'dia' : 'dias'}` : undefined,
     }]
   }
+  // O Técnico 2 (Contas) só tem as contas (chamado #43); no grupo, elas vêm depois dos relatórios.
+  const contas: LinhaQuebra = { key: 'alto_fluxo', label: 'Contas de alto fluxo', cor: '#0F766E', valor: q.alto_fluxo ?? 0 }
+  if (q.alto_fluxo !== undefined && q.sem_relatorio === undefined) return [contas]
   const sr = colunaKanban('sem_relatorio')
   const av = colunaKanban('aguardando_visita')
   // Linha PRÓPRIA, não sub-linha: o horário virou prazo-limite (22/09/2026) e o
@@ -144,6 +158,7 @@ export function linhasQuebra(
     { key: 'visitas_atrasadas', label: va?.titulo ?? 'Visitas atrasadas', cor: va?.cor ?? 'var(--danger)', valor: q.visitas_atrasadas ?? 0 },
     { key: 'vencido', label: 'Relatório vencido', cor: 'var(--danger)', valor: q.vencido ?? 0 },
     { key: 'proximo_vencer', label: 'Próximo de vencer', cor: 'var(--caution)', valor: q.proximo_vencer ?? 0 },
+    ...(q.alto_fluxo ? [contas] : []),
   ]
 }
 
@@ -216,11 +231,13 @@ export function hospitaisDivisiveis(p: VolumetriaPessoa): VolumetriaHospitalDaPe
 /** Quem pode receber: colegas do grupo COM área definida e do MESMO tipo de
  *  área. Dar um hospital a quem não tem área a recortaria a ele, em vez de
  *  somar trabalho; e entre operacional (por operadora) e coordenador (por
- *  hospital) o backend recusa, porque o que um cede o outro não passa a ver. */
+ *  hospital) o backend recusa, porque o que um cede o outro não passa a ver.
+ *  O mesmo vale entre o Técnico 2 (contas) e quem faz relatório. */
 export function colegasParaDividir(g: VolumetriaGrupo, origemId: string): VolumetriaPessoa[] {
   const origem = g.pessoas.find((p) => p.user_id === origemId)
   return comVinculo(g).filter((p) => p.user_id !== origemId
     && !!p.por_operadora === !!origem?.por_operadora
+    && eDeContas(p) === eDeContas(origem)
     // Operacional só com par recebido não tem operadora própria: o backend recusa.
     && (!p.por_operadora || (p.operadoras ?? []).length > 0))
 }

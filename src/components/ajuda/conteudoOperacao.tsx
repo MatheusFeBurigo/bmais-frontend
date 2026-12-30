@@ -752,9 +752,10 @@ export function ModuloKanban({ irPara }: Props) {
 
       <h3>As contas de alto fluxo</h3>
       <p>
-        O <strong>Técnico 2 (Contas)</strong> não tem a aba Pacientes. No lugar dela, a aba{' '}
-        <strong>Contas</strong> traz as contas dos hospitais dele com valor acima do Controle de Alto
-        Fluxo, definido na Distribuição de tarefas. Clicar no card abre a conta.
+        A gestão define na Distribuição de tarefas o valor do Controle de Alto Fluxo. A partir daí, o{' '}
+        <strong>Técnico 2 (Contas)</strong> deixa de ter a aba Pacientes: no lugar dela, a aba{' '}
+        <strong>Contas</strong> traz as contas dos hospitais dele acima desse valor. Enquanto o valor
+        não for definido, a aba Pacientes continua.
       </p>
       <Tabela cabecalho={['Coluna', 'O que reúne', 'Como o card sai dela']} larguras={['160px', undefined, '215px']}>
         <tr><Key>Alto fluxo</Key>

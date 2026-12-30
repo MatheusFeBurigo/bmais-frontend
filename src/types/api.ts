@@ -307,6 +307,9 @@ export interface VolumetriaParametros {
   fator_longa_10?: number
   fator_longa_30?: number
   fator_reanalise?: number
+  /** Controle de Alto Fluxo (chamado #43): conta acima disto é demanda do Técnico 2. null = não definido. */
+  alto_fluxo_valor?: number | null
+  minutos_conta?: number
   minutos_cobranca?: number
   capacidade_horas_dia: number
   /** user_id → horas/dia próprias (ausente = padrão do grupo). */
@@ -322,6 +325,9 @@ export interface VolumetriaParametrosCorpo {
   fator_longa_10?: number
   fator_longa_30?: number
   fator_reanalise?: number
+  /** Controle de Alto Fluxo (chamado #43): conta acima disto é demanda do Técnico 2. Zero desliga. */
+  alto_fluxo_valor?: number
+  minutos_conta?: number
   minutos_cobranca?: number
   capacidade_horas_dia?: number
   capacidade_por_pessoa?: Record<string, number | null>
@@ -348,6 +354,8 @@ export interface VolumetriaQuebra {
   visitas_atrasadas?: number
   vencido?: number
   proximo_vencer?: number
+  /** Contas de alto fluxo em aberto: a demanda do Técnico 2 (Contas). */
+  alto_fluxo?: number
   sem_censo?: number
   maior_atraso?: number
 }
@@ -479,6 +487,9 @@ export interface VolumetriaPessoa {
   user_id: string
   /** Coordenador do grupo, que também trabalha nele (21/10/2026). */
   coordenador?: boolean
+  /** O que é demanda da pessoa: relatórios ou, no Técnico 2, contas de alto fluxo.
+   *  Ausente no grupo operacional e com o backend antigo. */
+  demanda?: 'relatorios' | 'contas'
   /** Linha e posição na ordem definida pela equipe (28/12/2026). Ausente em quem
    *  não está nela, no grupo operacional e com o backend antigo. */
   linha_equipe?: number | null
@@ -578,6 +589,8 @@ export interface VolumetriaGrupo {
   pessoas: VolumetriaPessoa[]
   /** Pendência > 0 e nenhum vínculo explícito no grupo. Ordenado por horas desc. */
   sem_cobertura: VolumetriaHospitalSemCobertura[]
+  /** Hospitais com conta de alto fluxo e nenhum Técnico 2 (Contas). */
+  contas_sem_cobertura?: VolumetriaHospitalSemCobertura[]
   /** Grupo operacional: cada operadora e quem responde por ela. Vazio no técnico. */
   operadoras?: VolumetriaOperadoraDoGrupo[]
   /** Grupo operacional: `sem_cobertura` agrupado pela operadora a atribuir. */

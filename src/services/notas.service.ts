@@ -20,8 +20,9 @@ export interface NotaAtualizacao {
   criada_em: string
   atualizada_em: string
   publicada_em: string | null
-  /** O módulo do Progresso em que ela vira atividade (`id` em progresso/dados.ts). */
-  modulo_id: string | null
+  /** Os módulos do Progresso em que ela vira atividade, uma em cada (`id` em
+   *  progresso/dados.ts). */
+  modulo_ids: string[]
   /** Vazio na nota avulsa. */
   chamados: CartaoDaNota[]
 }
@@ -30,8 +31,8 @@ export interface SalvarNota {
   titulo: string
   texto: string
   publicar: boolean
-  /** Obrigatório para publicar. */
-  modulo_id: string | null
+  /** Ao menos um para publicar. */
+  modulo_ids: string[]
   chamado_ids: number[]
 }
 

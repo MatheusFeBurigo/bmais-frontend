@@ -9,7 +9,7 @@
 import { lazy, type ComponentType } from 'react'
 import type { UserRole } from '../../types/api'
 import {
-  IconAgendaServicos, IconAjustes, IconAuditores, IconBalanca, IconEnvio, IconEquilibrio, IconFechamentos, IconFluxo,
+  IconAgendaServicos, IconAjustes, IconAuditores, IconBalanca, IconCelular, IconEnvio, IconEquilibrio, IconFechamentos, IconFluxo,
   IconGrafico, IconHistorico, IconLinhaDoTempo, IconNovidades, IconObra, IconPaciente, IconPerfis, IconPulso,
   IconQuadro, IconRede, IconSenhas, IconVisao,
 } from './modulos'
@@ -30,6 +30,7 @@ const gestao = () => import('./conteudoGestao')
 const administracao = () => import('./conteudoAdministracao')
 const novidades = () => import('./conteudoNovidades')
 const modulo2 = () => import('./conteudoModulo2')
+const app = () => import('./conteudoApp')
 
 export const MODULOS: readonly ModuloAjuda[] = [
   // ── Introdução: valem para todos os papéis ────────────────────────────────
@@ -171,6 +172,17 @@ export const MODULOS: readonly ModuloAjuda[] = [
     screen: 'senhasPortal',
     icone: IconSenhas,
     corpo: lazyCorpo(modulo2, 'ModuloSenhas'),
+  },
+  {
+    // App do auditor: o que o médico e o enfermeiro fazem no celular. Preso à tela de Senhas, que é só do
+    // administrador, como o Bloco 2 até o módulo ser apresentado.
+    id: 'app-do-auditor',
+    titulo: 'App do auditor',
+    subtitulo: 'O que o médico e o enfermeiro auditor veem e fazem no celular',
+    secao: 'Bloco 2',
+    screen: 'senhasPortal',
+    icone: IconCelular,
+    corpo: lazyCorpo(app, 'ModuloApp'),
   },
 
   // ── Administração: manutenção do sistema ──────────────────────────────────

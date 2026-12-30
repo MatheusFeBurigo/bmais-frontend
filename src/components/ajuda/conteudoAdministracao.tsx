@@ -795,7 +795,7 @@ export function ModuloProgresso() {
         <tr><Key>Adicionar atividade</Key>
           <td>Data (já vem com a de hoje), título, obrigatório, e descrição. A atividade entra no
             módulo da janela aberta. Publicar uma nota de atualização também registra a atividade,
-            no módulo escolhido na nota.</td></tr>
+            uma em cada módulo marcado na nota.</td></tr>
         <tr><Key>Editar</Key>
           <td>O lápis da atividade abre o mesmo formulário, já preenchido.</td></tr>
         <tr><Key>Remover</Key>

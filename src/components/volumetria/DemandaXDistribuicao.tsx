@@ -29,7 +29,7 @@ function pct(parte: number, todo: number): number {
 
 function linhas(grupo: VolumetriaGrupo): Linha[] {
   const pessoas = comVinculo(grupo)
-  const semResp = grupo.sem_cobertura.reduce((s, h) => s + h.pendencias, 0)
+  const semResp = [...grupo.sem_cobertura, ...(grupo.contas_sem_cobertura ?? [])].reduce((s, h) => s + h.pendencias, 0)
   const totalDem = pessoas.reduce((s, p) => s + (p.total_pendencias ?? 0), 0) + semResp
   const totalHosp = pessoas.reduce((s, p) => s + p.hospitais_n, 0)
   const out: Linha[] = pessoas.map((p) => ({

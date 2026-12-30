@@ -131,6 +131,9 @@ export const queryKeys = {
   /** Módulo 2 > Fechamentos: a agenda de fechamentos de um período. */
   fechamentos: (de: string, ate: string) => ['fechamentos', 'lista', de, ate] as const,
 
+  /** Controle de Alto Fluxo: a aba Contas de Tarefas do Técnico 2 (29/12/2026, chamado #43). */
+  contasAltoFluxo: () => ['contas', 'alto-fluxo'] as const,
+
   /** Módulo 2 > Agenda de serviços: os postos de cada auditor e as opções para lançar. */
   postos: () => ['postos', 'lista'] as const,
   /** Na tela Auditores: os serviços de cada um (lista) e a agenda de um (ficha). */
@@ -180,6 +183,7 @@ export const queryRoots = {
   autorizacoes: ['autorizacoes'] as const,
   auditores: ['auditores'] as const,
   fechamentos: ['fechamentos'] as const,
+  contas: ['contas'] as const,
   ausencias: ['ausencias'] as const,
   postos: ['postos'] as const,
   hospitalContatos: ['hospital-contatos'] as const,

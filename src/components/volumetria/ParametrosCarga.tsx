@@ -24,6 +24,7 @@ function daTela(g: VolumetriaGrupo): Campos {
     c.fator_longa_10 = String(p.fator_longa_10 ?? '')
     c.fator_longa_30 = String(p.fator_longa_30 ?? '')
     c.fator_reanalise = String(p.fator_reanalise ?? '')
+    c.minutos_conta = String(p.minutos_conta ?? '')
     c.prazo_dias = String(p.prazo_dias)
     c.pressao_atencao_pct = String(p.limiares.pressao_atencao_pct)
     c.pressao_sobrecarga_pct = String(p.limiares.pressao_sobrecarga_pct)
@@ -51,6 +52,7 @@ function paraCorpo(g: VolumetriaGrupo, c: Campos): VolumetriaParametrosCorpo {
     corpo.fator_longa_10 = num(c.fator_longa_10)
     corpo.fator_longa_30 = num(c.fator_longa_30)
     corpo.fator_reanalise = num(c.fator_reanalise)
+    corpo.minutos_conta = num(c.minutos_conta)
     corpo.prazo_dias = num(c.prazo_dias)
     corpo.limiares = {
       ...corpo.limiares,
@@ -142,6 +144,14 @@ export default function ParametrosCarga({ grupo, onErro, onAviso }: {
                 <Campo id="APARTAMENTO" label="Apartamento" sufixo="min" campos={campos} onChange={mudar} min={1} />
                 <Campo id="ENFERMARIA" label="Enfermaria" sufixo="min" campos={campos} onChange={mudar} min={1} />
               </div>
+              {grupo.parametros.minutos_conta != null && (
+                <>
+                  <div className="vol-param-sec">Técnico 2 (Contas)</div>
+                  <div className="vol-param-grid">
+                    <Campo id="minutos_conta" label="Por conta de alto fluxo" sufixo="min" campos={campos} onChange={mudar} min={1} />
+                  </div>
+                </>
+              )}
               <div className="vol-param-sec">Multiplicadores</div>
               <div className="vol-param-grid">
                 <Campo id="fator_longa_10" label="Longa permanência (10+ dias)" sufixo="×" campos={campos} onChange={mudar} step={0.1} min={0.1} />

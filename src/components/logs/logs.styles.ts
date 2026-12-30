@@ -1,7 +1,9 @@
 // CSS local da tela de Logs. Reaproveita os tokens do design-system.css.
 export const localStyles = `
-.logs-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.logs-periodos{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:0}
+/* Abas sublinhadas à esquerda e o período à direita, com a linha das abas correndo por baixo dos dois (01/12/2026). */
+.logs-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid var(--border)}
+.logs-toolbar .ops-nav{border-bottom:0}
+.logs-periodos{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:0;padding-bottom:6px}
 .logs-periodos .tab-sec-btn{padding:5px 12px}
 .logs-filtros{display:grid;grid-template-columns:minmax(200px,1.6fr) repeat(4,minmax(140px,1fr)) auto;gap:8px;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:10px}
 @media (max-width:1100px){.logs-filtros{grid-template-columns:repeat(3,minmax(140px,1fr))}}

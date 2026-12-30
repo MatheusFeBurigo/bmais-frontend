@@ -22,7 +22,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { usePageHeader } from '../components/PageHeader'
 import { KpiCard, LoadingState } from '../components/ui'
 import Toast from '../components/Toast'
+import { ehSomenteLeitura } from '../auth/permissions'
 import { useVolumetria } from '../hooks/useVolumetria'
+import AltoFluxoValor from '../components/volumetria/AltoFluxoValor'
 import AcontecendoAgora from '../components/volumetria/AcontecendoAgora'
 import ComparativoCarga from '../components/volumetria/ComparativoCarga'
 import CompartilharHospitais from '../components/volumetria/CompartilharHospitais'
@@ -38,8 +40,9 @@ import PedidosDesfazerAtualizacao from '../components/volumetria/PedidosDesfazer
 import PorRegiao from '../components/volumetria/PorRegiao'
 import TempoPorTarefa from '../components/volumetria/TempoPorTarefa'
 import { localStyles } from '../components/volumetria/volumetria.styles'
+import { useAuth } from '../auth/AuthContext'
 import {
-  comVinculo, hospitaisCobertos, operadorasCobertas, rotuloGrupo,
+  comVinculo, eDeContas, hospitaisCobertos, operadorasCobertas, rotuloGrupo,
 } from '../components/volumetria/volumetria.model'
 
 // Desde 01/10/2026 todo hospital do cadastro deve censo, com ou sem paciente
@@ -51,6 +54,7 @@ const O_QUE_CONTA: Record<string, string> = {
 
 export default function Volumetria() {
   const { data, isLoading } = useVolumetria()
+  const { role } = useAuth()
   const [grupoIdx, setGrupoIdx] = useState(0)
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null)
   const [dividirId, setDividirId] = useState<string | null>(null)
@@ -100,20 +104,26 @@ export default function Volumetria() {
   // O operacional responde por OPERADORA (08/10/2026): a cobertura e a
   // responsabilidade do grupo dele se contam em operadoras, não em hospitais.
   const opsSemCobertura = (grupo.operadoras_sem_cobertura ?? []).filter((o) => o.operadora_key)
-  const semCobertura = tecnico ? grupo.sem_cobertura.length : opsSemCobertura.length
+  const semCobertura = tecnico
+    ? new Set([...grupo.sem_cobertura, ...(grupo.contas_sem_cobertura ?? [])].map((h) => h.hospital_key)).size
+    : opsSemCobertura.length
+  // Há Técnico 2 (Contas) no grupo: a demanda inclui as contas de alto fluxo.
+  const temContas = grupo.pessoas.some(eDeContas) || !!grupo.quebra.alto_fluxo
   const totalOperadoras = grupo.operadoras?.length ?? 0
   const sobrecarregados = pessoasComVinculo.filter((p) => p.nivel === 'sobrecarga').length
   const atencao = pessoasComVinculo.filter((p) => p.nivel === 'atencao').length
 
+  // Seção da tela: as abas sublinhadas do portal (.ops-nav, 01/12/2026). O grupo (Técnicos/Operacionais),
+  // logo abaixo, é filtro e continua no controle segmentado.
   const seletorVisao = (
-    <div className="vol-seg" role="tablist" aria-label="Visão">
+    <nav className="ops-nav" aria-label="Visão">
       {([['distribuicao', 'Distribuição'], ['atividade', 'Acontecendo agora']] as const).map(([k, label]) => (
-        <button type="button" role="tab" key={k} aria-selected={visao === k}
-          className={visao === k ? 'active' : ''} onClick={() => setVisao(k)}>
+        <button type="button" key={k} aria-current={visao === k ? 'page' : undefined}
+          className={`ops-nav-btn${visao === k ? ' active' : ''}`} onClick={() => setVisao(k)}>
           {label}
         </button>
       ))}
-    </div>
+    </nav>
   )
 
   if (visao === 'atividade') {
@@ -181,7 +191,7 @@ export default function Volumetria() {
           label="Demandas abertas"
           value={grupo.total_pendencias}
           variant="info"
-          meta={O_QUE_CONTA[grupo.papel] ?? 'Pendências em aberto'}
+          meta={`${O_QUE_CONTA[grupo.papel] ?? 'Pendências em aberto'}${temContas ? ', e contas de alto fluxo' : ''}`}
         />
         <KpiCard
           label={tecnico ? 'Hospitais sem cobertura' : 'Operadoras sem cobertura'}
@@ -202,6 +212,11 @@ export default function Volumetria() {
       <GradePessoas grupo={grupo} onAbrir={setSelecionadoId} onDividir={setDividirId}
         onCompartilhar={setCompartilharId} />
 
+      {/* O valor que direciona as contas ao Técnico 2 (chamado #43). Servidor antigo não o manda. */}
+      {tecnico && grupo.parametros.minutos_conta != null && (
+        <AltoFluxoValor grupo={grupo} podeEditar={!ehSomenteLeitura(role)} onAviso={setAviso} />
+      )}
+
       {/* Bloco 3: demandas x distribuição e produtividade */}
       <div className="card" style={{ marginTop: 16 }}>
         <div className="card-header">
@@ -220,7 +235,7 @@ export default function Volumetria() {
           <div>
             <div className="card-title">Produtividade</div>
             <p className="card-sub">
-              {tecnico ? 'Relatórios registrados' : 'Cobranças de censo feitas'} nos últimos {grupo.produtividade.dias} dias.
+              {tecnico ? (temContas ? 'Relatórios registrados e contas de alto fluxo concluídas' : 'Relatórios registrados') : 'Cobranças de censo feitas'} nos últimos {grupo.produtividade.dias} dias.
             </p>
           </div>
         </div>
@@ -279,7 +294,12 @@ export default function Volumetria() {
       {/* Bloco 5: sem cobertura (só quando houver): hospitais no técnico,
           operadoras no operacional, que é o que se atribui a ele. */}
       {tecnico
-        ? <HospitaisSemCobertura grupo={grupo} onErro={setAviso} />
+        ? (
+          <>
+            <HospitaisSemCobertura grupo={grupo} onErro={setAviso} />
+            <HospitaisSemCobertura grupo={grupo} onErro={setAviso} contas />
+          </>
+        )
         : <OperadorasSemCobertura grupo={grupo} onErro={setAviso} />}
 
       {/* Blocos 6 e 7: apoio, recolhidos */}

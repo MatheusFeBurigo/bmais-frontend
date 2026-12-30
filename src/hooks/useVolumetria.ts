@@ -37,11 +37,14 @@ function atribuirNoCache(
   return {
     ...dados,
     grupos: dados.grupos.map((g) => {
-      const hosp = g.sem_cobertura.find((h) => h.hospital_key === hospitalKey)
-      if (!hosp || !g.pessoas.some((p) => p.user_id === userId)) return g
+      const pessoa = g.pessoas.find((p) => p.user_id === userId)
+      // O Técnico 2 (Contas) cobre as contas do hospital; os demais, os relatórios.
+      const lista = pessoa?.demanda === 'contas' ? 'contas_sem_cobertura' : 'sem_cobertura'
+      const hosp = g[lista]?.find((h) => h.hospital_key === hospitalKey)
+      if (!hosp || !pessoa) return g
       return {
         ...g,
-        sem_cobertura: g.sem_cobertura.filter((h) => h.hospital_key !== hospitalKey),
+        [lista]: g[lista]?.filter((h) => h.hospital_key !== hospitalKey),
         pessoas: g.pessoas.map((p) => p.user_id !== userId ? p : {
           ...p,
           hospitais_n: p.hospitais_n + 1,

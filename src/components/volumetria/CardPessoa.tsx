@@ -10,8 +10,8 @@ import type { VolumetriaGrupo, VolumetriaPessoa } from '../../types/api'
 import { Badge, ProgressBar } from '../ui'
 import QuebraDemandas from './QuebraDemandas'
 import {
-  NIVEL_BADGE, NIVEL_LABEL, NIVEL_VAR, colegasParaDividir, divisoesDe, fmtDiaMes, iniciais, linhasQuebra,
-  operadorasDaPessoa, podeReceberPorPeriodo, resumoRegiao, rotuloGrupo,
+  NIVEL_BADGE, NIVEL_LABEL, NIVEL_VAR, cargoDaPessoa, colegasParaDividir, divisoesDe, eDeContas, fmtDiaMes, iniciais, linhasQuebra,
+  operadorasDaPessoa, podeReceberPorPeriodo, resumoRegiao,
 } from './volumetria.model'
 
 const IconMais = (
@@ -93,7 +93,6 @@ export default function CardPessoa({ pessoa, grupo, maxDemandas, onAbrir, onDivi
   onDividir: (userId: string) => void
   onCompartilhar: (userId: string) => void
 }) {
-  const rotulo = rotuloGrupo(grupo.papel)
   const nivel = pessoa.nivel ?? 'normal'
   const tecnico = grupo.role_operacional === 'tecnico'
   const demandas = pessoa.total_pendencias ?? 0
@@ -127,7 +126,7 @@ export default function CardPessoa({ pessoa, grupo, maxDemandas, onAbrir, onDivi
             {/* O e-mail fica só no tooltip: a identidade na tela é o NOME. */}
             <div className="vol-card-nome" title={pessoa.email}>{pessoa.nome}</div>
             <div className="vol-card-sub">
-              <span title={porOperadora ? operadoras : undefined}>{pessoa.coordenador ? rotulo.coordenador : rotulo.singular} · {area}</span>
+              <span title={porOperadora ? operadoras : undefined}>{cargoDaPessoa(grupo, pessoa)} · {area}</span>
               {pessoa.sem_nome && (
                 <span title="O perfil não tem nome cadastrado: este veio do e-mail. Preencha o nome em Operações.">
                   <Badge variant="warning">sem nome</Badge>
@@ -172,7 +171,9 @@ export default function CardPessoa({ pessoa, grupo, maxDemandas, onAbrir, onDivi
               <Badge variant={NIVEL_BADGE[nivel]} dot>{NIVEL_LABEL[nivel]}</Badge>
             </div>
             <ProgressBar pct={maxDemandas > 0 ? (demandas / maxDemandas) * 100 : 0} color={NIVEL_VAR[nivel]} />
-            <QuebraDemandas linhas={linhasQuebra(grupo.role_operacional, pessoa.quebra)} compacto />
+            {eDeContas(pessoa) && !grupo.parametros.alto_fluxo_valor
+              ? <div className="vol-q-vazio">Valor do Alto Fluxo não definido</div>
+              : <QuebraDemandas linhas={linhasQuebra(grupo.role_operacional, pessoa.quebra)} compacto />}
             {/* Por onde a área da pessoa se espalha. As duas mais pesadas
                 cabem no cartão; o resto fica no drawer, que tem espaço. */}
             {pessoa.regioes.length > 0 && (

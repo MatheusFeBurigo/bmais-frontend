@@ -19,6 +19,8 @@ import { localStyles } from '../components/kanban/kanban.styles'
 import { KanbanCard } from '../components/kanban/KanbanCard'
 import { QuadroPendencias } from '../components/pendencias/QuadroPendencias'
 import { useMinhasPendencias } from '../hooks/usePendencias'
+import { QuadroAltoFluxo } from '../components/contas/QuadroAltoFluxo'
+import { useAltoFluxo } from '../hooks/useContas'
 import { KanbanFiltros } from '../components/kanban/KanbanFiltros'
 import { ColunaInfo } from '../components/kanban/ColunaInfo'
 import { VerMais } from '../components/kanban/VerMais'
@@ -62,8 +64,13 @@ import {
 // A aba Pendências (27/10/2026) é a terceira: as pendências avulsas que o
 // gestor e os coordenadores pedem, num quadro próprio (QuadroPendencias). Ela
 // não vem do payload do quadro e não usa a barra de filtros dele.
-type Quadro = 'pacientes' | 'censos' | 'acompanhamento' | 'pendencias'
-const QUADROS: readonly Quadro[] = ['pacientes', 'censos', 'acompanhamento', 'pendencias']
+//
+// O Técnico 2 (Contas) tem outra demanda (29/12/2026, chamado #43): no lugar da aba
+// Pacientes, a aba Contas traz as contas de alto fluxo dos hospitais dele
+// (QuadroAltoFluxo). Só depois de a gestão definir o valor: sem ele não há conta a
+// mostrar, e a aba Pacientes continua.
+type Quadro = 'pacientes' | 'censos' | 'acompanhamento' | 'pendencias' | 'contas'
+const QUADROS: readonly Quadro[] = ['pacientes', 'censos', 'acompanhamento', 'pendencias', 'contas']
 
 // Colunas de censo que não são tarefa: o hospital está em dia. Ficam no quadro
 // (é o retrato de quem mandou), mas não entram no "N tarefas pendentes".
@@ -139,7 +146,7 @@ export default function Kanban() {
   // Movimento pedido pelos botões do próprio card: abre a modal da anotação.
   const [movimento, setMovimento] = useState<{ tarefa: KanbanTarefa; acao: AcaoCenso } | null>(null)
   // Perfil de observação (analista interno): vê o quadro, mas não age nele.
-  const { role } = useAuth()
+  const { role, soAnota } = useAuth()
   const somenteLeitura = ehSomenteLeitura(role)
   const prefetch = usePrefetchInternacao()
   const [drawerId, setDrawerId] = useState<number | null>(null)
@@ -158,7 +165,7 @@ export default function Kanban() {
     setQuadro(q)
     // O endereço acompanha a aba: um F5 continua nela, e o aviso de pendência
     // nova sabe quando a aba Pendências está aberta.
-    navigate(q === 'pendencias' || q === 'acompanhamento' ? `/tarefas?aba=${q}` : '/tarefas', { replace: true })
+    navigate(q === 'pendencias' || q === 'acompanhamento' || q === 'contas' ? `/tarefas?aba=${q}` : '/tarefas', { replace: true })
   }
 
   const pendenciasAvulsas = useMinhasPendencias()
@@ -168,6 +175,9 @@ export default function Kanban() {
   const mostrarPendencias = podeExecutar(role, 'criarPendencia')
     || abertasAvulsas > 0 || (avulsas?.resolvidas?.length ?? 0) > 0
 
+  const altoFluxo = useAltoFluxo(soAnota)
+  const comAltoFluxo = soAnota && !!altoFluxo.data?.disponivel && altoFluxo.data.valor != null
+
   const ehTecnico = data?.papel === 'tecnico'
   const ehAdmin = data?.papel === 'admin'
   // As abas de cada papel: técnico só pacientes; administrativo, censos e os
@@ -176,12 +186,14 @@ export default function Kanban() {
   // Acompanhamento só se o backend já manda as colunas (versão anterior não).
   const temAcompanhamento = Boolean(data?.tarefas && COLUNAS_ACOMPANHAMENTO.some((c) => c.key in data.tarefas))
   const quadros: Quadro[] = [
-    ...(ehTecnico ? ['pacientes'] as const : ehAdmin ? ['pacientes', 'censos'] as const : ['censos', 'pacientes'] as const),
+    ...(comAltoFluxo ? ['contas'] as const : ehTecnico ? ['pacientes'] as const : ehAdmin ? ['pacientes', 'censos'] as const : ['censos', 'pacientes'] as const),
     ...(temAcompanhamento ? ['acompanhamento'] as const : []),
     ...(mostrarPendencias ? ['pendencias'] as const : []),
   ]
   const quadro: Quadro = quadro_(quadroEscolhido, quadros)
-  const naPendencias = quadro === 'pendencias'
+  const naContas = quadro === 'contas'
+  // Pendências e Contas são quadros próprios: sem as colunas e os filtros do quadro de pacientes.
+  const naPendencias = quadro === 'pendencias' || naContas
   const colunas: ColunaKanban[] = naPendencias ? []
     : (quadro === 'censos' ? COLUNAS_CENSO
       : quadro === 'acompanhamento' ? COLUNAS_ACOMPANHAMENTO : COLUNAS_PACIENTE)
@@ -203,8 +215,10 @@ export default function Kanban() {
       ? { key: q, label: 'Censos', count: somar(data?.gerais, soTarefas(COLUNAS_CENSO)), legenda: 'cobranças de censo pendentes', alerta: true }
       : q === 'acompanhamento'
         ? { key: q, label: 'Acompanhamento', count: data?.pacientes_acompanhamento ?? 0, legenda: 'pacientes com prorrogação pausada, evento adverso ou desospitalização solicitada' }
-        // As abertas (pendentes e aguardando), recebidas e pedidas.
-        : { key: q, label: 'Pendências', count: abertasAvulsas, legenda: 'pendências abertas', alerta: true }))
+        : q === 'contas'
+          ? { key: q, label: 'Contas', count: altoFluxo.data?.abertas.length ?? 0, legenda: 'contas de alto fluxo', alerta: true }
+          // As abertas (pendentes e aguardando), recebidas e pedidas.
+          : { key: q, label: 'Pendências', count: abertasAvulsas, legenda: 'pendências abertas', alerta: true }))
 
   usePageHeader({
     title: 'Tarefas',
@@ -336,7 +350,9 @@ export default function Kanban() {
       )}
 
       {/* Pendências avulsas (27/10/2026): aba própria, com as três situações. */}
-      {data && naPendencias && <QuadroPendencias onAviso={setToast} />}
+      {data && naPendencias && !naContas && <QuadroPendencias onAviso={setToast} />}
+      {/* Contas de alto fluxo (29/12/2026): a demanda do Técnico 2 (Contas). */}
+      {data && naContas && <QuadroAltoFluxo onAviso={setToast} />}
 
       {tarefas && !naPendencias && total === 0 && totalGeral > 0 && (
         <div className="empty-state">

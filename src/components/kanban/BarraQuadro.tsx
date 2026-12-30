@@ -20,6 +20,8 @@ export const ICONES_ABA: Record<string, ReactNode> = {
   censos: svg(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" /></>),
   acompanhamento: svg(<path d="M22 12h-4l-3 9L9 3l-3 9H2" />),
   pendencias: svg(<path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8" />),
+  // Contas (13/12/2026): a conta hospitalar, com as linhas dos itens.
+  contas: svg(<><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M16 8h-6M16 12h-6M16 16h-6" /></>),
 }
 
 export interface AbaQuadro {

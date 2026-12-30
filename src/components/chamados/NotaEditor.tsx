@@ -1,13 +1,13 @@
 // Escrever a nota de atualização. À esquerda os cartões que ela conta; à direita o
-// texto que vai sair, que começa com o deles para ser reescrito, o módulo em que a
-// nota entra no Progresso e, embaixo, como todos vão ler.
+// texto que vai sair, que começa com o deles para ser reescrito, os módulos em que a
+// nota entra no Progresso (uma atividade em cada) e, embaixo, como todos vão ler.
 import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import { useConversa } from '../../hooks/useChamados'
 import { useSalvarNota } from '../../hooks/useNotas'
 import type { CartaoDaNota, NotaAtualizacao } from '../../services/notas.service'
 import { ConfirmarModal } from '../ConfirmarModal'
-import { Dropdown } from '../Dropdown'
+import { DropdownMarcar } from '../Dropdown'
 import { MODULOS } from '../progresso/dados'
 import { Modal } from '../ui'
 import { AnexosDaMensagem } from './Anexos'
@@ -16,10 +16,17 @@ import { ASSUNTO_MAX, MENSAGEM_MAX, dataDaNota } from './rotulos'
 
 const TITULO_MIN = 3
 
-const OPCOES_MODULO = [
-  { valor: null, texto: 'Escolha o módulo' },
-  ...MODULOS.map((m) => ({ valor: m.id, texto: `${m.codigo}: ${m.nome}` })),
-]
+/** O campo fechado: o módulo inteiro quando é um só; com vários, os números. */
+function textoDosModulos(ids: string[]): string {
+  const marcados = MODULOS.filter((m) => ids.includes(m.id))
+  if (marcados.length === 0) return 'Escolha os módulos'
+  if (marcados.length === 1) return `${marcados[0].codigo}: ${marcados[0].nome}`
+  const numeros = marcados.map((m) => m.codigo.replace(/^Módulo\s*/, ''))
+  return `Módulos ${numeros.slice(0, -1).join(', ')} e ${numeros[numeros.length - 1]}`
+}
+
+/** Na ordem do Progresso, para comparar e gravar sempre do mesmo jeito. */
+const naOrdem = (ids: string[]) => MODULOS.map((m) => m.id).filter((id) => ids.includes(id))
 
 interface Props {
   /** A nota a corrigir; null = nota nova. */
@@ -42,7 +49,8 @@ export default function NotaEditor({ nota, cartoes, onClose, onSalva }: Props) {
   // null = ninguém escreveu ainda: o campo mostra o texto dos cartões.
   const [tituloEscrito, setTitulo] = useState<string | null>(nota?.titulo ?? null)
   const [textoEscrito, setTexto] = useState<string | null>(nota?.texto ?? null)
-  const [modulo, setModulo] = useState<string | null>(nota?.modulo_id ?? null)
+  const gravados = naOrdem(nota?.modulo_ids ?? [])
+  const [modulos, setModulos] = useState<string[]>(gravados)
   const [semModulo, setSemModulo] = useState(false)
   const [descartando, setDescartando] = useState(false)
   const salvar = useSalvarNota()
@@ -60,14 +68,14 @@ export default function NotaEditor({ nota, cartoes, onClose, onSalva }: Props) {
 
   const mudou = (tituloEscrito != null && tituloEscrito !== nota?.titulo)
     || (textoEscrito != null && textoEscrito !== nota?.texto)
-    || modulo !== (nota?.modulo_id ?? null)
+    || modulos.join() !== gravados.join()
   const pronto = !esperando && titulo.trim().length >= TITULO_MIN && texto.trim() !== ''
 
   function gravar(publicar: boolean) {
-    if ((publicar || publicada) && !modulo) { setSemModulo(true); return }
+    if ((publicar || publicada) && modulos.length === 0) { setSemModulo(true); return }
     salvar.mutate({
       id: nota?.id ?? null, titulo: titulo.trim(), texto: texto.trim(), publicar,
-      modulo_id: modulo, chamado_ids: cartoes.map((c) => c.id),
+      modulo_ids: modulos, chamado_ids: cartoes.map((c) => c.id),
     }, { onSuccess: () => onSalva(publicar) })
   }
 
@@ -133,10 +141,17 @@ export default function NotaEditor({ nota, cartoes, onClose, onSalva }: Props) {
                 maxLength={ASSUNTO_MAX} disabled={salvar.isPending} onChange={(e) => setTitulo(e.target.value)} />
             </div>
             <div className={semModulo ? 'campo-falta' : undefined}>
-              <span className="nota-ed-rot">Módulo no Progresso</span>
-              <Dropdown rotulo="Módulo no Progresso" valor={modulo} opcoes={OPCOES_MODULO}
-                onMudar={(id) => { setModulo(id); setSemModulo(false) }} />
-              {semModulo && <p className="chm-erro" role="alert">Escolha o módulo para publicar.</p>}
+              <span className="nota-ed-rot">Módulos no Progresso</span>
+              <DropdownMarcar rotulo="Módulos no Progresso" texto={textoDosModulos(modulos)}
+                itens={MODULOS.map((m) => ({
+                  texto: `${m.codigo}: ${m.nome}`,
+                  marcado: modulos.includes(m.id),
+                  onMudar: (marcado: boolean) => {
+                    setModulos((atual) => naOrdem(marcado ? [...atual, m.id] : atual.filter((id) => id !== m.id)))
+                    setSemModulo(false)
+                  },
+                }))} />
+              {semModulo && <p className="chm-erro" role="alert">Escolha ao menos um módulo para publicar.</p>}
             </div>
             <div>
               <label className="nota-ed-rot" htmlFor="nota-texto">O que mudou</label>

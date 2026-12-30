@@ -625,6 +625,8 @@ export function ModuloVolumetria() {
           ordenada por <strong>Equipe</strong> (só no grupo técnico), <strong>Maior carga</strong> ou{' '}
           <strong>Nome</strong>. O ⋮ de cada cartão
           traz <strong>Dividir a carga</strong> e <strong>Dar hospitais por um período</strong>.</li>
+        <li><strong>Controle de Alto Fluxo</strong>, no grupo técnico: o valor a partir do qual uma
+          conta vira demanda do Técnico 2 (Contas), descrito adiante.</li>
         <li><strong>Demandas x distribuição</strong>: a parte das demandas abertas e a parte dos
           hospitais de cada pessoa, lado a lado.</li>
         <li><strong>Produtividade</strong>: abertas e concluídas por pessoa, e as entregas do grupo
@@ -842,6 +844,20 @@ export function ModuloVolumetria() {
         convida a definir a área. Pelo mesmo motivo, <strong>ela não conta como cobertura</strong>:
         um hospital pode constar como sem cobertura mesmo havendo gente que, na prática, o enxerga.
       </Callout>
+
+      <h3>Controle de Alto Fluxo</h3>
+      <p>
+        A demanda do <strong>Técnico 2 (Contas)</strong> não são os relatórios, e sim as contas de
+        valor alto. Informe o valor em <strong>Acima de R$</strong> e salve: toda conta com valor
+        apresentado maior que ele passa a ser demanda do Técnico 2 que cobre o hospital, e aparece
+        em Tarefas para ele. Uma conta de valor igual ao informado não entra.
+      </p>
+      <p>
+        Mudar o valor vale também para as contas já cadastradas. Sem valor, nenhuma conta é
+        direcionada. As contas de hospitais que nenhum Técnico 2 cobre ficam em{' '}
+        <strong>Contas de alto fluxo sem cobertura</strong>, com o seletor para atribuir o hospital.
+        A carga só se divide entre Técnicos 2.
+      </p>
 
       <h3>Hospitais sem cobertura</h3>
       <p>

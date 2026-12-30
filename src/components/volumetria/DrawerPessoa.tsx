@@ -18,8 +18,8 @@ import { Badge, OpAvatar } from '../ui'
 import QuebraDemandas from './QuebraDemandas'
 import TempoPorTarefa from './TempoPorTarefa'
 import {
-  NIVEL_BADGE, NIVEL_LABEL, NIVEL_VAR, fmt1, fmtDiaMes, fmtDias, fmtHoras, hospitaisPorRegiao, iniciais,
-  linhasQuebra, nomeOperadora, operadorasDaPessoa, rotuloGrupo,
+  NIVEL_BADGE, NIVEL_LABEL, NIVEL_VAR, cargoDaPessoa, fmt1, fmtDiaMes, fmtDias, fmtHoras, hospitaisPorRegiao, iniciais,
+  linhasQuebra, nomeOperadora, operadorasDaPessoa,
 } from './volumetria.model'
 
 export default function DrawerPessoa({ pessoa, grupo, onClose, onErro }: {
@@ -29,7 +29,6 @@ export default function DrawerPessoa({ pessoa, grupo, onClose, onErro }: {
   onErro: (msg: string) => void
 }) {
   useTravarScroll(true)
-  const rotulo = rotuloGrupo(grupo.papel)
   const tecnico = grupo.role_operacional === 'tecnico'
   const porOperadora = !!pessoa.por_operadora
   // O cadastro de hospitais só serve a quem é por hospital.
@@ -121,7 +120,7 @@ export default function DrawerPessoa({ pessoa, grupo, onClose, onErro }: {
             </div>
             <div className="card-sub" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               <span>
-                {pessoa.coordenador ? rotulo.coordenador : rotulo.singular}
+                {cargoDaPessoa(grupo, pessoa)}
                 {porOperadora && <> · {operadorasDaPessoa(grupo, pessoa) || 'sem operadora'}</>}
                 {' '}· {pessoa.hospitais_n} {pessoa.hospitais_n === 1 ? 'hospital' : 'hospitais'}
               </span>

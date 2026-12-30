@@ -155,8 +155,8 @@ export default function Logs() {
       <div className="logs-toolbar">
         <Tabs
           tabs={[
-            { key: 'atividade', label: 'Movimentações', count: totalTrilha },
-            { key: 'usuarios', label: 'Usuários', count: usuarios.length },
+            { key: 'atividade', label: 'Movimentações', count: totalTrilha, alerta: false },
+            { key: 'usuarios', label: 'Usuários', count: usuarios.length, alerta: false },
           ]}
           active={v.aba}
           onChange={(k) => v.setAba(k as 'atividade' | 'usuarios')}

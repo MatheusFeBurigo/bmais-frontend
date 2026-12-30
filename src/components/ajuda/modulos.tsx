@@ -86,3 +86,7 @@ export const IconFechamentos = () => (
 export const IconSenhas = () => (
   <Svg><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9M17 6l3 3M14 9l2 2" /></Svg>
 )
+/** App do auditor: o celular. */
+export const IconCelular = () => (
+  <Svg><rect x="6.5" y="2.5" width="11" height="19" rx="2.2" /><path d="M10.5 18.5h3" /></Svg>
+)
