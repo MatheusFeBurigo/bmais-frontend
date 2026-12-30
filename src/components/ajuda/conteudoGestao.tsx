@@ -119,19 +119,21 @@ export function ModuloGestor() {
       <h3>Objetivo</h3>
       <p>
         Acompanhar o movimento da operação: quantos pacientes entraram, quantos tiveram alta, como a
-        permanência se distribui e onde os internados estão concentrados por hospital, região e
+        permanência se distribui e onde os internados estão concentrados por hospital, estado e
         operadora. É a tela de análise de fluxo, complementar ao controle de relatórios do Painel
         Operacional.
       </p>
 
       <h3>Quem acessa</h3>
       <p>
-        <strong>Gestão e diretoria</strong>. É a tela em que o gestor acompanha o movimento sem
-        trabalhar a lista de pacientes um a um. Os perfis de operação não entram.
+        <strong>Gestão e diretoria</strong>, com todos os hospitais, e o{' '}
+        <strong>coordenador técnico</strong>, que vê só os hospitais dele. É a tela em que se
+        acompanha o movimento sem trabalhar a lista de pacientes um a um. Os outros perfis de
+        operação não entram.
       </p>
       <p>
         As abas do topo separam a <strong>Visão geral</strong>, descrita a seguir, da aba{' '}
-        <strong>Prorrogação, negociação e home care</strong>, explicada no fim deste módulo. Os
+        <strong>Prorrogação, negociação e desospitalização</strong>, explicada no fim deste módulo. Os
         filtros de operadora, hospital e período valem nas duas.
       </p>
 
@@ -182,11 +184,11 @@ export function ModuloGestor() {
       </ComoFazer>
 
       <ComoFazer
-        titulo="Filtrar por operadora, hospital ou região"
+        titulo="Filtrar por operadora, hospital ou estado"
         passos={[
           { n: 1, titulo: 'Escolha a operadora', corpo: <>É o filtro que refaz a consulta do painel inteiro. Trocar de operadora limpa o hospital escolhido, que pode não pertencer à nova.</> },
           { n: 2, titulo: 'Escolha o hospital', corpo: <>Digite o nome no campo <strong>Hospital</strong>, ao lado das operadoras, e escolha na lista, ou clique na barra dele no gráfico. O painel inteiro passa a mostrar só aquele hospital, e as outras barras ficam claras. Com uma operadora escolhida, a lista traz só os hospitais com paciente dela. O <strong>×</strong> do campo, ou clicar de novo na mesma barra, volta para todos.</> },
-          { n: 3, titulo: 'Ou na barra de uma região', corpo: <>Funciona igual. O gráfico só aparece quando os hospitais estão em mais de uma região.</> },
+          { n: 3, titulo: 'Ou na barra de um estado', corpo: <>Funciona igual. O gráfico só aparece quando os hospitais estão em mais de um estado.</> },
           { n: 4, titulo: 'Confira os filtros ativos', corpo: <>Cada filtro em vigor vira uma etiqueta; clicar nela remove só aquele filtro.</> },
           { n: 5, titulo: 'Limpar tudo', corpo: <>Tira todos os filtros de uma vez e volta ao painel completo.</> },
         ]}
@@ -242,7 +244,9 @@ export function ModuloGestor() {
         <tr><Key>Fluxo diário</Key><td>Barras de entradas e altas, mais a linha de saldo entre elas, que muda de cor quando fica negativa. As barras ficam lado a lado, e não empilhadas, porque têm efeitos opostos sobre a ocupação. Clicar numa coluna abre aquele dia, ou aquele mês quando as barras agrupam por mês.</td></tr>
         <tr><Key>Permanência por período</Key><td>Distribuição dos internados nas faixas de permanência. Clicar numa faixa lista os pacientes dela abaixo.</td></tr>
         <tr><Key>Internados por hospital</Key><td>Ranking das unidades. Clicar numa barra filtra o painel por aquele hospital; clicar de novo desfaz.</td></tr>
-        <tr><Key>Internados por região</Key><td>Concentração geográfica. Só aparece quando há mais de uma região.</td></tr>
+        <tr><Key>Distribuição de Longa Permanência</Key><td>Quantos internados há 30 dias ou mais cada hospital tem, do maior para o menor. Clicar numa barra filtra o painel por aquele hospital; clicar de novo desfaz.</td></tr>
+        <tr><Key>Distribuição de Eventos Adversos</Key><td>Quantos pacientes com evento adverso cada hospital tem, internados ou de alta. As cores mostram como a negociação terminou: com desconto / glosa, sem desconto ou evento descartado. Em cinza, a que ainda está em aberto. Com um dia ou período escolhido, conta quem passou por ele. Clicar numa barra filtra o painel por aquele hospital.</td></tr>
+        <tr><Key>Internados por estado</Key><td>Quantos internados há em cada estado. Clicar numa barra filtra o painel por aquele estado; clicar de novo desfaz. Só aparece quando há mais de um estado.</td></tr>
         <tr><Key>Hospitais por operadora</Key><td>Unidades distintas com movimento no período. Clicar numa barra filtra o painel por aquela operadora. Só aparece com mais de uma operadora, porque um ranking de um item não compara nada.</td></tr>
       </Tabela>
 
@@ -251,7 +255,7 @@ export function ModuloGestor() {
         <li><strong>Operadora</strong>, em botões no topo. É um filtro global que refaz a consulta
           inteira, e trocar de operadora limpa o hospital, que pode não pertencer à nova.</li>
         <li><strong>Hospital</strong>, no campo de busca ao lado das operadoras ou pelo clique na
-          barra do gráfico, e <strong>região</strong>, só pelo gráfico. Clicar de novo na mesma barra
+          barra do gráfico, e <strong>estado</strong>, só pelo gráfico. Clicar de novo na mesma barra
           desfaz.</li>
         <li><strong>Janela</strong> de 30 dias, 90 dias, 6 meses ou 1 ano, que define o alcance e o
           agrupamento do gráfico de fluxo.</li>
@@ -263,8 +267,8 @@ export function ModuloGestor() {
           <strong>Prorrogados</strong> (prorrogação aprovada que ainda não terminou, inclusive as
           pausadas), <strong>Negociação</strong> (folha rosa num relatório aprovado),{' '}
           <strong>Aguardando aceite</strong> (a negociação mais recente ainda espera o hospital) e{' '}
-          <strong>Homecare</strong> (home care registrado no relatório ou Alta com Home Care). Recortam
-          a lista de pacientes.</li>
+          <strong>Desospitalização</strong> (solicitação registrada no relatório ou alta para
+          internação domiciliar). Recortam a lista de pacientes.</li>
         <li>Todos os filtros ativos aparecem como pastilhas removíveis, com a opção de limpar tudo.</li>
       </ul>
 
@@ -282,26 +286,27 @@ export function ModuloGestor() {
         recorte em vigor. Clicar num paciente abre a ficha rápida.
       </p>
 
-      <h3>Aba Prorrogação, negociação e home care</h3>
+      <h3>Aba Prorrogação, negociação e desospitalização</h3>
       <p>
-        A parte gráfica só dos pacientes que estão prorrogados, em negociação com o hospital ou em
-        home care, com os mesmos filtros de operadora, hospital e período da visão geral.
+        A parte gráfica só dos pacientes que estão prorrogados, em negociação com o hospital ou
+        com desospitalização solicitada, com os mesmos filtros de operadora, hospital e período da
+        visão geral.
       </p>
       <Tabela cabecalho={['Bloco', 'O que mostra e como se usa']} larguras={['210px']}>
         <tr><Key>Indicadores</Key><td><strong>Em acompanhamento</strong> (todos, sem repetir quem
           está em mais de uma situação), <strong>Prorrogados</strong>, <strong>Negociação</strong>,{' '}
-          <strong>Aguardando aceite</strong> e <strong>Home care</strong>. Clicar num deles recorta
+          <strong>Aguardando aceite</strong> e <strong>Desospitalização</strong>. Clicar num deles recorta
           a lista de pacientes do fim da aba; <strong>Em acompanhamento</strong> volta a mostrar
           todos.</td></tr>
-        <tr><Key>Por hospital</Key><td>Prorrogação, negociação e home care empilhados por hospital.
+        <tr><Key>Por hospital</Key><td>Prorrogação, negociação e desospitalização empilhadas por hospital.
           Clicar numa barra filtra o painel por aquele hospital.</td></tr>
         <tr><Key>Quando as prorrogações terminam</Key><td>As prorrogações em curso por prazo: termina
           hoje, em 1 a 3 dias, 4 a 7, 8 a 15, 16 ou mais, e as pausadas à parte.</td></tr>
         <tr><Key>Negociação (folha rosa)</Key><td>A negociação mais recente de cada paciente, pelo{' '}
           <strong>Aceite do hospital</strong> (as que ainda esperam ficam em destaque) e pela{' '}
           <strong>Troca de acomodação</strong>, com quantos pacientes e diárias em cada uma.</td></tr>
-        <tr><Key>Home care</Key><td>O que o paciente precisa, pelas respostas do home care no
-          relatório aprovado mais recente.</td></tr>
+        <tr><Key>Desospitalização</Key><td>Quantos pacientes em cada <strong>Tipo de solicitação</strong>{' '}
+          e em cada <strong>Motivo da solicitação</strong>, pelo relatório aprovado mais recente.</td></tr>
         <tr><Key>Pacientes em acompanhamento</Key><td>Os pacientes do recorte, com a situação de
           cada um. <strong>Mostrar todos</strong> tira o recorte do indicador. Clicar num paciente
           abre a ficha rápida.</td></tr>

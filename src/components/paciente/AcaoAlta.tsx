@@ -2,9 +2,8 @@
 //
 // Usado no rodapé do drawer e no topo da ficha. Quem decide se aparece é quem
 // renderiza (`podeExecutar(role, 'darAlta')`); aqui se decide QUAL dos dois:
-//   * internado → "Alta" (motivo e data obrigatórios, hora opcional). O
-//     Homecare foi motivo de alta de 08/10 a 13/11/2026; agora é registrado no
-//     relatório, como a prorrogação, e não aparece mais aqui;
+//   * internado → "Alta" (motivo e data obrigatórios, hora opcional). O motivo é
+//     o da lista padrão TISS/ANS, com o código (29/12/2026);
 //   * alta manual ou inferida → "Desfazer alta";
 //   * alta que veio do censo → nada: o documento do hospital não se desfaz por
 //     clique (o backend recusa com 409 de qualquer forma).
@@ -15,7 +14,7 @@ import { invalidarPorEvento } from '../../lib/invalidation'
 import { queryKeys } from '../../lib/queryKeys'
 import { dataBR, hojeISO, paraISO } from '../../lib/datas'
 import { identificacaoPaciente } from '../../lib/texto'
-import { MOTIVOS_ALTA, rotuloMotivoAlta, type MotivoAlta } from '../../lib/motivoAlta'
+import { GRUPOS_MOTIVO_ALTA, rotuloMotivoAlta, type MotivoAlta } from '../../lib/motivoAlta'
 import type { InternacaoDados } from '../../types/api'
 import { ConfirmarModal } from '../ConfirmarModal'
 import { Modal, Spinner } from '../ui'
@@ -143,6 +142,8 @@ export function AcaoAlta({ d, sobreposta, onFeito, pequeno = true }: {
       {aberta && (
         <Modal
           title="Alta"
+          // Cabe o maior nome da lista sem cortar.
+          largura={580}
           sobreposta={sobreposta}
           onClose={fechar}
           footer={
@@ -184,7 +185,11 @@ export function AcaoAlta({ d, sobreposta, onFeito, pequeno = true }: {
                 onChange={(e) => setMotivo(e.target.value as MotivoAlta | '')}
               >
                 <option value="">Escolha o motivo</option>
-                {MOTIVOS_ALTA.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+                {GRUPOS_MOTIVO_ALTA.map((g) => (
+                  <optgroup key={g.grupo} label={g.grupo}>
+                    {g.motivos.map((m) => <option key={m.codigo} value={m.codigo}>{m.codigo} - {m.nome}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </div>
             <div style={{ display: 'flex', gap: 10 }}>

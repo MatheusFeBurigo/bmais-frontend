@@ -64,21 +64,21 @@ export default function PacienteDrawer({ internacaoId, onClose, onSaved }: Props
   const { data: d, isLoading, isError } = useInternacaoDados(internacaoId)
   const timeline = useInternacaoTimeline(internacaoId)
   const { data: equipe } = useEquipe()
-  const { role } = useAuth()
+  const { role, soAnota } = useAuth()
   const navigate = useNavigate()
   // Ações exclusivas do perfil técnico (admin supervisiona). Demais papéis veem
   // o drawer somente-leitura (KPIs + timeline). Paciente de fora da área (filtro
   // "Todos os pacientes" da Visão Geral) também: as ações seguem pela área.
   const foraDaArea = Boolean(d?.fora_da_area)
-  const podeRegistrar = ACOES_NO_PAINEL && !foraDaArea && podeExecutar(role, 'registrarRelatorio')
-  const podeAgendar = ACOES_NO_PAINEL && !foraDaArea && podeExecutar(role, 'agendarVisita')
-  const podeDarAlta = !foraDaArea && podeExecutar(role, 'darAlta')
+  const podeRegistrar = ACOES_NO_PAINEL && !foraDaArea && podeExecutar(role, 'registrarRelatorio', soAnota)
+  const podeAgendar = ACOES_NO_PAINEL && !foraDaArea && podeExecutar(role, 'agendarVisita', soAnota)
+  const podeDarAlta = !foraDaArea && podeExecutar(role, 'darAlta', soAnota)
   // Atalho para a aprovação (24/11/2026): com relatório aguardando aprovação,
   // quem aprova vai direto à ficha com o relatório pendente aberto, o mesmo
   // caminho do card de Tarefas (`?relatorio=`). A lista de relatórios só é
   // buscada nesse caso.
   const podeIrAprovar = Boolean(d?.relatorio_em_aprovacao) && !foraDaArea
-    && podeVerFichaPaciente(role) && podeExecutar(role, 'aprovarRelatorio') && !ehSomenteLeitura(role)
+    && podeVerFichaPaciente(role) && podeExecutar(role, 'aprovarRelatorio', soAnota) && !ehSomenteLeitura(role)
   const relatorios = useInternacaoRelatorios(internacaoId, podeIrAprovar)
   const relatorioPendente = podeIrAprovar
     ? relatorios.data?.relatorios.find((r) => r.aprovacao === 'pendente')

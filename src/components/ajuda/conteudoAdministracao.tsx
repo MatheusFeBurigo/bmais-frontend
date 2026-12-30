@@ -21,7 +21,7 @@ import {
 // O que marcar em "Nível de acesso", papel a papel. O rótulo e a descrição do
 // cartão vêm da própria tela (lib/usuarioRoles); aqui fica só o "para quem é".
 const PARA_QUEM: Partial<Record<UserRole, string>> = {
-  tecnico: 'Para quem faz as visitas de auditoria e registra os relatórios.',
+  tecnico: 'Técnico 1 (Concorrente) para quem registra os relatórios; Técnico 2 (Contas) para quem registra apenas anotações.',
   administrativo: 'Para quem envia os censos e cobra os hospitais que atrasam.',
   coordenador_tecnico: 'Para quem distribui os hospitais entre os técnicos, na Distribuição de tarefas, e também trabalha como técnico.',
   coordenador_administrativo: 'Para quem distribui as operadoras entre os operacionais, na Distribuição de tarefas, e também trabalha como operacional.',
@@ -338,8 +338,8 @@ export function ModuloOperacoes() {
           e só é visto por quem não tem recorte de hospital ou de operadora. A escala do hospital
           sai junto.</li>
         <li>A <strong>cidade</strong> é o que agrupa os hospitais na escolha da
-          escala.<SoGestao> No painel do Gestor, o recorte geográfico é a região, que no
-          hospital cadastrado por aqui nasce igual à cidade.</SoGestao></li>
+          escala.<SoGestao> No Painel do Gestor, os internados são separados por estado, que
+          vem da UF do hospital.</SoGestao></li>
       </ul>
     </>
   )

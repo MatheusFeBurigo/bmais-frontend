@@ -1,6 +1,6 @@
 // Serviço de dados do domínio "usuarios" (contas de acesso/login).
 import { apiFetch } from '../api/client'
-import type { UsuariosPayload, UserRole } from '../types/api'
+import type { TipoTecnico, UsuariosPayload, UserRole } from '../types/api'
 
 /** Lista de usuários de acesso (admin only). */
 export function fetchUsuarios(): Promise<UsuariosPayload> {
@@ -11,11 +11,11 @@ export function fetchUsuarios(): Promise<UsuariosPayload> {
  *  ou operadoras (operacional). */
 export function criarUsuario(
   email: string, password: string, role: UserRole, hospitais: string[] = [],
-  nome: string = '', operadoras: string[] = [],
+  nome: string = '', operadoras: string[] = [], tipoTecnico?: TipoTecnico,
 ): Promise<unknown> {
   return apiFetch('/usuarios', {
     method: 'POST',
-    body: { email: email.trim(), password, role, hospitais, operadoras, nome: nome.trim() },
+    body: { email: email.trim(), password, role, hospitais, operadoras, nome: nome.trim(), tipo_tecnico: tipoTecnico },
   })
 }
 
@@ -24,7 +24,10 @@ export function criarUsuario(
  *  apagar); `true` reativa. */
 export function atualizarUsuario(
   userId: string,
-  patch: { role?: UserRole; hospitais?: string[]; operadoras?: string[]; nome?: string; ativo?: boolean },
+  patch: {
+    role?: UserRole; hospitais?: string[]; operadoras?: string[]; nome?: string; ativo?: boolean
+    tipo_tecnico?: TipoTecnico
+  },
 ): Promise<unknown> {
   return apiFetch(`/usuarios/${userId}`, { method: 'PATCH', body: patch })
 }

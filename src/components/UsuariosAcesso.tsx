@@ -18,7 +18,7 @@ import { useUsuarios } from '../hooks/useUsuarios'
 import { useTodosHospitais } from '../hooks/useEquipe'
 import { operadorasDosHospitais } from '../lib/operadorasDosHospitais'
 import { useDefinirAtivoUsuario } from '../hooks/useAuditoria'
-import { ROLE_LABEL, ROLE_VARIANT, ROLES_ORDEM } from '../lib/usuarioRoles'
+import { ROLE_LABEL, ROLE_VARIANT, ROLES_ORDEM, rotuloDaConta } from '../lib/usuarioRoles'
 
 const IconSearch = (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -104,7 +104,7 @@ export default function UsuariosAcesso() {
     if (situacao === 'suspensas' && !suspenso(u)) return false
     if (!q) return true
     return normalizar(u.nome).includes(q) || normalizar(u.email).includes(q)
-      || normalizar(ROLE_LABEL[u.role]).includes(q)
+      || normalizar(rotuloDaConta(u.role, u.tipo_tecnico)).includes(q)
   }
   const base = usuarios.filter(casaOutros)
   const contagem = (r: UserRole) => base.filter((u) => u.role === r).length
@@ -245,7 +245,7 @@ export default function UsuariosAcesso() {
                       <td style={{ fontWeight: 500 }}>{u.nome || <span style={{ color: 'var(--muted-2)' }}>—</span>}</td>
                       <td>{u.email ?? '—'}</td>
                       <td>
-                        <Badge variant={ROLE_VARIANT[u.role]}>{ROLE_LABEL[u.role]}</Badge>
+                        <Badge variant={ROLE_VARIANT[u.role]}>{rotuloDaConta(u.role, u.tipo_tecnico)}</Badge>
                         {suspenso(u) && <> <Badge variant="warning" dot>Desativado</Badge></>}
                       </td>
                       <td>

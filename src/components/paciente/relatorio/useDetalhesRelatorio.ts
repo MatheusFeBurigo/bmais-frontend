@@ -4,6 +4,8 @@
 // estado, a conferência e a montagem do pedido.
 import { useState } from 'react'
 import { hojeISO } from '../../../lib/datas'
+import { erroNoValor, negociacaoDoEvento, resultadoDe, temValor, type NegociacaoEvento } from '../../../lib/negociacaoEvento'
+import { lerValor, valorNoCampo } from '../../../lib/valor'
 import type { PedidoDetalhes } from '../../../services/internacao.service'
 import type { AcomodacaoUtilizada, DetalhesRelatorio } from '../../../types/api'
 import { useLista } from './useLista'
@@ -56,7 +58,7 @@ export function useDetalhesRelatorio() {
   const [enfermeiro, setEnfermeiro] = useState('')
   const [analise, setAnalise] = useState('')
   const [marcados, setMarcados] = useState<Set<Bloco>>(new Set())
-  const [evento, setEvento] = useState({ data: hojeISO(), descricao: '', negociada: false })
+  const [evento, setEvento] = useState({ data: hojeISO(), descricao: '', negociacao: '' as NegociacaoEvento, valor: '' })
 
   const acomodacoes = useLista(acomodacaoVazia,
     (a) => Boolean(a.acomodacao) && Boolean(a.data_entrada) && (!a.data_saida || a.data_saida >= a.data_entrada))
@@ -158,7 +160,7 @@ export function useDetalhesRelatorio() {
     setEnfermeiro('')
     setAnalise('')
     setMarcados(new Set())
-    setEvento({ data: hojeISO(), descricao: '', negociada: false })
+    setEvento({ data: hojeISO(), descricao: '', negociacao: '', valor: '' })
     for (const l of [procedimentos, negados, altoCusto, glosas, medNegadas, trocas]) l.carregar([])
   }
 
@@ -204,9 +206,10 @@ export function useDetalhesRelatorio() {
     setEvento(d?.evento_adverso
       ? {
           data: d.evento_adverso.data, descricao: d.evento_adverso.descricao,
-          negociada: Boolean(d.evento_adverso.negociacao_finalizada),
+          negociacao: negociacaoDoEvento(d.evento_adverso.negociacao_finalizada, d.evento_adverso.negociacao_resultado),
+          valor: valorNoCampo(d.evento_adverso.negociacao_valor),
         }
-      : { data: hojeISO(), descricao: '', negociada: false })
+      : { data: hojeISO(), descricao: '', negociacao: '', valor: '' })
     const preenchidos: [Bloco, unknown][] = [
       ['procedimentos', d?.procedimentos?.length], ['altoCusto', d?.alto_custo?.length],
       ['evento', d?.evento_adverso], ['glosas', d?.glosas?.length],
@@ -269,6 +272,9 @@ export function useDetalhesRelatorio() {
     if (ligado('evento') && (!evento.data || !evento.descricao.trim())) {
       return 'Informe a data e o que aconteceu no evento adverso.'
     }
+    if (ligado('evento') && temValor(evento.negociacao) && erroNoValor(evento.valor)) {
+      return 'Confira o valor do desconto / glosa no evento adverso.'
+    }
     return null
   }
 
@@ -317,7 +323,8 @@ export function useDetalhesRelatorio() {
       evento_adverso: ligado('evento')
         ? {
             data: evento.data, descricao: evento.descricao.trim(),
-            ...(evento.negociada ? { negociacao_finalizada: true } : {}),
+            ...(evento.negociacao ? { negociacao_finalizada: true, negociacao_resultado: resultadoDe(evento.negociacao) } : {}),
+            ...(temValor(evento.negociacao) ? { negociacao_valor: lerValor(evento.valor) ?? undefined } : {}),
           }
         : null,
       glosas: ligado('glosas') ? glosas.finais().map((g) => ({ ...g, diarias: g.diarias.trim() })) : [],

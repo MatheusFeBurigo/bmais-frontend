@@ -633,6 +633,10 @@ export interface RegisterResponse {
 }
 
 // Resposta de GET /api/me (identidade + papel resolvido do profile).
+/** Técnico 1 (Concorrente): relatórios e anotações. Técnico 2 (Contas): na ficha
+ *  do paciente, apenas anotações. O papel dos dois é `tecnico`. */
+export type TipoTecnico = 'concorrente' | 'contas'
+
 export interface MeResponse {
   username: string
   role: UserRole | null
@@ -640,6 +644,8 @@ export interface MeResponse {
   nome?: string | null
   /** Senha definida pelo admin/analista (0048): o app oferece trocar. */
   senha_provisoria?: boolean
+  /** Só do técnico (0092); null nos demais papéis. */
+  tipo_tecnico?: TipoTecnico | null
 }
 
 // ── Gestão de usuários de acesso (contas de login) ──────────────────────────
@@ -649,6 +655,8 @@ export interface Usuario {
   /** Nome de exibição (opcional; contas antigas podem não ter). */
   nome?: string | null
   role: UserRole
+  /** Só do técnico (0092); null nos demais papéis. */
+  tipo_tecnico?: TipoTecnico | null
   criado_em?: string
   /** false = conta SUSPENSA pelo analista (403 em toda a API, sem apagar).
    *  Ausente/true = ativa. */
@@ -1019,8 +1027,11 @@ export interface GestorGrupo {
   internados: number
   altas: number
   /** Só em `por_operadora`: hospitais DISTINTOS da operadora com movimento no
-   *  período. Ausente nos demais agrupamentos (por hospital, por região). */
+   *  período. Ausente nos demais agrupamentos (por hospital, por estado). */
   hospitais?: number
+  /** Só em `por_hospital`: internados há 30 dias ou mais, a faixa "30+ dias" da
+   *  tela. Ausente com o servidor anterior a 29/12/2026. */
+  longa_30?: number
 }
 
 export interface PacienteDia {
@@ -1068,6 +1079,11 @@ export interface NegociacaoPaciente {
   aceite: AceiteFolhaRosa | null
 }
 
+/** Pacientes com evento adverso num hospital, internados ou de alta, pelo resultado da
+ *  negociação. `em_aberto`: ainda sem resultado. */
+export type EventosDoHospital = { key: string; nome: string; pacientes: number; em_aberto: number }
+  & Record<ResultadoEvento, number>
+
 export interface GestorMetrics {
   dia: string
   dia_label: string
@@ -1087,7 +1103,12 @@ export interface GestorMetrics {
   media_janela_dias: number
   por_operadora: GestorGrupo[]
   por_hospital: GestorGrupo[]
-  por_regiao: GestorGrupo[]
+  /** `key` = a sigla (SP); "" = hospital sem estado no cadastro. Ausente com o servidor
+   *  anterior a 29/12/2026. */
+  por_estado?: GestorGrupo[]
+  /** Eventos adversos por hospital, maior primeiro. Ausente com o servidor anterior a
+   *  29/12/2026. */
+  eventos_adversos?: EventosDoHospital[]
   /** Só com o servidor anterior a 17/12/2026, que manda a lista inteira junto com os
    *  números. O atual a entrega em partes (`GestorPacientes`). */
   pacientes_dia?: PacienteDia[]
@@ -1130,7 +1151,7 @@ export type KanbanColuna = 'sem_relatorio' | 'aguardando_visita' | 'visitas_atra
 
 /** Aba Acompanhamento (13/11/2026): prorrogação e negociação em colunas
  *  próprias. Não são pendência; o paciente pode estar em dia. */
-export type ColunaAcompanhamento = 'negociacao' | 'aguardando_aceite' | 'homecare'
+export type ColunaAcompanhamento = 'prorrogacao_pausada' | 'evento_adverso' | 'homecare'
 
 /** Coluna de aprovação (no quadro de pacientes): o relatório do administrativo
  *  espera quem aprova. "Devolvidos" saiu em 21/10/2026. */
@@ -1164,6 +1185,9 @@ export interface PedidoProrrogacao {
   negociacao_finalizada?: boolean
 }
 
+/** Como a negociação do evento adverso terminou (29/12/2026; lib/negociacaoEvento). */
+export type ResultadoEvento = 'com_desconto' | 'sem_desconto' | 'descartado'
+
 /** Em que pé está a negociação de uma ocorrência do paciente (17/12/2026). */
 export interface NegociacaoOcorrencia {
   ocorrencia: 'evento_adverso' | 'prorrogacao_pausada'
@@ -1171,6 +1195,10 @@ export interface NegociacaoOcorrencia {
   /** Quando e por quem foi finalizada (o nome). */
   em: string | null
   por: string | null
+  /** Como terminou, só no evento adverso (29/12/2026). */
+  resultado?: ResultadoEvento | null
+  /** Quanto se negociou, em reais; null = não informado. */
+  valor?: number | null
 }
 
 /** Um período em que a prorrogação ficou pausada; sem `fim`, é a pausa em curso. */
@@ -1214,6 +1242,10 @@ export interface EventoAdversoRelatorio {
   descricao: string
   /** A negociação do evento já tinha terminado no registro (17/12/2026). */
   negociacao_finalizada?: boolean
+  /** Como terminou (29/12/2026). */
+  negociacao_resultado?: ResultadoEvento
+  /** Quanto se negociou, em reais; só na finalizada com desconto ou glosa. */
+  negociacao_valor?: number
 }
 
 /** Acomodação utilizada: entrada e, quando saiu, a saída (vazia = ainda nela). */
@@ -1268,7 +1300,7 @@ export interface DetalhesRelatorio {
   medicacoes_negadas?: MedicacaoNegadaRelatorio[]
   procedimentos_negados?: ProcedimentoRelatorio[]
   trocas_procedimento?: TrocaProcedimentoRelatorio[]
-  /** Home care (13/11/2026): só quando marcado no relatório. */
+  /** Solicitação de desospitalização (antes, home care): só quando marcada no relatório. */
   homecare?: HomecareRelatorio
   /** CID que o auditor sugeriu pelo App (16/11/2026): o relatório do App vai para
    *  aprovação sem CID, e quem aprova confirma ou troca a sugestão. */
@@ -1282,22 +1314,31 @@ export interface CidSugerido {
   em?: string | null
 }
 
-/** As respostas de home care do relatório (13/11/2026; de 08/10 a 13/11 iam na
- *  alta com o motivo Homecare). Chaves dos catálogos de lib/altaHomecare.
- *  Nenhuma é obrigatória: null = não respondida. */
+/** A solicitação de desospitalização do relatório (29/12/2026, no lugar das
+ *  respostas de home care). Chaves dos catálogos de lib/altaHomecare. Nada é
+ *  obrigatório: null = não informado. */
 export interface HomecareRelatorio {
-  solicitado: boolean | null
-  oxigenioterapia: string | null
-  mobilizacao: string | null
-  consciencia: string | null
-  acesso_venoso: boolean | null
-  traqueostomia: boolean | null
-  curativo: boolean | null
-  ostomias: boolean | null
-  alimentacao: string[]
+  tipo?: string | null
+  /** O texto de "Outros". */
+  tipo_outro?: string | null
+  motivo?: string | null
+  motivo_outro?: string | null
+  /** ISO. */
+  data_solicitacao?: string | null
+  observacoes?: string | null
+  // Só nos registros de antes de 29/12/2026, e só para leitura.
+  solicitado?: boolean | null
+  oxigenioterapia?: string | null
+  mobilizacao?: string | null
+  consciencia?: string | null
+  acesso_venoso?: boolean | null
+  traqueostomia?: boolean | null
+  curativo?: boolean | null
+  ostomias?: boolean | null
+  alimentacao?: string[]
 }
 
-/** O home care que vale na internação: o do relatório aprovado da visita mais
+/** A solicitação que vale na internação: a do relatório aprovado da visita mais
  *  recente (domain/alta_homecare.ultimo_por_internacao). */
 export interface HomecarePaciente extends HomecareRelatorio {
   relatorio_id: number | null
@@ -1434,6 +1475,9 @@ export interface KanbanTarefa {
   internacao_id?: number | null
   /** Dias sem relatório (sem_relatorio/vencidos), para priorização. */
   dias_sem_relatorio?: number | null
+  /** Dia da alta: só nos cards de quem já saiu (colunas "Prorrogação Pausada" e
+   *  "Eventos Adversos" da aba Acompanhamento). */
+  data_alta?: string | null
   /** Presente = card do fluxo de censos (hospital + operadora, não paciente). */
   estado_censo?: EstadoCenso | null
   /** Nome da operadora do card de censo: o mesmo hospital aparece uma vez por
@@ -1521,11 +1565,8 @@ export interface KanbanTarefa {
   // ── Prorrogação: etiqueta "Prorrogado até" / "Prorrogação terminou" ───────
   prorrogacao_ate?: string | null
   prorrogacao_pausada?: boolean
-  /** Negociação (folha rosa) aprovada mais recente: só nos cards das colunas
-   *  "Negociação" e "Aguardando aceite" da aba Acompanhamento (13/11/2026). */
-  negociacao?: NegociacaoPaciente | null
   /** Home care do relatório aprovado mais recente: só nos cards da coluna
-   *  "Home care" da aba Acompanhamento (13/11/2026). */
+   *  "Desospitalização solicitada" da aba Acompanhamento (29/12/2026). */
   homecare?: HomecarePaciente | null
   /** Quem da equipe responde pelo card (23/10/2026): quem o tem no próprio
    *  quadro, pela área da Distribuição de tarefas. Vazio = ninguém cobre;
@@ -1552,8 +1593,8 @@ export interface KanbanColunas {
   censos_processados?: KanbanTarefa[]
   aguardando_aprovacao?: KanbanTarefa[]
   // Aba Acompanhamento (13/11/2026). Ausentes com o backend antigo.
-  negociacao?: KanbanTarefa[]
-  aguardando_aceite?: KanbanTarefa[]
+  prorrogacao_pausada?: KanbanTarefa[]
+  evento_adverso?: KanbanTarefa[]
   homecare?: KanbanTarefa[]
 }
 
@@ -2124,6 +2165,13 @@ export interface TimelineEvento {
   /** False: hospital fora do escopo do usuário; a passagem vem só resumida e
    *  a ficha de lá não abre. */
   acessivel?: boolean
+  /** Documento da anotação (COMENTARIO, 29/12/2026): o nome para a tela e o
+   *  evento que o baixa. Ausentes na anotação sem documento. */
+  anexo_nome?: string | null
+  evento_id?: number | null
+  /** A anotação que quem abriu a ficha pode excluir (29/12/2026, chamado #35):
+   *  quem escreveu, a coordenação ou o administrador. Vem com `evento_id`. */
+  pode_excluir?: boolean
   /** O relatório que o evento mostra (RELATORIO e TROCA_ACOMODACAO, 08/10/2026):
    *  o clique abre a ficha dele. Ausente nos eventos antigos. */
   relatorio_id?: number | null

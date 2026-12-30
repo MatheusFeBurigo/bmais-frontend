@@ -6,7 +6,7 @@
 //
 // Para adicionar uma regra: inclua a screen em BLOQUEADAS[role]. Papéis sem
 // entrada (ou role null) veem tudo por padrão.
-import type { UserRole } from '../types/api'
+import type { TipoTecnico, UserRole } from '../types/api'
 
 // Identificador estável de cada tela navegável (independe da rota/label).
 export type Screen =
@@ -52,8 +52,9 @@ const BLOQUEADAS: Partial<Record<UserRole, readonly Screen[]>> = {
   // ("ela também faz parte da minha equipe e preciso poder gerar uma tarefa
   // para ela"), com as ações do técnico ou do administrativo (ACOES).
   // Envio de censos liberado em 02/10/2026 (ROLES_ENVIO_CENSO no backend).
+  // O técnico abre também o Painel do Gestor, com os hospitais dele (29/12/2026).
   coordenador_administrativo: ['diretoria', 'gestor', 'equipe', 'configuracoes', 'logs'],
-  coordenador_tecnico: ['diretoria', 'gestor', 'equipe', 'configuracoes', 'logs'],
+  coordenador_tecnico: ['diretoria', 'equipe', 'configuracoes', 'logs'],
 }
 
 // Módulo 2 (Auditores, Fechamentos, Ausências e Agenda de serviços) e as ações
@@ -69,9 +70,10 @@ const EXCLUSIVAS: Partial<Record<Screen, readonly UserRole[]>> = {
   // Diretoria e Gestor: o cargo MAIS o admin, que vê todas as telas (voltou em
   // 27/09/2026, depois de ficar fora desde 23/09). Allowlist, e não BLOQUEADAS,
   // para nenhum papel novo herdar estas telas por omissão. Espelha
-  // ROLES_TELA_DIRETORIA/GESTOR no backend.
+  // ROLES_TELA_DIRETORIA/GESTOR no backend. O coordenador técnico entra no Gestor
+  // desde 29/12/2026, e o backend recorta os números pelos hospitais dele.
   diretoria: ['diretor', 'admin'],
-  gestor: ['gestor', 'diretor', 'admin'],
+  gestor: ['gestor', 'diretor', 'admin', 'coordenador_tecnico'],
   kanban: ['administrativo', 'tecnico', 'coordenador_administrativo', 'coordenador_tecnico',
            'admin', 'analista', 'gestor'],
   // Operações (ex-Equipe): administrador e analista interno. Nem o diretor entra
@@ -285,13 +287,33 @@ export type AcaoProtegida = 'registrarRelatorio' | 'criarConvenio' | 'agendarVis
   | 'criarPendencia' | 'excluirPacientesDaOperadora' | 'pedirAutorizacaoRelatorio'
   | 'gerirDocumentosAuditor' | 'gerirFechamentos' | 'decidirAusencias' | 'registrarComentario'
 
+// O que muda a ficha do paciente. O Técnico 2 (Contas) não faz nada disto: nos
+// hospitais próprios ele registra apenas anotações (29/12/2026, chamados #40 e
+// #41). Bloco 2 e envio de censo não olham o tipo do técnico. Espelha
+// `altera_ficha` dos guards no backend (interface/authz.py, domain/tipo_tecnico.py).
+const ACOES_DA_FICHA = [
+  'registrarRelatorio', 'aprovarRelatorio', 'pedirAutorizacaoRelatorio', 'agendarVisita',
+  'atribuirCid', 'darAlta', 'controlarProrrogacao', 'leitoHomecare',
+  'vincularPessoa',
+] as const satisfies readonly AcaoProtegida[]
+export type AcaoDaFicha = typeof ACOES_DA_FICHA[number]
+
+/** True para o Técnico 2 (Contas), que na ficha só registra anotação. */
+export function soRegistraAnotacao(role: UserRole | null, tipo: TipoTecnico | null | undefined): boolean {
+  return role === 'tecnico' && tipo === 'contas'
+}
+
 /** True se o papel pode executar a ação. `role` null/desconhecido NÃO libera:
- *  ação sensível exige papel resolvido (diferente de `podeVer`, que é permissivo). */
-export function podeExecutar(role: UserRole | null, acao: AcaoProtegida): boolean {
+ *  ação sensível exige papel resolvido (diferente de `podeVer`, que é permissivo).
+ *  As ações da ficha pedem também `soAnota` (do `useAuth`). */
+export function podeExecutar(role: UserRole | null, acao: AcaoDaFicha, soAnota: boolean): boolean
+export function podeExecutar(role: UserRole | null, acao: Exclude<AcaoProtegida, AcaoDaFicha>): boolean
+export function podeExecutar(role: UserRole | null, acao: AcaoProtegida, soAnota = false): boolean {
   if (!role || PROFISSIONAL.has(role)) return false
   // Perfil de observação não executa ação alguma — vale para as ações atuais e
   // para as futuras, sem precisar excluí-lo de cada allowlist.
   if (SOMENTE_LEITURA.has(role)) return false
+  if (soAnota && (ACOES_DA_FICHA as readonly AcaoProtegida[]).includes(acao)) return false
   return ACOES[acao].includes(role)
 }
 
@@ -356,7 +378,7 @@ export function rotaChamados(role: UserRole | null): string {
 /** True se o relatório que o papel registra espera a aprovação do técnico: quem
  *  aprova escreve direto; os demais mandam para a fila de aprovação. */
 export function precisaAprovacao(role: UserRole | null): boolean {
-  return !podeExecutar(role, 'aprovarRelatorio')
+  return !podeExecutar(role, 'aprovarRelatorio', false)
 }
 
 /** True se o papel abre a ficha completa do paciente ("Detalhes"). O analista

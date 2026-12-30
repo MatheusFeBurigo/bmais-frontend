@@ -3,7 +3,7 @@
 // Tudo aqui é o componente REAL da tela, alimentado com um período fictício:
 // os indicadores (KpiCard), as pastilhas de operadora, o campo Hospital, os filtros ativos, o
 // cartão de fluxo com os dois gráficos, as médias da janela, os gráficos de
-// permanência, hospital e região, e a tabela de pacientes. Se a tela mudar, a
+// permanência, hospital e estado, e a tabela de pacientes. Se a tela mudar, a
 // réplica muda junto.
 //
 // Este arquivo puxa o Chart.js. Por isso o módulo do Gestor o carrega sob
@@ -16,7 +16,7 @@ import { ChipsAtivos, OperadoraPills } from '../gestor/FiltrosBar'
 import FluxoCard from '../gestor/FluxoCard'
 import MediasJanelaCard from '../gestor/MediasJanelaCard'
 import TabelaPacientes from '../gestor/TabelaPacientes'
-import { FaixasDonut, HospBar, RegBar } from '../gestor/charts'
+import { EstadoBar, FaixasDonut, HospBar } from '../gestor/charts'
 import { Marcado } from './replica'
 import { Topo } from './exemplosOperacao'
 
@@ -77,10 +77,10 @@ const M: GestorMetrics = {
     { key: 'sulamerica', nome: 'SulAmérica', internados: 15, altas: 1, hospitais: 1 },
   ],
   por_hospital: HOSPITAIS,
-  por_regiao: [
-    { key: 'Campinas', nome: 'Campinas', internados: 42, altas: 4 },
-    { key: 'SP - Zona Sul', nome: 'SP - Zona Sul', internados: 27, altas: 1 },
-    { key: 'SP - Zona Oeste', nome: 'SP - Zona Oeste', internados: 19, altas: 0 },
+  por_estado: [
+    { key: 'SP', nome: 'São Paulo', internados: 42, altas: 4 },
+    { key: 'RJ', nome: 'Rio de Janeiro', internados: 27, altas: 1 },
+    { key: 'BA', nome: 'Bahia', internados: 19, altas: 0 },
   ],
   pacientes_dia: PACIENTES,
 }
@@ -171,7 +171,7 @@ export function ReplicaFluxo({ aberto }: { aberto: boolean }) {
 }
 
 /** Operadora escolhida, filtros ativos e os gráficos de permanência, hospital
- *  e região, com o Hospital Santa Clara selecionado. */
+ *  e estado, com o Hospital Santa Clara selecionado. */
 export function ReplicaFiltros() {
   return (
     <>
@@ -193,9 +193,9 @@ export function ReplicaFiltros() {
           <div style={{ height: 240 }}><HospBar m={M} selKey="santa_clara" onHosp={nada} /></div>
         </div>
         <div className="chart-card">
-          <div className="chart-title">Internados por região</div>
+          <div className="chart-title">Internados por estado</div>
           <div className="chart-hint">Clique numa barra para filtrar; clique de novo para desfazer</div>
-          <div style={{ height: 240 }}><RegBar m={M} selNome="" onReg={nada} /></div>
+          <div style={{ height: 240 }}><EstadoBar estados={M.por_estado ?? []} selUf="" onEstado={nada} /></div>
         </div>
       </div>
     </>

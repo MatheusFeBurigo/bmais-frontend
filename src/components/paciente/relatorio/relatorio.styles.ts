@@ -54,7 +54,8 @@ export const estilosRelatorio = `
 .rr-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:end}
 .rr-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:end}
 .rr-g-topo{align-items:start}
-.rr-g-evento{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:end}
+.rr-g-evento{display:grid;grid-template-columns:150px minmax(0,1fr) 260px;gap:16px;align-items:end}
+.rr-g-evento-valor{grid-column:3}
 .rr-pilha{display:grid;gap:18px}
 .rr-campo{min-width:0;display:block}
 .rr-campo .bm-input{width:100%;min-width:0}
@@ -132,6 +133,6 @@ export const estilosRelatorio = `
 @media (max-width:620px){
   .rr-g2,.rr-g3,.rr-g-evento{grid-template-columns:minmax(0,1fr)}
   .rr-lista-entrada,.rr-lista-linha{grid-template-columns:minmax(0,1fr) !important}
-  .rr-resto,.rr-linha,.rr-dupla,.rr-mov-cancelar{grid-column:auto}
+  .rr-resto,.rr-linha,.rr-dupla,.rr-mov-cancelar,.rr-g-evento-valor{grid-column:auto}
 }
 `

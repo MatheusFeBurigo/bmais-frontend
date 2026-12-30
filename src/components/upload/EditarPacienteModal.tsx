@@ -328,7 +328,7 @@ export function EditarPacienteModal({ paciente, operadoras = [], onFechar, onSal
         concluir()
         return
       }
-      const resposta = await editarInternacao(paciente.id, mudancas)
+      const resposta = await editarInternacao(paciente.id, mudancas, true)
       // O backend responde 200 com `atualizado: false` quando NADA foi gravado
       // (o diff dele ficou vazio: o valor enviado é igual ao que já está lá).
       // Tratar isso como sucesso fechava a modal e marcava o alerta como

@@ -81,24 +81,26 @@ export const COLUNAS: ColunaKanban[] = [
   // O paciente em dia também aparece aqui, e o que está sem relatório segue
   // também na fila; por isso não fica ao lado de "Sem relatório".
   {
-    key: 'negociacao',
-    titulo: 'Negociação',
-    descricao: 'Internados com negociação (folha rosa) num relatório aprovado, já com a resposta do hospital ou sem aceite informado',
+    // 29/12/2026 (chamado #26): no lugar de "Negociação".
+    key: 'prorrogacao_pausada',
+    titulo: 'Prorrogação Pausada',
+    descricao: 'Todos os pacientes com a prorrogação pausada, internados ou de alta. As altas ficam no fim',
     cor: 'var(--rosa)',
     corBg: 'var(--rosa-bg)',
   },
   {
-    key: 'aguardando_aceite',
-    titulo: 'Aguardando aceite',
-    descricao: 'A negociação mais recente ainda espera o aceite do hospital. A que espera há mais tempo vem primeiro',
+    // 29/12/2026 (chamado #27): no lugar de "Aguardando aceite".
+    key: 'evento_adverso',
+    titulo: 'Eventos Adversos',
+    descricao: 'Todos os pacientes com evento adverso num relatório aprovado, internados ou de alta. As altas ficam no fim',
     cor: 'var(--warning)',
     corBg: 'var(--warning-bg)',
   },
   {
-    // 13/11/2026: o home care saiu da alta e é registrado no relatório.
+    // 29/12/2026 (chamado #34): no lugar de "Home care".
     key: 'homecare',
-    titulo: 'Home care',
-    descricao: 'Internados com home care registrado num relatório aprovado. O registro mais recente vem primeiro',
+    titulo: 'Desospitalização solicitada',
+    descricao: 'Todos os pacientes com solicitação de desospitalização num relatório aprovado, internados ou de alta. O registro mais recente vem primeiro, e as altas ficam no fim',
     cor: 'var(--success)',
     corBg: 'var(--success-bg)',
   },
@@ -107,7 +109,7 @@ export const COLUNAS: ColunaKanban[] = [
 const CHAVES_CENSO: KanbanColuna[] = [
   'censos_atrasados', 'aguardando_retorno', 'aguardando_censo', 'censos_processados',
 ]
-const CHAVES_ACOMPANHAMENTO: KanbanColuna[] = ['negociacao', 'aguardando_aceite', 'homecare']
+const CHAVES_ACOMPANHAMENTO: KanbanColuna[] = ['prorrogacao_pausada', 'evento_adverso', 'homecare']
 
 /** As colunas de paciente (a fila do técnico e a aprovação de relatório, no
  *  mesmo quadro), as de censo (do administrativo) e as de acompanhamento. */
@@ -116,8 +118,8 @@ export const COLUNAS_PACIENTE = COLUNAS.filter(
 export const COLUNAS_CENSO = COLUNAS.filter((c) => CHAVES_CENSO.includes(c.key))
 export const COLUNAS_ACOMPANHAMENTO = COLUNAS.filter((c) => CHAVES_ACOMPANHAMENTO.includes(c.key))
 
-/** Coluna de acompanhamento: a ordem é a do servidor (data da prorrogação ou
- *  do aceite), não a prioridade do relatório. */
+/** Coluna de acompanhamento: a ordem é a do servidor, não a prioridade do
+ *  relatório. */
 export function ehColunaAcompanhamento(key: KanbanColuna | undefined): boolean {
   return key != null && CHAVES_ACOMPANHAMENTO.includes(key)
 }

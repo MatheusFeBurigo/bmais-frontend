@@ -31,11 +31,11 @@ export function RodapeAprovacao({ relatorio: rel, internacaoId, nomePaciente, on
   /** Abre a modal do relatório já preenchida, para corrigir. */
   onCorrigir?: () => void
 }) {
-  const { role } = useAuth()
+  const { role, soAnota } = useAuth()
   const aprovar = useAprovarRelatorio()
   const [erro, setErro] = useState<string | null>(null)
 
-  const podeAprovar = podeExecutar(role, 'aprovarRelatorio') && !ehSomenteLeitura(role)
+  const podeAprovar = podeExecutar(role, 'aprovarRelatorio', soAnota) && !ehSomenteLeitura(role)
   if (rel.aprovacao !== 'pendente' || !podeAprovar) return null
 
   function onAprovar() {

@@ -18,12 +18,12 @@ export const queryKeys = {
 
   diretoria: () => ['diretoria'] as const,
 
-  gestor: (data: string, operadora: string, hospital: string, regiao: string, janela: string,
+  gestor: (data: string, operadora: string, hospital: string, estado: string, janela: string,
            inicio: string, fim: string) =>
-    ['gestor', data, operadora, hospital, regiao, janela, inicio, fim] as const,
-  gestorPacientes: (data: string, operadora: string, hospital: string, regiao: string, inicio: string, fim: string,
+    ['gestor', data, operadora, hospital, estado, janela, inicio, fim] as const,
+  gestorPacientes: (data: string, operadora: string, hospital: string, estado: string, inicio: string, fim: string,
                     faixa: string, situacao: string, limite: number | null) =>
-    ['gestor', 'pacientes', data, operadora, hospital, regiao, inicio, fim, faixa, situacao, limite] as const,
+    ['gestor', 'pacientes', data, operadora, hospital, estado, inicio, fim, faixa, situacao, limite] as const,
 
   configuracoes: (op: string, hospital: string) =>
     ['configuracoes', op, hospital] as const,

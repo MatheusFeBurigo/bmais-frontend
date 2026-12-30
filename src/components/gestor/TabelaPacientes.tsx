@@ -6,12 +6,12 @@ import { COR } from './gestor.styles'
 import { identificacaoPaciente } from '../../lib/texto'
 import { rotuloMotivoAlta } from '../../lib/motivoAlta'
 import { dataBR } from '../../lib/datas'
-import { resumoHomecare } from '../../lib/altaHomecare'
+import { quandoSolicitada, resumoHomecare } from '../../lib/altaHomecare'
 import { ACEITES_FOLHA_ROSA } from '../paciente/SecaoFolhaRosa'
 import { VerMais } from '../kanban/VerMais'
 
-/** Prorrogação, negociação e home care do paciente, uma linha cada, abaixo da
- *  situação (12/11/2026; home care em 13/11): é o que os filtros de situação
+/** Prorrogação, negociação e desospitalização do paciente, uma linha cada, abaixo da
+ *  situação (12/11/2026; a última em 13/11): é o que os filtros de situação
  *  recortam. */
 function SituacaoExtra({ p }: { p: PacienteDia }) {
   const pr = p.prorrogacao
@@ -35,7 +35,7 @@ function SituacaoExtra({ p }: { p: PacienteDia }) {
       )}
       {p.homecare && (
         <div className="sit-linha" title={resumoHomecare(p.homecare)}>
-          Home care{p.homecare.data_visita ? ` desde a visita de ${dataBR(p.homecare.data_visita).slice(0, 5)}` : ''}
+          Desospitalização {quandoSolicitada(p.homecare)}
         </div>
       )}
       {neg?.aceite && (
@@ -91,7 +91,8 @@ export default function TabelaPacientes({
                   <>
                     <Badge variant="success" dot>Alta</Badge>
                     {/* O motivo da alta (homecare, óbito...). A do censo ainda chega sem. */}
-                    <div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)', marginTop: 3 }}>
+                    <div className="truncate" title={rotuloMotivoAlta(p.motivo_alta) ?? undefined}
+                      style={{ maxWidth: 220, fontSize: 'var(--t-sm)', color: 'var(--muted)', marginTop: 3 }}>
                       {rotuloMotivoAlta(p.motivo_alta) ?? 'Não informado'}
                     </div>
                   </>

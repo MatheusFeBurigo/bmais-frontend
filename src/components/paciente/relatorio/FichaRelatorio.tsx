@@ -1,7 +1,7 @@
 // Ficha do relatório (08/10/2026): o que foi preenchido, só para ler. Abre ao
 // clicar num relatório na timeline (ou no card Relatórios da ficha). Segue as
 // seções da modal "Registrar relatório", na mesma ordem (Visita, Quadro
-// clínico, Quadro de internação, No período, Prorrogação, Home care: as
+// clínico, Quadro de internação, No período, Prorrogação, Desospitalização: as
 // obrigatórias primeiro, desde 20/10/2026), mas só mostra o que tem conteúdo,
 // em listas e tabelas simples.
 //
@@ -18,13 +18,14 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
-import { podeVerFichaPaciente } from '../../../auth/permissions'
+import { podeExecutar, podeVerFichaPaciente } from '../../../auth/permissions'
 import { useInternacaoRelatorios } from '../../../hooks/useInternacao'
 import { dataBR, dataHora, diariasNoPeriodo } from '../../../lib/datas'
+import { negociacaoDoEvento, rotuloNegociacaoEvento, rotuloValor, temValor } from '../../../lib/negociacaoEvento'
 import { CARATER, TIPOS_ALTO_CUSTO, TIPOS_INTERNACAO, rotulo } from '../../../lib/relatorioDetalhes'
-import { ALIMENTACAO, CONSCIENCIA, MOBILIZACAO, OXIGENIOTERAPIA } from '../../../lib/altaHomecare'
+import { itensHomecare } from '../../../lib/altaHomecare'
 import { baixarAnexoRelatorio } from '../../../services/internacao.service'
-import type { HomecareRelatorio, RelatorioItem } from '../../../types/api'
+import type { RelatorioItem } from '../../../types/api'
 import { GerarRelatorioProrrogacao } from '../../porto/GerarRelatorioProrrogacao'
 import { AutorChip } from '../../StatusBadge'
 import { LoadingState, Modal, Spinner } from '../../ui'
@@ -59,6 +60,8 @@ const estilos = `
 .fx-texto{font-size:var(--t-sm);color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}
 .fx-cid{font-family:var(--font-mono);font-weight:700;color:var(--primary);margin-right:6px}
 .fx-vazio{font-size:var(--t-sm);color:var(--muted)}
+.fx-excluir{color:var(--danger)}
+.fx-excluir:hover:not(:disabled){background:var(--danger-bg);border-color:var(--danger-bg-2);color:var(--danger-2)}
 .fx-anexo{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}
 .fx-anexo-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--t-sm);color:var(--ink)}
 @media print{
@@ -151,25 +154,6 @@ function Anexo({ r }: { r: RelatorioItem }) {
   )
 }
 
-const simNao = (v?: boolean | null) => (v == null ? '' : v ? 'Sim' : 'Não')
-const rotHc = (lista: readonly { key: string; label: string }[], key?: string | null) =>
-  lista.find((x) => x.key === key)?.label ?? key ?? ''
-
-/** As respostas de home care (13/11/2026), na ordem da modal. */
-function homecareItens(h: HomecareRelatorio): [string, ReactNode][] {
-  return [
-    ['Home care solicitado', simNao(h.solicitado)],
-    ['Oxigenioterapia', rotHc(OXIGENIOTERAPIA, h.oxigenioterapia)],
-    ['Mobilização', rotHc(MOBILIZACAO, h.mobilizacao)],
-    ['Nível de consciência', rotHc(CONSCIENCIA, h.consciencia)],
-    ['Acesso venoso', simNao(h.acesso_venoso)],
-    ['Traqueostomia', simNao(h.traqueostomia)],
-    ['Curativo', simNao(h.curativo)],
-    ['Ostomias', simNao(h.ostomias)],
-    ['Alimentação', (h.alimentacao ?? []).map((a) => rotHc(ALIMENTACAO, a)).join(', ')],
-  ]
-}
-
 /** As seções preenchidas do relatório, na ordem da modal de registro. Leva os
  *  estilos junto: a folha de impressão também a usa (sem as ações). */
 export function ConteudoRelatorio({ r, acaoProrrogacao }: {
@@ -249,7 +233,11 @@ export function ConteudoRelatorio({ r, acaoProrrogacao }: {
               <Dados itens={[
                 ['Data', d(det.evento_adverso.data)],
                 ['O que aconteceu', det.evento_adverso.descricao, true],
-                ['Negociação', det.evento_adverso.negociacao_finalizada ? 'Finalizada' : ''],
+                ['Negociação', det.evento_adverso.negociacao_finalizada
+                  ? rotuloNegociacaoEvento(negociacaoDoEvento(true, det.evento_adverso.negociacao_resultado)) : ''],
+                ['Valor do desconto / glosa', temValor(negociacaoDoEvento(
+                  det.evento_adverso.negociacao_finalizada, det.evento_adverso.negociacao_resultado))
+                  ? rotuloValor(det.evento_adverso.negociacao_valor) : ''],
               ]} />
             </>
           )}
@@ -292,10 +280,10 @@ export function ConteudoRelatorio({ r, acaoProrrogacao }: {
       )}
 
       {det.homecare && (
-        <Secao titulo="Home care">
-          {homecareItens(det.homecare).some(([, v]) => v !== '')
-            ? <Dados itens={homecareItens(det.homecare)} />
-            : <div className="fx-vazio">Registrado, sem respostas.</div>}
+        <Secao titulo="Solicitação de Desospitalização">
+          {itensHomecare(det.homecare).some(([, v]) => v)
+            ? <Dados itens={itensHomecare(det.homecare)} />
+            : <div className="fx-vazio">Solicitada, sem mais informações.</div>}
         </Secao>
       )}
 
@@ -350,11 +338,13 @@ export function FichaRelatorio({ internacaoId, alvo, onFechar, sobreposta, acoes
     onDecidido: (aviso: string) => void
     /** Editar o pendente antes de aprovar (20/10/2026). */
     onCorrigir?: (r: RelatorioItem) => void
+    /** Excluir o duplicado (29/12/2026, chamado #35), por quem aprova relatórios. */
+    onExcluir?: (r: RelatorioItem) => void
   }
 }) {
   const relatorios = useInternacaoRelatorios(internacaoId)
   const navigate = useNavigate()
-  const { role } = useAuth()
+  const { role, soAnota } = useAuth()
   const r = relatorios.data ? acharRelatorio(relatorios.data.relatorios, alvo) : undefined
   const titulo = r?.data_visita ? `Relatório de ${dataBR(r.data_visita)}` : 'Relatório'
   // A folha fica na rota da ficha do paciente, com o mesmo acesso dela.
@@ -370,6 +360,11 @@ export function FichaRelatorio({ internacaoId, alvo, onFechar, sobreposta, acoes
                          title="Abrir a folha do relatório para imprimir ou salvar em PDF"
                          onClick={() => navigate(`/paciente/${internacaoId}/relatorio/${r.id}`)}>
                    Imprimir ou PDF
+                 </button>
+               )}
+               {acoes?.onExcluir && r && podeExecutar(role, 'aprovarRelatorio', soAnota) && (
+                 <button type="button" className="btn btn-outline fx-excluir" onClick={() => acoes.onExcluir?.(r)}>
+                   Excluir
                  </button>
                )}
                {acoes && r && (

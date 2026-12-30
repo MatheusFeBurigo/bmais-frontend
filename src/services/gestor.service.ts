@@ -6,7 +6,8 @@ export interface GestorParams {
   data?: string
   operadora?: string
   hospital?: string
-  regiao?: string
+  /** Sigla (SP), do clique em Internados por estado. */
+  estado?: string
   /** Janela do gráfico de fluxo: '30d' | '90d' | '6m' | '1a'. */
   janela?: string
   /** Intervalo (ambos) — ancora o painel no período do bucket clicado no
@@ -29,8 +30,8 @@ function consulta(valores: Record<string, string | number | null | undefined>): 
   return qs.toString()
 }
 
-const PARAMS = ({ data, operadora, hospital, regiao, inicio, fim }: GestorParams) =>
-  ({ data, operadora, hospital, regiao, inicio, fim })
+const PARAMS = ({ data, operadora, hospital, estado, inicio, fim }: GestorParams) =>
+  ({ data, operadora, hospital, estado, inicio, fim })
 
 /** Métricas de fluxo + opções de filtro num único payload ({ metrics, filtros }), sem a
  *  lista de pacientes: num mês da produção ela sozinha passava de 7 MB. */

@@ -49,8 +49,8 @@ export function CampoCidRelatorio({ form, rotulo = 'CID', selecao }: {
   const sel: SelecaoCid = selecao ?? {
     escolhidos: form.cids, adicionar: form.adicionarCid, remover: form.removerCid,
   }
-  const { role } = useAuth()
-  const podeNovo = podeExecutar(role, 'atribuirCid')
+  const { role, soAnota } = useAuth()
+  const podeNovo = podeExecutar(role, 'atribuirCid', soAnota)
   const doPaciente = useListaCidsPaciente(form.internacaoId).data?.cids
   const [texto, setTexto] = useState('')
   const [aberto, setAberto] = useState(false)

@@ -63,7 +63,8 @@ export function CampoFicha({
   }
 
   return (
-    <div style={{ gridColumn: `span ${span}` }} className={classe}>
+    // minWidth 0: sem ele o texto comprido alarga a coluna em vez de ser cortado.
+    <div style={{ gridColumn: `span ${span}`, minWidth: 0 }} className={classe}>
       <div className="uppercase t-muted campo-lbl" style={ROTULO}>{label}</div>
       <div
         className={`campo-box${mono ? ' mono' : ''}`}

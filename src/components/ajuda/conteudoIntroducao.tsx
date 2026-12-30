@@ -2,6 +2,7 @@
 // Transversais — valem para todos os papéis.
 import { useAuth } from '../../auth/AuthContext'
 import { ACOES_NO_PAINEL } from '../../lib/recursos'
+import type { UserRole } from '../../types/api'
 import { Callout, Key, Metric, Metrics, Nao, Sim, SoGestao, Tabela } from './blocos'
 import { useLeAlemDoMenu, useVeTodosOsPerfis } from './acessoAjuda'
 import { modulosVisiveis } from './catalogo'
@@ -214,13 +215,14 @@ const PAPEIS_MATRIZ = [
 // Uma letra por papel, na ordem de PAPEIS_MATRIZ: S = tem acesso, N = não tem.
 // Os dois coordenadores têm colunas próprias (13/11/2026): só o técnico abre
 // Aprovações (EXCLUSIVAS.aprovacoes em auth/permissions.ts).
-const TELAS_MATRIZ: { tela: string; acesso: string; gestao?: boolean }[] = [
+// `tambem`: o papel que lê a linha de gestão porque também abre a tela.
+const TELAS_MATRIZ: { tela: string; acesso: string; gestao?: boolean; tambem?: UserRole }[] = [
   { tela: 'Painel Operacional', acesso: 'SSSSSSS' },
   { tela: 'Ficha do Paciente', acesso: 'SSSSNSS' },
   { tela: 'Tarefas', acesso: 'SSSNSSS' },
   { tela: 'Envio de Censos', acesso: 'SSSSNSS' },
   { tela: 'Dashboard da Diretoria', acesso: 'NNNSNNN', gestao: true },
-  { tela: 'Painel do Gestor', acesso: 'NNSSNNN', gestao: true },
+  { tela: 'Painel do Gestor', acesso: 'NNSSNSN', gestao: true, tambem: 'coordenador_tecnico' },
   { tela: 'Distribuição de tarefas', acesso: 'NNSNNSS' },
   { tela: 'Aprovações', acesso: 'NNSNNSN' },
   { tela: 'Configurações', acesso: 'NNSSNNN' },
@@ -233,11 +235,12 @@ const TELAS_MATRIZ: { tela: string; acesso: string; gestao?: boolean }[] = [
 
 function MatrizTelas() {
   const todos = useVeTodosOsPerfis()
+  const { role } = useAuth()
   const colunas = PAPEIS_MATRIZ
     .map((p, i) => ({ ...p, i }))
     .filter((p) => todos || !('gestao' in p))
   const linhas = TELAS_MATRIZ
-    .filter((t) => todos || !t.gestao)
+    .filter((t) => todos || !t.gestao || t.tambem === role)
     // Sem as colunas de gestão, uma tela que só a gestão abre viraria uma
     // linha inteira de "sem acesso", que não informa nada.
     .filter((t) => colunas.some((c) => t.acesso[c.i] === 'S'))
@@ -284,7 +287,9 @@ export function ModuloNavegacao() {
             relatórios,{ACOES_NO_PAINEL ? ' agenda as visitas,' : ''} informa os CIDs do paciente
             e dá alta a quem já saiu. Aprova o relatório do auditor externo, ou o corrige e salva para
             depois ou já aprova. Trabalha no Painel Operacional, nas Tarefas e no Envio de
-            Censos.</td>
+            Censos. O <strong>Técnico 1 (Concorrente)</strong> faz tudo isso; o{' '}
+            <strong>Técnico 2 (Contas)</strong> registra apenas anotações na ficha do paciente. Os
+            dois consultam os pacientes de todos os hospitais.</td>
         </tr>
         <tr>
           <Key>Operacional</Key>
@@ -324,7 +329,7 @@ export function ModuloNavegacao() {
             tarefas e define quais hospitais cada um cobre. Também é da equipe: tem Tarefas e as
             ações do técnico, inclusive aprovar e editar o relatório do auditor externo e mexer nos
             CIDs, e envia censos. Decide, em Aprovações, os pedidos de relatório de paciente fora
-            da área.</td>
+            da área, e acompanha os hospitais dele no Painel do Gestor.</td>
         </tr>
         <tr>
           <Key>Coordenador operacional</Key>
@@ -344,9 +349,9 @@ export function ModuloNavegacao() {
       <MatrizTelas />
       <p className="aj-legend"><Sim /> tem acesso <Nao /> sem acesso</p>
       <p>
-        Os dois coordenadores abrem as mesmas telas, com uma exceção:{' '}
+        Os dois coordenadores abrem as mesmas telas, com duas exceções, só do coordenador técnico:{' '}
         <strong>Aprovações</strong>, onde se decidem os pedidos de relatório de paciente fora da
-        área, é só do coordenador técnico. O que mais os separa está dentro das telas: a equipe que
+        área, e o <strong>Painel do Gestor</strong>, com os hospitais dele. O que mais os separa está dentro das telas: a equipe que
         cada um acompanha e as ações que tem, explicadas em <strong>Coordenadores</strong>, mais
         abaixo.
       </p>
@@ -355,7 +360,7 @@ export function ModuloNavegacao() {
         <Callout tipo="rule" titulo="Telas de decisão seguem o cargo">
           O Dashboard da Diretoria e o Painel do Gestor acompanham desempenho de operadora e fluxo
           de internações, e por isso alcançam apenas <strong>a diretoria e, no caso do Gestor, a
-          gestão</strong>. Quem mantém os cadastros não é, por isso, destinatário da informação
+          gestão e o coordenador técnico</strong>, que vê só os hospitais dele. Quem mantém os cadastros não é, por isso, destinatário da informação
           gerencial.
         </Callout>
       </SoGestao>

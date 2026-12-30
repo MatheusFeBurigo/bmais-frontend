@@ -221,6 +221,7 @@ const PERFIL_KEY = 'bmais_perfil'
 export interface PerfilSalvo {
   username: string | null
   role: string | null
+  tipo_tecnico?: string | null
 }
 
 export function getPerfil(): PerfilSalvo | null {
@@ -228,7 +229,7 @@ export function getPerfil(): PerfilSalvo | null {
   if (!raw) return null
   try {
     const p = JSON.parse(raw) as PerfilSalvo
-    return { username: p.username ?? null, role: p.role ?? null }
+    return { username: p.username ?? null, role: p.role ?? null, tipo_tecnico: p.tipo_tecnico ?? null }
   } catch {
     return null
   }

@@ -1,15 +1,15 @@
 // Contas da aba "Acompanhamento" do Painel do Gestor (13/11/2026, pedido do
 // usuário: "uma parte gráfica somente para os pacientes de prorrogação, home
 // care e etc."). Tudo sai de `pacientes_dia`, que já traz a prorrogação, a
-// negociação (folha rosa) e o home care de cada paciente: nada novo no backend.
+// negociação (folha rosa) e a desospitalização de cada paciente: nada novo no backend.
 // Funções puras; a tela só desenha.
 import type { PacienteDia } from '../../types/api'
 import { SITUACOES, type SituacaoFiltro } from './gestor.model'
-import { ALIMENTACAO, CONSCIENCIA, OXIGENIOTERAPIA } from '../../lib/altaHomecare'
+import { MOTIVOS_SOLICITACAO, TIPOS_SOLICITACAO, tipoSolicitacao } from '../../lib/altaHomecare'
 
 /** Cores das três situações nos gráficos. Validadas juntas (luminosidade,
  *  croma, daltonismo e contraste no branco): azul, rosa e verde. O rosa é o da
- *  folha rosa. O verde é o mesmo `--success` do KPI de home care. */
+ *  folha rosa. O verde é o mesmo `--success` do KPI de desospitalização. */
 export const COR_SITUACAO = {
   prorrogacao: '#1A5DA8',
   negociacao: '#D04A7E',
@@ -134,66 +134,43 @@ export function resumoNegociacao(lista: PacienteDia[], dia: string): ResumoNegoc
   return r
 }
 
-// ── Home care ────────────────────────────────────────────────────────────
-export interface ItemHomecare {
+// ── Desospitalização ─────────────────────────────────────────────────────
+export interface ItemSolicitacao {
   key: string
   label: string
   total: number
-  /** O que compõe o total, quando há mais de um tipo ("2 O₂ contínuo · 1 BIPAP/CPAP"). */
-  detalhe?: string
 }
 
-export interface ResumoHomecare {
-  /** Todos os pacientes em home care (inclui as altas antigas com o motivo). */
+export interface ResumoDesospitalizacao {
+  /** Todos os pacientes da situação (inclui quem saiu com alta para internação domiciliar). */
   total: number
-  /** Os que têm as respostas do relatório: a base das porcentagens. */
-  comRespostas: number
-  itens: ItemHomecare[]
+  /** Os que têm a solicitação num relatório: a base das porcentagens. */
+  comSolicitacao: number
+  tipos: ItemSolicitacao[]
+  motivos: ItemSolicitacao[]
 }
 
-const rotulo = (lista: readonly { key: string; label: string }[], key: string) =>
-  lista.find((x) => x.key === key)?.label ?? key
-
-function detalhar(contagem: Map<string, number>, lista: readonly { key: string; label: string }[]) {
-  if (contagem.size < 2) return undefined
-  return [...contagem.entries()].sort((a, b) => b[1] - a[1])
-    .map(([k, n]) => `${n} ${rotulo(lista, k)}`).join(' · ')
+/** Quantos pacientes em cada opção, na ordem da lista do relatório. Quem não
+ *  informou aparece no fim, para as linhas somarem o total. */
+function contar(chaves: (string | null)[], opcoes: readonly { key: string; label: string }[]): ItemSolicitacao[] {
+  const total = (k: string | null) => chaves.filter((c) => c === k).length
+  const sem = total(null)
+  return [
+    ...opcoes.map((o) => ({ ...o, total: total(o.key) })),
+    ...(sem > 0 ? [{ key: 'sem', label: 'Não informado', total: sem }] : []),
+  ]
 }
 
-/** O que os pacientes em home care precisam, na ordem das perguntas do
- *  relatório. Só conta o que foi respondido: pergunta em branco não é "não". */
-export function resumoHomecare(lista: PacienteDia[]): ResumoHomecare {
-  const emHc = lista.filter(ehHomecare)
-  const com = emHc.map((p) => p.homecare).filter((h): h is NonNullable<PacienteDia['homecare']> => h != null)
-  const oxi = new Map<string, number>(), cons = new Map<string, number>(), alim = new Map<string, number>()
-  const soma = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1)
-  let solicitado = 0, leito = 0, acesso = 0, traqueo = 0, curativo = 0, ostomias = 0, oxiTotal = 0, consTotal = 0, alimTotal = 0
-  for (const h of com) {
-    if (h.solicitado) solicitado += 1
-    if (h.oxigenioterapia && h.oxigenioterapia !== 'nao') { oxiTotal += 1; soma(oxi, h.oxigenioterapia) }
-    if (h.mobilizacao === 'restrito_leito') leito += 1
-    if (h.consciencia && h.consciencia !== 'lucido') { consTotal += 1; soma(cons, h.consciencia) }
-    if (h.acesso_venoso) acesso += 1
-    if (h.traqueostomia) traqueo += 1
-    if (h.curativo) curativo += 1
-    if (h.ostomias) ostomias += 1
-    const naoOral = (h.alimentacao ?? []).filter((a) => a !== 'oral')
-    if (naoOral.length) { alimTotal += 1; naoOral.forEach((a) => soma(alim, a)) }
-  }
+/** O tipo e o motivo das solicitações de desospitalização (29/12/2026, no lugar do
+ *  que os pacientes em home care precisavam). */
+export function resumoDesospitalizacao(lista: PacienteDia[]): ResumoDesospitalizacao {
+  const todos = lista.filter(ehHomecare)
+  const com = todos.map((p) => p.homecare).filter((h): h is NonNullable<PacienteDia['homecare']> => h != null)
   return {
-    total: emHc.length,
-    comRespostas: com.length,
-    itens: [
-      { key: 'solicitado', label: 'Home care solicitado', total: solicitado },
-      { key: 'oxigenio', label: 'Oxigenioterapia', total: oxiTotal, detalhe: detalhar(oxi, OXIGENIOTERAPIA) },
-      { key: 'leito', label: 'Restrito ao leito', total: leito },
-      { key: 'consciencia', label: 'Consciência alterada', total: consTotal, detalhe: detalhar(cons, CONSCIENCIA) },
-      { key: 'acesso_venoso', label: 'Acesso venoso', total: acesso },
-      { key: 'traqueostomia', label: 'Traqueostomia', total: traqueo },
-      { key: 'curativo', label: 'Curativo', total: curativo },
-      { key: 'ostomias', label: 'Ostomias', total: ostomias },
-      { key: 'alimentacao', label: 'Alimentação por sonda ou parenteral', total: alimTotal, detalhe: detalhar(alim, ALIMENTACAO) },
-    ],
+    total: todos.length,
+    comSolicitacao: com.length,
+    tipos: contar(com.map(tipoSolicitacao), TIPOS_SOLICITACAO),
+    motivos: contar(com.map((h) => h.motivo ?? null), MOTIVOS_SOLICITACAO),
   }
 }
 

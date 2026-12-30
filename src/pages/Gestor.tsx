@@ -16,7 +16,7 @@ import FluxoCard from '../components/gestor/FluxoCard'
 import MediasJanelaCard from '../components/gestor/MediasJanelaCard'
 import TabelaPacientes from '../components/gestor/TabelaPacientes'
 import { SITUACOES } from '../components/gestor/gestor.model'
-import { FaixasDonut, HospBar, OpHospBar, RegBar } from '../components/gestor/charts'
+import { EventosAdversosBar, FaixasDonut, HospBar, LongaPermanenciaBar, EstadoBar, OpHospBar, hospitaisLongaPermanencia } from '../components/gestor/charts'
 
 export default function Gestor() {
   const [drawerId, setDrawerId] = useState<number | null>(null)
@@ -29,6 +29,8 @@ export default function Gestor() {
   const aba = params.get('aba') === 'acompanhamento' ? 'acompanhamento' : 'geral'
   const v = useGestorView(aba)
   const { m, filtros } = v
+  const longa = m ? hospitaisLongaPermanencia(m) : []
+  const eventos = m?.eventos_adversos?.slice(0, 20)
 
   usePageHeader({ title: 'Painel do Gestor', subtitle: v.subtitle })
 
@@ -37,12 +39,12 @@ export default function Gestor() {
       <style>{localStyles}</style>
 
       {/* Acompanhamento (13/11/2026): a parte gráfica só dos pacientes em
-          prorrogação, negociação e home care. */}
+          prorrogação, negociação e desospitalização. */}
       <div className="gestor-abas">
         <Tabs
           tabs={[
             { key: 'geral', label: 'Visão geral' },
-            { key: 'acompanhamento', label: 'Prorrogação, negociação e home care' },
+            { key: 'acompanhamento', label: 'Prorrogação, negociação e desospitalização' },
           ]}
           active={aba}
           onChange={(key) => v.setFiltro({ aba: key === 'acompanhamento' ? key : '' })}
@@ -51,7 +53,7 @@ export default function Gestor() {
 
       {/* Barra de filtro no topo — operadora como pills e hospital num seletor
           (filtros GLOBAIS: refazem a busca, afetando todo o painel). O hospital
-          também vem do clique no gráfico; a região, só do gráfico. */}
+          também vem do clique no gráfico; o estado, só do gráfico. */}
       {m && filtros && (
         <OperadoraPills
           operadoras={filtros.operadoras}
@@ -143,8 +145,8 @@ export default function Gestor() {
             </div>
           )}
 
-          {/* Permanência (donut) + Internados por hospital + por região. */}
-          <div style={{ display: 'grid', gridTemplateColumns: m.por_regiao.length > 1 ? '320px 1fr 1fr' : '320px 1fr', gap: 16, marginBottom: 16 }}>
+          {/* Permanência (donut) + Internados por hospital + por estado. */}
+          <div style={{ display: 'grid', gridTemplateColumns: v.porEstado ? '320px minmax(0,1.7fr) minmax(0,1fr)' : '320px 1fr', gap: 16, marginBottom: 16 }}>
             <div className="chart-card">
               <div className="chart-title">Permanência por período</div>
               <div className="chart-hint">Clique numa faixa para listar os internados dela abaixo</div>
@@ -165,16 +167,50 @@ export default function Gestor() {
                 <HospBar m={m} selKey={v.fHospital} onHosp={(key) => v.setFiltro({ hospital: key === v.fHospital ? '' : key })} />
               </div>
             </div>
-            {m.por_regiao.length > 1 && (
+            {v.porEstado && (
               <div className="chart-card">
-                <div className="chart-title">Internados por região</div>
-                <div className="chart-hint">Clique numa barra para filtrar; clique de novo para desfazer</div>
+                <div className="chart-title">Internados por estado</div>
+                <div className="chart-hint">Clique numa barra para filtrar</div>
                 <div style={{ height: 460 }}>
-                  <RegBar m={m} selNome={v.fRegiao} onReg={(nome) => v.setFiltro({ regiao: nome === v.fRegiao ? '' : nome })} />
+                  <EstadoBar estados={v.porEstado} selUf={v.fEstado} onEstado={(uf) => v.setFiltro({ estado: uf === v.fEstado ? '' : uf })} />
                 </div>
               </div>
             )}
           </div>
+
+          {/* Longa permanência por hospital, logo abaixo de "Internados por hospital"
+              (29/12/2026). Some com o servidor antigo, que não manda a contagem. */}
+          {m.por_hospital.some((h) => h.longa_30 !== undefined) && (
+            <div className="chart-card" style={{ marginBottom: 16 }}>
+              <div className="chart-title">
+                Distribuição de Longa Permanência{v.nomeOpFiltrada && <span style={{ color: 'var(--muted)', fontWeight: 500 }}> · {v.nomeOpFiltrada}</span>}
+              </div>
+              <div className="chart-hint">Internados há 30 dias ou mais, por hospital · clique numa barra para filtrar</div>
+              {longa.length === 0 ? <div className="empty-state">Nenhum internado há 30 dias ou mais</div> : (
+                <div style={{ height: Math.max(110, 40 + longa.length * 22) }}>
+                  <LongaPermanenciaBar hosps={longa} selKey={v.fHospital} onHosp={(key) => v.setFiltro({ hospital: key === v.fHospital ? '' : key })} />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Eventos adversos por hospital, pelo resultado da negociação (29/12/2026). Some
+              com o servidor antigo, que não manda a contagem. */}
+          {eventos && (
+            <div className="chart-card" style={{ marginBottom: 16 }}>
+              <div className="chart-title">
+                Distribuição de Eventos Adversos{v.nomeOpFiltrada && <span style={{ color: 'var(--muted)', fontWeight: 500 }}> · {v.nomeOpFiltrada}</span>}
+              </div>
+              <div className="chart-hint">
+                Pacientes com evento adverso, internados ou de alta{v.periodoAtivo ? ', que passaram pelo período' : ''} · clique numa barra para filtrar
+              </div>
+              {eventos.length === 0 ? <div className="empty-state">Nenhum paciente com evento adverso</div> : (
+                <div style={{ height: Math.max(130, 76 + eventos.length * 24) }}>
+                  <EventosAdversosBar hosps={eventos} onHosp={(key) => v.setFiltro({ hospital: key === v.fHospital ? '' : key })} />
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Rede em atividade por operadora. Só com mais de uma operadora: um
               ranking de um item não compara nada, e a tela já diz de quem é o
@@ -213,7 +249,7 @@ export default function Gestor() {
                 <span className={`pill-faixa${v.faixa === 'altas' ? ' active' : ''}`} onClick={() => v.toggleFaixa('altas')}><span className="faixa-dot" style={{ background: COR.verde }} />Altas</span>
               </div>
             </div>
-            {/* Situação (12/11/2026): prorrogados, negociação e homecare, com o
+            {/* Situação (12/11/2026): prorrogados, negociação e desospitalização, com o
                 total de cada um no período. Recorta a lista junto com a faixa. */}
             <div className="gestor-situacoes" role="group" aria-label="Situação">
               <span className="topbar-lbl">Situação</span>
@@ -231,7 +267,9 @@ export default function Gestor() {
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '10px 16px', borderBottom: '1px solid var(--border)' }}>
                 {(m.altas_por_motivo ?? []).map((a) => (
                   <span key={a.motivo} className="pill-faixa" style={{ cursor: 'default' }}>
-                    {rotuloMotivoAlta(a.motivo) ?? 'Não informado'}
+                    <span className="truncate" style={{ maxWidth: 260 }} title={rotuloMotivoAlta(a.motivo) ?? undefined}>
+                      {rotuloMotivoAlta(a.motivo) ?? 'Não informado'}
+                    </span>
                     <span className="fw-6 mono">{a.total}</span>
                   </span>
                 ))}

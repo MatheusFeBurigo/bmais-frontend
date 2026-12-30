@@ -20,7 +20,7 @@ import { PedirNovaSenhaBotao } from '../equipe/PedirNovaSenha'
 import MenuAcoes, { IconesAcao } from '../MenuAcoes'
 import MultiSelectHospitais from '../MultiSelectHospitais'
 import SeletorOperadoras from '../SeletorOperadoras'
-import { ROLE_DESC, ROLE_LABEL, ROLE_VARIANT, temEscopoHospital, temEscopoOperadora } from '../../lib/usuarioRoles'
+import { ROLE_LABEL, ROLE_VARIANT, temEscopoHospital, temEscopoOperadora, opcoesDeNivel, rotuloDaConta } from '../../lib/usuarioRoles'
 import { PAPEIS_CADASTRO } from './acessoAjuda'
 import { Marcado, ModalReplica } from './replica'
 import { Topo } from './exemplosOperacao'
@@ -382,7 +382,7 @@ export function ReplicaNovoUsuario({ papel, aberta, marcas = {} }: {
   const iAberta = etapas.indexOf(aberta)
   const cab: Record<EtapaUsuario, { titulo: string; icone: ReactNode; resumo: string }> = {
     conta: { titulo: 'Dados de acesso', icone: IconConta, resumo: 'juliana.prado@exemplo.com' },
-    nivel: { titulo: 'Nível de acesso', icone: IconNivel, resumo: iAberta > 1 ? ROLE_LABEL[papel] : 'Escolha um nível' },
+    nivel: { titulo: 'Nível de acesso', icone: IconNivel, resumo: iAberta > 1 ? rotuloDaConta(papel) : 'Escolha um nível' },
     escopo: porOperadora
       ? { titulo: 'Operadoras', icone: IconMaleta, resumo: 'CarePlus' }
       : { titulo: 'Hospitais', icone: IconPino(18), resumo: '2 vínculo(s) de hospital' },
@@ -411,16 +411,19 @@ export function ReplicaNovoUsuario({ papel, aberta, marcas = {} }: {
     nivel: (
       <Marcado n={marcas.papel} bloco>
         <div className="uf-niveis">
-          {PAPEIS_CADASTRO.map((r) => (
-            <label key={r} className={`uf-nivel${papel === r ? ' marcado' : ''}`}>
-              <input type="radio" readOnly checked={papel === r} />
-              <span className="uf-nivel-textos">
-                <span className="uf-nivel-nome">{ROLE_LABEL[r]}</span>
-                <span className="uf-nivel-desc">{ROLE_DESC[r]}</span>
-              </span>
-              <span className="uf-nivel-marca" aria-hidden="true">{papel === r && IconOk}</span>
-            </label>
-          ))}
+          {opcoesDeNivel(PAPEIS_CADASTRO).map((n) => {
+            const marcado = papel === n.role && n.tipo !== 'contas'
+            return (
+              <label key={n.id} className={`uf-nivel${marcado ? ' marcado' : ''}`}>
+                <input type="radio" readOnly checked={marcado} />
+                <span className="uf-nivel-textos">
+                  <span className="uf-nivel-nome">{n.nome}</span>
+                  <span className="uf-nivel-desc">{n.desc}</span>
+                </span>
+                <span className="uf-nivel-marca" aria-hidden="true">{marcado && IconOk}</span>
+              </label>
+            )
+          })}
         </div>
       </Marcado>
     ),

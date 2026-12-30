@@ -10,7 +10,7 @@ export function useGestor(params: GestorParams, ativo = true) {
   return useQuery({
     enabled: ativo,
     queryKey: queryKeys.gestor(
-      params.data ?? '', params.operadora ?? '', params.hospital ?? '', params.regiao ?? '',
+      params.data ?? '', params.operadora ?? '', params.hospital ?? '', params.estado ?? '',
       params.janela ?? '30d', params.inicio ?? '', params.fim ?? '',
     ),
     queryFn: () => fetchGestor(params),
@@ -31,7 +31,7 @@ export function useGestorPacientes(params: GestorParams, recorte: RecorteLista, 
   return useQuery({
     enabled: ativo,
     queryKey: queryKeys.gestorPacientes(
-      params.data ?? '', params.operadora ?? '', params.hospital ?? '', params.regiao ?? '',
+      params.data ?? '', params.operadora ?? '', params.hospital ?? '', params.estado ?? '',
       params.inicio ?? '', params.fim ?? '', recorte.faixa, recorte.situacao, recorte.limite,
     ),
     queryFn: () => fetchGestorPacientes(params, recorte),

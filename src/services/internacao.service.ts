@@ -4,7 +4,7 @@ import type { FolhaPortoValores } from '../components/porto/folhaPorto.model'
 import type { MotivoAlta } from '../lib/motivoAlta'
 import type {
   CatalogosProrrogacao, Cid, FolhaRosa, HomecareRelatorio, InternacaoCids, InternacaoDados,
-  InternacaoRelatorios, InternacaoTimeline, NegociacaoOcorrencia, PedidoProrrogacao, ProcedimentoTuss, SugestaoPessoa,
+  InternacaoRelatorios, InternacaoTimeline, NegociacaoOcorrencia, PedidoProrrogacao, ProcedimentoTuss, ResultadoEvento, SugestaoPessoa,
 } from '../types/api'
 
 export interface RelatorioRapido {
@@ -114,13 +114,14 @@ export interface InternacaoEdicao {
   obs?: string
 }
 
-/** Edita os dados de uma internação. Autoria é derivada do usuário logado no backend. */
-export function editarInternacao(id: number, mudancas: InternacaoEdicao): Promise<{
+/** Edita os dados de uma internação. Autoria é derivada do usuário logado no backend.
+ *  `conferencia`: a edição vem da conferência do envio de censo, aberta a quem envia. */
+export function editarInternacao(id: number, mudancas: InternacaoEdicao, conferencia = false): Promise<{
   atualizado?: boolean
   campos_alterados?: string[]
   mensagem?: string
 }> {
-  return apiFetch(`/internacao/${id}/editar`, { method: 'POST', body: mudancas })
+  return apiFetch(`/internacao/${id}/editar${conferencia ? '?conferencia=true' : ''}`, { method: 'POST', body: mudancas })
 }
 
 /** Apaga uma internação de vez. IRREVERSÍVEL — leva junto relatórios, eventos e
@@ -263,13 +264,36 @@ export function pausarProrrogacao(internacaoId: number, pausada: boolean, data?:
 /** Finaliza ou reabre a negociação do evento adverso ou da prorrogação pausada. */
 export function marcarNegociacao(
   internacaoId: number, ocorrencia: NegociacaoOcorrencia['ocorrencia'], finalizada: boolean,
+  resultado?: ResultadoEvento, valor?: number | null,
 ): Promise<unknown> {
-  return apiFetch(`/internacao/${internacaoId}/negociacao`, { method: 'POST', body: { ocorrencia, finalizada } })
+  return apiFetch(`/internacao/${internacaoId}/negociacao`, {
+    method: 'POST', body: { ocorrencia, finalizada, ...(resultado ? { resultado } : {}), ...(valor ? { valor } : {}) },
+  })
 }
 
 /** Comentário na ficha (22/12/2026): vai para a timeline, que só a equipe interna lê. */
 export function registrarComentario(internacaoId: number, texto: string): Promise<unknown> {
   return apiFetch(`/internacao/${internacaoId}/comentario`, { method: 'POST', body: { texto } })
+}
+
+/** A mesma anotação com um documento, foto ou PDF (29/12/2026). */
+export function registrarComentarioComAnexo(internacaoId: number, texto: string, arquivo: File): Promise<unknown> {
+  const fd = new FormData()
+  fd.append('texto', texto)
+  fd.append('arquivo', arquivo)
+  return apiFetch(`/internacao/${internacaoId}/comentario-com-anexo`, { method: 'POST', body: fd })
+}
+
+/** Exclui uma anotação (pelo evento) ou um relatório duplicado, com o motivo. */
+export function excluirRegistro(tipo: 'anotacao' | 'relatorio', id: number, motivo: string): Promise<unknown> {
+  return apiFetch(`/${tipo === 'anotacao' ? 'comentario' : 'relatorio'}/${id}/excluir`, {
+    method: 'POST', body: { motivo },
+  })
+}
+
+/** Baixa o documento de uma anotação da timeline. */
+export function baixarAnexoComentario(eventoId: number, nomeArquivo: string): Promise<void> {
+  return apiDownload(`/comentario/${eventoId}/arquivo`, nomeArquivo)
 }
 
 /** O técnico aprova o relatório pendente: ele passa a valer como visita. */

@@ -1,5 +1,6 @@
 // Constantes de domínio/view-model da tela Gestor (faixas de permanência e
 // janelas do gráfico de fluxo). Extraído de pages/Gestor.tsx.
+import { altaParaHomecare } from '../../lib/motivoAlta'
 import { COR } from './gestor.styles'
 import type { PacienteDia } from '../../types/api'
 
@@ -29,7 +30,7 @@ export const JANELAS = [
 
 // Filtros de situação da lista de pacientes (12/11/2026, pedido do usuário: a
 // gestora quer achar quem está prorrogado, quem tem negociação e quem está em
-// home care sem abrir paciente por paciente). Um recorte por vez, como as
+// desospitalização sem abrir paciente por paciente). Um recorte por vez, como as
 // faixas. Acrescentar um filtro é acrescentar uma linha aqui: a barra e o
 // contador se ajustam sozinhos.
 export type SituacaoFiltro = '' | 'prorrogados' | 'negociacao' | 'aguardando_aceite' | 'homecare'
@@ -59,14 +60,14 @@ export const SITUACOES: Array<{
     aplica: (p) => p.negociacao?.aceite === 'aguardando',
   },
   {
-    // Desde 13/11/2026 o home care é registrado no relatório, como a
-    // prorrogação (vale o do relatório aprovado mais recente). Entram também as
-    // altas com o motivo Alta com Home Care (chave homecare) e quem ficou no
+    // A solicitação de desospitalização do relatório (até 29/12/2026, home care;
+    // vale a do relatório aprovado mais recente). Entram também as
+    // altas com o motivo de home care (lib/motivoAlta) e quem ficou no
     // leito HOMECARE de antes de 08/10, para nada sumir da lista.
     key: 'homecare',
-    label: 'Homecare',
-    titulo: 'Pacientes com home care registrado no relatório ou com Alta com Home Care',
-    aplica: (p) => p.homecare != null || p.motivo_alta === 'homecare'
+    label: 'Desospitalização',
+    titulo: 'Pacientes com solicitação de desospitalização no relatório ou com alta para internação domiciliar',
+    aplica: (p) => p.homecare != null || altaParaHomecare(p.motivo_alta)
       || (p.tipo_leito ?? '').toUpperCase() === 'HOMECARE',
   },
 ]
@@ -81,7 +82,7 @@ export function filtrarPacientes(
   if (faixa === 'altas') return lista.filter((p) => p.situacao === 'ALTA')
   // Sem dia escolhido a lista traz também as altas de hoje (para o "Altas do
   // Dia"), mas "Todos" segue sendo "Pacientes internados", como diz o título.
-  // Com uma situação escolhida as altas ficam: a negociação e o home care de
+  // Com uma situação escolhida as altas ficam: a negociação e a desospitalização de
   // quem saiu hoje também contam (e as altas com Home Care).
   if (!faixa) return periodoAtivo || sit ? lista : lista.filter((p) => p.situacao === 'INTERNADO')
   return lista.filter((p) => p.faixa === faixa && p.situacao === 'INTERNADO')

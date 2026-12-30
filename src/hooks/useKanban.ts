@@ -12,7 +12,7 @@ import {
   marcarNegociacao, pausarProrrogacao, type RelatorioRapido,
 } from '../services/internacao.service'
 import { invalidarPorEvento } from '../lib/invalidation'
-import type { EstadoCenso, KanbanPayload, KanbanTarefa, NegociacaoOcorrencia } from '../types/api'
+import type { EstadoCenso, KanbanPayload, KanbanTarefa, NegociacaoOcorrencia, ResultadoEvento } from '../types/api'
 
 // O quadro reflete pendências, status de relatório e o fluxo de censos: dado que
 // muda ao importar censos ou registrar relatórios. O envio feito NESTA aba já
@@ -200,13 +200,17 @@ export function useCatalogosProrrogacao(ativo = true) {
   })
 }
 
-// A negociação finalizada muda a ficha, a timeline e a lista da Visão Geral (17/12/2026).
+// A negociação finalizada muda a ficha, a timeline, a lista da Visão Geral (17/12/2026)
+// e o gráfico de eventos adversos do Gestor.
 export function useMarcarNegociacao(internacaoId: number) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (v: { ocorrencia: NegociacaoOcorrencia['ocorrencia']; finalizada: boolean }) =>
-      marcarNegociacao(internacaoId, v.ocorrencia, v.finalizada),
+    mutationFn: (v: {
+      ocorrencia: NegociacaoOcorrencia['ocorrencia']; finalizada: boolean
+      resultado?: ResultadoEvento; valor?: number | null
+    }) => marcarNegociacao(internacaoId, v.ocorrencia, v.finalizada, v.resultado, v.valor),
     onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: queryRoots.gestor }),
       qc.invalidateQueries({ queryKey: queryKeys.internacaoDados(internacaoId) }),
       qc.invalidateQueries({ queryKey: queryKeys.internacaoTimeline(internacaoId) }),
       qc.invalidateQueries({ queryKey: queryRoots.dashboard }),

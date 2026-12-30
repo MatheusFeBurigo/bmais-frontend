@@ -1,7 +1,8 @@
 // Gráficos Chart.js da tela Gestor (apresentação pura). Extraídos de
 // pages/Gestor.tsx — cada um recebe `m` (métricas) + seleção/callbacks e desenha.
 import type { ChartOptions } from 'chart.js'
-import type { GestorMetrics } from '../../types/api'
+import type { EventosDoHospital, GestorGrupo, GestorMetrics } from '../../types/api'
+import { RESULTADOS_EVENTO } from '../../lib/negociacaoEvento'
 import { Chart, Doughnut, Bar } from '../charts'
 import { GRID, AXIS, INK, NOME_FONT, COR, MONO, AXIS_TITLE } from './gestor.styles'
 import { FAIXA_KEYS } from './gestor.model'
@@ -169,13 +170,15 @@ const nomeCurto = (nome: string | null) => {
   return nome.slice(0, 33 - uf.length).trimEnd() + '…' + uf
 }
 
-// 4. Barras horizontais por hospital (top 20; eram 12 até 28/12/2026) — clique filtra por hospital.
-// Cor sólida única (mesmo conceito dos gráficos de operadora/região). Quando um
+// 4. Barras horizontais por hospital — clique filtra por hospital.
+// Cor sólida única (mesmo conceito dos gráficos de operadora/estado). Quando um
 // hospital está filtrado (`selKey`), ele fica em cor cheia e os demais esmaecem.
-export function HospBar({ m, selKey, onHosp }: { m: GestorMetrics; selKey: string; onHosp: (key: string) => void }) {
-  const hosps = m.por_hospital.slice(0, 20)
+function BarrasHospital({ hosps, valor, rotulo, cor, corFraca, selKey, onHosp }: {
+  hosps: GestorGrupo[]; valor: (h: GestorGrupo) => number; rotulo: string
+  cor: string; corFraca: string; selKey: string; onHosp: (key: string) => void
+}) {
   const corBarra = (ctx: { dataIndex: number }) =>
-    !selKey || hosps[ctx.dataIndex]?.key === selKey ? COR.azul : 'rgba(26,93,168,.30)'
+    !selKey || hosps[ctx.dataIndex]?.key === selKey ? cor : corFraca
   const options: ChartOptions<'bar'> = {
     indexAxis: 'y',
     responsive: true,
@@ -201,8 +204,8 @@ export function HospBar({ m, selKey, onHosp }: { m: GestorMetrics; selKey: strin
         // Menos truncação (34) e barras um pouco mais grossas.
         labels: hosps.map(({ nome }) => nomeCurto(nome)),
         datasets: [{
-          label: 'Internados',
-          data: hosps.map((h) => h.internados),
+          label: rotulo,
+          data: hosps.map(valor),
           backgroundColor: corBarra,
           borderRadius: 4,
           barPercentage: 0.82,
@@ -213,19 +216,101 @@ export function HospBar({ m, selKey, onHosp }: { m: GestorMetrics; selKey: strin
   )
 }
 
-// 5. Barras por região — clique filtra por região (ignora "Sem região").
-// Destaca a região filtrada (`selNome`) e esmaece as demais.
-export function RegBar({ m, selNome, onReg }: { m: GestorMetrics; selNome: string; onReg: (nome: string) => void }) {
-  const regs = m.por_regiao
+/** Internados por hospital (top 20; eram 12 até 28/12/2026). */
+export function HospBar({ m, selKey, onHosp }: { m: GestorMetrics; selKey: string; onHosp: (key: string) => void }) {
+  return (
+    <BarrasHospital hosps={m.por_hospital.slice(0, 20)} valor={(h) => h.internados} rotulo="Internados"
+      cor={COR.azul} corFraca="rgba(26,93,168,.30)" selKey={selKey} onHosp={onHosp} />
+  )
+}
+
+/** Os hospitais com internados há 30 dias ou mais, do maior para o menor (top 20). */
+export function hospitaisLongaPermanencia(m: GestorMetrics): GestorGrupo[] {
+  return m.por_hospital
+    .filter((h) => (h.longa_30 ?? 0) > 0)
+    .sort((a, b) => (b.longa_30 ?? 0) - (a.longa_30 ?? 0))
+    .slice(0, 20)
+}
+
+/** Distribuição de longa permanência (29/12/2026, chamado da Dra. Érika), no
+ *  vermelho da faixa "30+ dias" do resto da tela. */
+export function LongaPermanenciaBar({ hosps, selKey, onHosp }: {
+  hosps: GestorGrupo[]; selKey: string; onHosp: (key: string) => void
+}) {
+  return (
+    <BarrasHospital hosps={hosps} valor={(h) => h.longa_30 ?? 0} rotulo="Internados há 30 dias ou mais"
+      cor={COR.vermelho} corFraca="rgba(160,21,48,.30)" selKey={selKey} onHosp={onHosp} />
+  )
+}
+
+// As três cores do resultado e o cinza de quem ainda não tem um. Distintas entre si em
+// qualquer par (também para daltônicos): numa barra, qualquer duas podem se encostar.
+const COR_EVENTO = {
+  com_desconto: COR.verde, sem_desconto: '#C28400', descartado: COR.roxo, em_aberto: '#B4BFCA',
+} as const
+
+/** Distribuição de eventos adversos (29/12/2026, chamado da Dra. Érika): pacientes por
+ *  hospital, com a barra dividida pelo resultado da negociação. */
+export function EventosAdversosBar({ hosps, onHosp }: {
+  hosps: EventosDoHospital[]; onHosp: (key: string) => void
+}) {
+  const options: ChartOptions<'bar'> = {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    onClick: (_evt, els) => { if (els.length) onHosp(hosps[els[0].index].key) },
+    onHover: pointerCursor,
+    layout: { padding: { right: 28 } },
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 12, boxHeight: 12, padding: 14, font: AXIS_TITLE } },
+      tooltip: {
+        titleFont: { size: 13 }, bodyFont: { size: 13 }, footerFont: { size: 12, weight: 'normal' },
+        filter: (item) => (item.raw as number) > 0,
+        callbacks: {
+          footer: (items) => {
+            const n = hosps[items[0]?.dataIndex]?.pacientes
+            return n ? `${n} ${n === 1 ? 'paciente' : 'pacientes'}` : ''
+          },
+        },
+      },
+    },
+    scales: {
+      x: { stacked: true, beginAtZero: true, grid: { color: GRID }, border: { display: false }, ticks: { font: MONO, color: AXIS, precision: 0 } },
+      y: { stacked: true, grid: { display: false }, border: { color: GRID }, ticks: { font: NOME_FONT, color: INK, crossAlign: 'far' as const } },
+    },
+  }
+  const serie = (key: keyof typeof COR_EVENTO, label: string) => ({
+    label, data: hosps.map((h) => h[key]), backgroundColor: COR_EVENTO[key],
+    // Fio branco entre as partes da barra.
+    borderColor: '#fff', borderWidth: { top: 0, bottom: 0, left: 0, right: 2 }, borderSkipped: false as const,
+    borderRadius: 3, barPercentage: 0.82, categoryPercentage: 0.86, maxBarThickness: 24,
+  })
+  return (
+    <Bar
+      options={options}
+      data={{
+        labels: hosps.map(({ nome }) => nomeCurto(nome)),
+        datasets: [...RESULTADOS_EVENTO.map((r) => serie(r.key, r.label)), serie('em_aberto', 'Em aberto')],
+      }}
+    />
+  )
+}
+
+// 5. Barras por estado — clique filtra pelo estado (ignora "Sem estado").
+// Destaca o estado filtrado (`selUf`) e esmaece os demais. Até 29/12/2026 era por
+// região, que separava a cidade de São Paulo em zonas (chamado #39).
+export function EstadoBar({ estados, selUf, onEstado }: { estados: GestorGrupo[]; selUf: string; onEstado: (uf: string) => void }) {
   const corBarra = (ctx: { dataIndex: number }) =>
-    !selNome || regs[ctx.dataIndex]?.nome === selNome ? COR.roxo : 'rgba(107,52,184,.30)'
+    !selUf || estados[ctx.dataIndex]?.key === selUf ? COR.roxo : 'rgba(107,52,184,.30)'
   const options: ChartOptions<'bar'> = {
     indexAxis: 'y',
     responsive: true,
     maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false }, // clicar em qualquer ponto da linha
     onClick: (_evt, els) => {
-      if (els.length && regs[els[0].index].nome !== 'Sem região') onReg(regs[els[0].index].nome)
+      const uf = els.length ? estados[els[0].index].key : ''
+      if (uf) onEstado(uf)
     },
     onHover: pointerCursor,
     plugins: { legend: { display: false }, tooltip: { titleFont: { size: 13 }, bodyFont: { size: 13 } } },
@@ -238,8 +323,8 @@ export function RegBar({ m, selNome, onReg }: { m: GestorMetrics; selNome: strin
     <Bar
       options={options}
       data={{
-        labels: regs.map((r) => r.nome),
-        datasets: [{ label: 'Internados', data: regs.map((r) => r.internados), backgroundColor: corBarra, borderRadius: 4, barPercentage: 0.82, categoryPercentage: 0.86 }],
+        labels: estados.map((e) => e.nome),
+        datasets: [{ label: 'Internados', data: estados.map((e) => e.internados), backgroundColor: corBarra, borderRadius: 4, barPercentage: 0.82, categoryPercentage: 0.86 }],
       }}
     />
   )

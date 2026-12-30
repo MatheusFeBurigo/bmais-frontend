@@ -1,6 +1,6 @@
 // Rótulos, descrições e variantes de badge dos papéis de usuário (role).
 // Compartilhado entre a lista (UsuariosAcesso) e o formulário (UsuarioForm).
-import type { UserRole } from '../types/api'
+import type { TipoTecnico, UserRole } from '../types/api'
 
 export const ROLE_LABEL: Record<UserRole, string> = {
   admin: 'Administrador',
@@ -37,11 +37,36 @@ export const ROLE_DESC: Record<UserRole, string> = {
   tecnico: 'Análise técnica dos relatórios do auditor externo. Emite o parecer interno.',
   analista: 'Consulta o Painel Operacional, o Kanban e as Movimentações (trilha de auditoria) e mantém hospitais e operadoras em Operações e os hospitais e serviços dos auditores em Auditores. Não registra relatórios nem altera dados de paciente. Não vê Diretoria nem Gestor.',
   coordenador_administrativo: 'Distribuição de tarefas: vê a carga de cobranças de censo de cada operacional em horas, define quais operadoras cada um atende e calibra capacidade e parâmetros de carga. Também é da equipe: tem Tarefas e as ações do operacional. Não altera cadastros.',
-  coordenador_tecnico: 'Distribuição de tarefas: vê a carga de pacientes de cada técnico em horas de análise, define quais hospitais cada um cobre e calibra capacidade e parâmetros de carga. Também é da equipe: tem Tarefas e as ações do técnico, e aprova e edita o relatório do auditor externo. Não altera cadastros.',
+  coordenador_tecnico: 'Distribuição de tarefas: vê a carga de pacientes de cada técnico em horas de análise, define quais hospitais cada um cobre e calibra capacidade e parâmetros de carga. Também é da equipe: tem Tarefas e as ações do técnico, e aprova e edita o relatório do auditor externo. Vê o Painel do Gestor só com os hospitais dele. Não altera cadastros.',
   // Não aparecem na escolha de papel (ROLES_ORDEM): a conta nasce na ficha do
   // profissional e o papel sai do tipo dele.
   medico: 'Médico da equipe assistencial. Entra no portal do profissional; não vê dados internos.',
   enfermeiro: 'Enfermeiro da equipe assistencial. Entra no portal do profissional; não vê dados internos.',
+}
+
+// Os dois técnicos (29/12/2026, chamados #40 e #41): mesmo papel, mesma área e
+// mesmas telas; muda o que cada um registra na ficha do paciente.
+export const TIPO_TECNICO_LABEL: Record<TipoTecnico, string> = {
+  concorrente: 'Técnico 1 (Concorrente)',
+  contas: 'Técnico 2 (Contas)',
+}
+export const TIPO_TECNICO_DESC: Record<TipoTecnico, string> = {
+  concorrente: 'Registra relatórios e anotações nos hospitais dele e aprova o relatório do auditor externo. Consulta os pacientes de todos os hospitais.',
+  contas: 'Registra apenas anotações nos hospitais dele. Consulta os pacientes de todos os hospitais.',
+}
+
+/** O nível de acesso como a tela o mostra: no técnico, com o tipo. */
+export function rotuloDaConta(role: UserRole, tipo?: TipoTecnico | null): string {
+  return role === 'tecnico' ? TIPO_TECNICO_LABEL[tipo ?? 'concorrente'] : ROLE_LABEL[role]
+}
+
+/** Uma opção da etapa "Nível de acesso": o papel e, no técnico, o tipo. */
+export interface OpcaoDeNivel { id: string; role: UserRole; tipo?: TipoTecnico; nome: string; desc: string }
+export function opcoesDeNivel(roles: readonly UserRole[]): OpcaoDeNivel[] {
+  return roles.flatMap((role): OpcaoDeNivel[] => (role === 'tecnico'
+    ? (['concorrente', 'contas'] as const).map((tipo) => (
+      { id: `tecnico-${tipo}`, role, tipo, nome: TIPO_TECNICO_LABEL[tipo], desc: TIPO_TECNICO_DESC[tipo] }))
+    : [{ id: role, role, nome: ROLE_LABEL[role], desc: ROLE_DESC[role] }]))
 }
 
 // Ordem de exibição dos papéis nos cards de seleção (mais básico → mais amplo).

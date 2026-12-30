@@ -149,9 +149,8 @@ export const localStyles = `
 /* Onde o paciente está e há quanto tempo: a linha que evitava abrir o drawer. */
 .kb-card-clinico{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:var(--t-sm);color:var(--muted)}
 .kb-leito-cod{font-family:var(--font-mono);color:var(--ink-2)}
-/* Negociação com o hospital (colunas Negociação e Aguardando aceite). */
+/* Desospitalização do relatório (coluna Desospitalização solicitada). */
 .kb-card-neg{margin-top:6px;font-size:var(--t-sm);color:var(--muted);display:flex;flex-direction:column;gap:2px}
-.kb-neg-troca{color:var(--ink-2);font-weight:600}
 /* Etiquetas de prioridade: os mesmos sinais dos chips da barra de filtro. */
 .kb-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 .kb-tag{font-size:var(--t-xs);font-weight:600;border-radius:99px;padding:2px 8px;line-height:1.5;white-space:nowrap}

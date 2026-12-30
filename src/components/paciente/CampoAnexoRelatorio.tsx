@@ -3,7 +3,7 @@
 // PDF até 25 MB, que vai junto no registro (o App do auditor manda o mesmo na
 // prorrogação). Só no registro novo: a correção mantém o documento que já tem.
 // O estado vem de `useFormRelatorio`; aqui é só a apresentação, para a modal da
-// ficha e o painel lateral.
+// ficha, o painel lateral e a anotação da timeline (29/12/2026).
 import { useRef } from 'react'
 import { ANEXO_ACEITOS, type FormRelatorio } from './useFormRelatorio'
 
@@ -20,7 +20,7 @@ const Clipe = () => (
 )
 
 export function CampoAnexoRelatorio({ form, comRotulo = true }: {
-  form: FormRelatorio
+  form: Pick<FormRelatorio, 'anexo' | 'salvando'>
   /** A modal põe o título da seção; o painel lateral usa o rótulo do campo. */
   comRotulo?: boolean
 }) {

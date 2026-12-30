@@ -14,7 +14,7 @@ const estilos = `
 .tl-clicavel:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 `
 
-export function TimelineEventos({ eventos, carregando, erro, className = 'tl', style, onDesvincular, onAbrirRelatorio }: {
+export function TimelineEventos({ eventos, carregando, erro, className = 'tl', style, onDesvincular, onAbrirRelatorio, onExcluirAnotacao }: {
   eventos: TimelineEvento[] | undefined
   carregando: boolean
   erro: boolean
@@ -24,6 +24,8 @@ export function TimelineEventos({ eventos, carregando, erro, className = 'tl', s
   onDesvincular?: (internacaoId: number) => void
   /** Clique num relatório (ou na troca de acomodação): abre a ficha do relatório. */
   onAbrirRelatorio?: (ev: TimelineEvento) => void
+  /** Ficha do paciente: a lixeira das anotações que quem abriu pode excluir. */
+  onExcluirAnotacao?: (eventoId: number) => void
 }) {
   if (carregando) return <LoadingState label="Carregando timeline…" size={22} style={{ padding: '24px 8px' }} />
   if (erro) return <div className="t-muted" style={{ fontSize: 'var(--t-sm)' }}>Não foi possível carregar a timeline.</div>
@@ -34,7 +36,8 @@ export function TimelineEventos({ eventos, carregando, erro, className = 'tl', s
     <div className={className} style={style}>
       {onAbrirRelatorio && <style>{estilos}</style>}
       {ordenarRecentePrimeiro(eventos).map((ev, i) => (
-        <TimelineItem key={i} ev={ev} onDesvincular={onDesvincular} onAbrirRelatorio={onAbrirRelatorio} />
+        <TimelineItem key={i} ev={ev} onDesvincular={onDesvincular} onAbrirRelatorio={onAbrirRelatorio}
+                      onExcluirAnotacao={onExcluirAnotacao} />
       ))}
     </div>
   )

@@ -218,7 +218,8 @@ export default function InternadosTable({
                     <td>
                       <span className="mono" style={{ fontSize: 'var(--t-sm)' }}>{dataListaBR(p.data_alta) || '—'}</span>
                       {rotuloMotivoAlta(p.motivo_alta) && (
-                        <div style={{ fontSize: 'var(--t-xs)', color: 'var(--muted)' }}>{rotuloMotivoAlta(p.motivo_alta)}</div>
+                        <div className="truncate" title={rotuloMotivoAlta(p.motivo_alta) ?? undefined}
+                          style={{ maxWidth: 180, fontSize: 'var(--t-xs)', color: 'var(--muted)' }}>{rotuloMotivoAlta(p.motivo_alta)}</div>
                       )}
                     </td>
                   )}

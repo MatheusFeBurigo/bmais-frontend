@@ -1,6 +1,7 @@
 // Aba "Acompanhamento" do Painel do Gestor (13/11/2026, pedido do usuário: "uma
 // parte gráfica somente para os pacientes de prorrogação, home care e etc.").
-// Só quem está prorrogado, em negociação (folha rosa) ou em home care. Segue os
+// Só quem está prorrogado, em negociação (folha rosa) ou com desospitalização
+// solicitada. Segue os
 // filtros do painel (operadora, hospital, dia ou período); os KPIs recortam a
 // lista de baixo, como na visão geral. As contas ficam em acompanhamento.model.
 import { useState } from 'react'
@@ -15,7 +16,7 @@ import { pointerCursor } from './charts'
 import { ACEITES_FOLHA_ROSA } from '../paciente/SecaoFolhaRosa'
 import {
   COR_SITUACAO, FAIXAS_VENCIMENTO, ehHomecare, mediaDias,
-  porHospital, resumoHomecare, resumoNegociacao, vencimentos,
+  porHospital, resumoDesospitalizacao, resumoNegociacao, vencimentos,
   type HospitalAcompanhamento,
 } from './acompanhamento.model'
 
@@ -68,7 +69,7 @@ function SituacaoHospBar({ hosps, onHosp }: { hosps: HospitalAcompanhamento[]; o
         datasets: [
           serie('Prorrogação', COR_SITUACAO.prorrogacao, hosps.map((h) => h.prorrogacao)),
           serie('Negociação', COR_SITUACAO.negociacao, hosps.map((h) => h.negociacao)),
-          serie('Home care', COR_SITUACAO.homecare, hosps.map((h) => h.homecare)),
+          serie('Desospitalização', COR_SITUACAO.homecare, hosps.map((h) => h.homecare)),
         ],
       }}
     />
@@ -165,7 +166,7 @@ export default function AcompanhamentoView({
   const [limite, setLimite] = useState(PACIENTES_POR_VEZ)
   const venc = vencimentos(todos, m.dia)
   const neg = resumoNegociacao(todos, m.dia)
-  const hc = resumoHomecare(todos)
+  const hc = resumoDesospitalizacao(todos)
   const hosps = porHospital(todos)
   const mediaHc = mediaDias(todos, ehHomecare)
   const terminamLogo = venc.hoje + venc['1_3']
@@ -191,8 +192,8 @@ export default function AcompanhamentoView({
       <KpiCard variant="warning" label="Aguardando aceite" value={contagens.aguardando_aceite}
         meta={neg.esperaMaisLonga != null ? `a mais antiga há ${plural(neg.esperaMaisLonga, 'dia', 'dias')}` : 'esperando o hospital'}
         active={situacao === 'aguardando_aceite'} onClick={() => onSituacao('aguardando_aceite')} />
-      <KpiCard variant="success" label="Home care" value={contagens.homecare}
-        meta={mediaHc != null ? `média de ${plural(mediaHc, 'dia', 'dias')} internado` : 'registrado no relatório'}
+      <KpiCard variant="success" label="Desospitalização" value={contagens.homecare}
+        meta={mediaHc != null ? `média de ${plural(mediaHc, 'dia', 'dias')} internado` : 'solicitada no relatório'}
         active={situacao === 'homecare'} onClick={() => onSituacao('homecare')} />
     </div>
   )
@@ -203,8 +204,8 @@ export default function AcompanhamentoView({
         {kpis}
         <div className="card" style={{ marginBottom: 16 }}>
           <Vazio
-            titulo="Nenhum paciente em prorrogação, negociação ou home care neste recorte"
-            texto="Eles aparecem aqui quando um relatório aprovado registra a prorrogação, a folha rosa ou o home care. Troque a operadora, o hospital ou o período para ver outros recortes."
+            titulo="Nenhum paciente em prorrogação, negociação ou desospitalização neste recorte"
+            texto="Eles aparecem aqui quando um relatório aprovado registra a prorrogação, a folha rosa ou a desospitalização. Troque a operadora, o hospital ou o período para ver outros recortes."
           />
         </div>
       </>
@@ -275,19 +276,24 @@ export default function AcompanhamentoView({
         </div>
 
         <div className="chart-card">
-          <div className="chart-title">Home care: o que o paciente precisa</div>
+          <div className="chart-title">Desospitalização</div>
           <div className="chart-hint">
             {hc.total > 0
-              ? `${plural(hc.total, 'paciente', 'pacientes')} em home care · ${hc.comRespostas} com as respostas do relatório`
-              : 'As respostas do home care no relatório aprovado mais recente'}
+              ? `${plural(hc.total, 'paciente', 'pacientes')} · ${hc.comSolicitacao} com a solicitação no relatório`
+              : 'A solicitação do relatório aprovado mais recente de cada paciente'}
           </div>
-          {hc.comRespostas > 0 ? (
-            <Medidores itens={hc.itens} base={hc.comRespostas} cor={COR_SITUACAO.homecare} />
+          {hc.comSolicitacao > 0 ? (
+            <>
+              <div className="sub-chart-lbl acomp-sub">Tipo de solicitação</div>
+              <Medidores itens={hc.tipos} base={hc.comSolicitacao} cor={COR_SITUACAO.homecare} />
+              <div className="sub-chart-lbl acomp-sub">Motivo da solicitação</div>
+              <Medidores itens={hc.motivos} base={hc.comSolicitacao} cor={COR_SITUACAO.homecare} />
+            </>
           ) : hc.total > 0 ? (
-            <Vazio titulo="Sem respostas para mostrar"
-              texto="Os pacientes em home care deste recorte saíram com Alta com Home Care, que não tem as respostas do relatório." />
+            <Vazio titulo="Sem solicitação para mostrar"
+              texto="Os pacientes deste recorte saíram com alta para internação domiciliar, sem a solicitação no relatório." />
           ) : (
-            <Vazio titulo="Nenhum paciente em home care" texto="Entra aqui o home care registrado num relatório aprovado." />
+            <Vazio titulo="Nenhuma desospitalização solicitada" texto="Entra aqui a solicitação registrada num relatório aprovado." />
           )}
         </div>
       </div>

@@ -8,6 +8,7 @@ import {
   criarConvenio,
   desvincularPessoa,
   editarInternacao,
+  excluirRegistro,
   exportarFormularioPorto,
   fetchInternacaoDados,
   listarConvenios,
@@ -15,6 +16,7 @@ import {
   fetchInternacaoTimeline,
   fetchSugestoesPessoa,
   registrarComentario,
+  registrarComentarioComAnexo,
   registrarRelatorioComAnexo,
   registrarRelatorioRapido,
   responderSugestaoPessoa,
@@ -127,8 +129,27 @@ export function useRegistrarRelatorio(id: number) {
 export function useRegistrarComentario(id: number) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (texto: string) => registrarComentario(id, texto),
+    // Com documento (29/12/2026), a mesma anotação vai pela rota multipart.
+    mutationFn: ({ texto, arquivo }: { texto: string; arquivo?: File | null }) =>
+      arquivo ? registrarComentarioComAnexo(id, texto, arquivo) : registrarComentario(id, texto),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.internacaoTimeline(id) }),
+  })
+}
+
+/** Exclui uma anotação ou um relatório duplicado (29/12/2026). A anotação só muda
+ *  a timeline; o relatório, tudo o que o registro dele muda. */
+export function useExcluirRegistro(id: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { tipo: 'anotacao' | 'relatorio'; id: number; motivo: string }) =>
+      excluirRegistro(v.tipo, v.id, v.motivo),
+    onSuccess: (_r, v) => {
+      qc.invalidateQueries({ queryKey: queryKeys.internacaoTimeline(id) })
+      if (v.tipo === 'anotacao') return
+      qc.invalidateQueries({ queryKey: queryKeys.internacaoRelatorios(id) })
+      qc.invalidateQueries({ queryKey: queryKeys.internacaoDados(id) })
+      invalidarPorEvento(qc, 'relatorioAdicionado')
+    },
   })
 }
 

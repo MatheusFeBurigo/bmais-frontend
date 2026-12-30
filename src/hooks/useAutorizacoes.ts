@@ -31,8 +31,8 @@ export function useAutorizacaoNaFicha(internacaoId: number, ativo: boolean) {
  *  ficha deve oferecer o registro de relatório. Para quem não pede, a consulta
  *  nem é feita. */
 export function useLiberacaoRelatorio(internacaoId: number, foraDaArea: boolean) {
-  const { role } = useAuth()
-  const pede = foraDaArea && podeExecutar(role, 'pedirAutorizacaoRelatorio')
+  const { role, soAnota } = useAuth()
+  const pede = foraDaArea && podeExecutar(role, 'pedirAutorizacaoRelatorio', soAnota)
   const q = useAutorizacaoNaFicha(internacaoId, pede)
   return { pede, liberado: pede && Boolean(q.data?.liberado), dados: q.data }
 }

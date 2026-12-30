@@ -16,9 +16,9 @@
 //   5. Prorrogação: o pedido (períodos por acomodação e justificativa) e, ao
 //      lado, "Prorrogação pausada" (03/12/2026), que vale com ou sem pedido.
 //      Retomar fica no topo da ficha.
-//   5b. Home care (13/11/2026): as perguntas do portal antigo, nenhuma
-//      obrigatória (marcar já registra). Saiu da alta (onde era o motivo
-//      Homecare) e veio para cá, como a prorrogação: o paciente segue internado.
+//   5b. Desospitalização (29/12/2026, chamado #33; antes, "Home care"): tipo,
+//      motivo, data e observações da solicitação, nada obrigatório (marcar já
+//      registra). O paciente segue internado.
 //   6. Negociação com o hospital (OCULTA desde 08/10/2026, `NEGOCIACAO_NO_RELATORIO`
 //      em lib/recursos): glosa, medicação negada, procedimento negado, troca
 //      de procedimento.
@@ -84,7 +84,7 @@ type Grupo = SecaoRelatorio
 function grupoDoErro(erro: string | null): Grupo | null {
   const e = (erro ?? '').toLowerCase()
   if (!e) return null
-  if (e.includes('home care')) return 'homecare'
+  if (e.includes('desospitalização')) return 'homecare'
   if (e.includes('prorrogação')) return 'prorrogacao'
   if (e.includes('relatório da visita') || e.includes('diagnóstico')) return 'quadro'
   if (e.includes('data da visita') || e.includes('médico auditor')) return 'visita'
@@ -113,7 +113,7 @@ function resumos(form: FormRelatorio): Record<Grupo, string> {
       prr?.ativa ? `Pedida${diarias ? `: ${diarias} ${diarias === 1 ? 'diária' : 'diárias'}` : ''}` : '',
       prr?.pausada ? `Pausada${prr.pausaInicio ? ` a partir de ${dataBR(prr.pausaInicio)}` : ''}` : '',
     ].filter(Boolean).join(' · ') || 'Não pedida',
-    homecare: form.homecare?.ativo ? 'Registrado' : 'Não registrado',
+    homecare: form.homecare?.ativo ? 'Solicitada' : 'Não solicitada',
     visita: [dataBR(form.dataVisita) || 'Sem data', form.medico, c?.enfermeiro].filter(Boolean).join(' · '),
     internacao: c
       ? [rotulo(CARATER, c.carater), rotulo(TIPOS_INTERNACAO, c.tipoInternacao),
@@ -189,7 +189,7 @@ export function ModalRelatorio({ form, paciente, medicos, enfermeiros, onAviso, 
   /** Aberta por cima de outra modal (a correção, sobre a ficha do relatório). */
   sobreposta?: boolean
 }) {
-  const { role } = useAuth()
+  const { role, soAnota } = useAuth()
   const catalogos = useCatalogosProrrogacao(true)
   const acomodacoes = catalogos.data?.acomodacoes ?? []
   // As seções somem sem a migration delas; o título do grupo some junto.
@@ -296,7 +296,7 @@ export function ModalRelatorio({ form, paciente, medicos, enfermeiros, onAviso, 
       {/* O mesmo botão do topo da ficha: abre a janela da alta por cima desta
           (data, hora e motivo) e vale na hora. Depois da alta manual vira
           "Desfazer alta"; alta que veio do censo não mostra nada. */}
-      {podeExecutar(role, 'darAlta') && !form.editando && (
+      {podeExecutar(role, 'darAlta', soAnota) && !form.editando && (
         <AcaoAlta d={paciente} sobreposta pequeno={false} onFeito={onAviso} />
       )}
       {/* Na correção (21/10/2026): "Salvar" grava e o relatório segue

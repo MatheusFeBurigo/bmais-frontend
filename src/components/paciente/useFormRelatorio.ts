@@ -2,9 +2,8 @@
 // As duas telas mudam só o desenho; validação, envio e mensagem de erro ficam
 // aqui para não divergirem.
 //
-// Home care (13/11/2026): seção própria da modal, como a prorrogação; vai no
+// Desospitalização (até 29/12/2026, home care): seção própria da modal, como a prorrogação; vai no
 // relatório completo (`detalhes.homecare`) e só vale com o relatório aprovado.
-// De 08/10 a 13/11 ia na alta com o motivo Homecare.
 //
 // O mesmo formulário corrige o relatório pendente (20/10/2026): quem aprova abre
 // a modal já preenchida (`carregarRelatorio`) e "Salvar e aprovar" grava a
@@ -77,7 +76,7 @@ export const ANEXO_ACEITOS = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,application
 const ANEXO_EXTENSOES = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif']
 const ANEXO_MAX_MB = 25
 
-function erroDoAnexo(f: File): string | null {
+export function erroDoAnexo(f: File): string | null {
   const nome = f.name.toLowerCase()
   if (!ANEXO_EXTENSOES.some((ext) => nome.endsWith(ext))) return 'Escolha uma foto ou um PDF.'
   if (f.size > ANEXO_MAX_MB * 1024 * 1024) return `O arquivo passa de ${ANEXO_MAX_MB} MB. Escolha um menor.`
@@ -160,7 +159,7 @@ export function useFormRelatorio(internacaoId: number, {
   // Folha rosa (custo evitado negociado com o hospital): fechada até ser marcada.
   const [frAtiva, setFrAtiva] = useState(false)
   const [folha, setFolha] = useState<RascunhoFolhaRosa>(folhaVazia)
-  // Home care: fechado até ser marcado; as perguntas abrem vazias.
+  // Desospitalização: fechada até ser marcada; os campos abrem vazios.
   const [hcAtivo, setHcAtivo] = useState(false)
   const [homecare, setHomecare] = useState<RascunhoHomecare>(homecareVazio)
   // Documento do relatório (07/12/2026, pedido: "ainda não temos o botão de
@@ -177,7 +176,7 @@ export function useFormRelatorio(internacaoId: number, {
   const marcaPausa = Boolean(ctxProrrogacao) && prrPausada
   const aplicaFolha = Boolean(ctxFolhaRosa) && frAtiva
   const comDetalhes = Boolean(ctxCompleto) && detalhesNoBanco
-  // O home care vai no relatório completo: sem a 0054, a seção não aparece.
+  // A desospitalização vai no relatório completo: sem a 0054, a seção não aparece.
   const registraHomecare = comDetalhes && hcAtivo
 
   // `deSugerido` é a acomodação do paciente já casada com o catálogo (quem
@@ -352,7 +351,7 @@ export function useFormRelatorio(internacaoId: number, {
       // Na modal o texto do relatório é obrigatório (no Márcia é); no drawer, não.
       case 'quadro': return ctxCompleto && !obs.trim() ? 'Escreva o relatório da visita.' : null
       case 'prorrogacao': return erroProrrogacao()
-      // Nenhuma pergunta do home care é obrigatória (13/11/2026).
+      // Nada na desospitalização é obrigatório (13/11/2026).
       case 'homecare': return null
       case 'internacao': return comDetalhes ? det.conferir('internacao') : null
       case 'periodo': return (comDetalhes ? det.conferir('periodo') : null) ?? erroFolhaRosa()
@@ -445,7 +444,7 @@ export function useFormRelatorio(internacaoId: number, {
     } : null,
     // `noBanco` false = sem a 0054: só o texto obrigatório vale.
     completo: ctxCompleto ? { ...det, noBanco: detalhesNoBanco } : null,
-    // Home care (13/11/2026): só na modal da ficha, com a 0054.
+    // Desospitalização: só na modal da ficha, com a 0054.
     homecare: comDetalhes ? {
       ativo: hcAtivo, alternar: setHcAtivo, valores: homecare, mudar: setHomecare,
     } : null,

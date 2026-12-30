@@ -14,7 +14,7 @@ import { LoadingState } from '../components/ui'
 import HospitalDetalhesModal from '../components/HospitalDetalhesModal'
 import { alertaStyles } from '../components/Alerta'
 import { AcaoAlta } from '../components/paciente/AcaoAlta'
-import { resumoHomecare } from '../lib/altaHomecare'
+import { quandoSolicitada, resumoHomecare } from '../lib/altaHomecare'
 import { AcaoPausarProrrogacao } from '../components/paciente/AcaoPausarProrrogacao'
 import { AlertaCamposFaltantes } from '../components/paciente/AlertaCamposFaltantes'
 import { AvisoForaDaArea } from '../components/paciente/AvisoForaDaArea'
@@ -25,6 +25,7 @@ import { CardDadosPaciente } from '../components/paciente/CardDadosPaciente'
 import { CardNegociacao } from '../components/paciente/CardNegociacao'
 import { CardRelatorios } from '../components/paciente/CardRelatorios'
 import { ComentarioModal } from '../components/paciente/ComentarioModal'
+import { ExcluirRegistroModal, type RegistroExcluir } from '../components/paciente/ExcluirRegistroModal'
 import { CorrigirRelatorio } from '../components/paciente/relatorio/CorrigirRelatorio'
 import { FichaRelatorio, type AlvoRelatorio } from '../components/paciente/relatorio/FichaRelatorio'
 import { KpisPaciente } from '../components/paciente/KpisPaciente'
@@ -60,7 +61,7 @@ export default function Paciente() {
   const { id } = useParams<{ id: string }>()
   const internacaoId = Number(id)
   const navigate = useNavigate()
-  const { role } = useAuth()
+  const { role, soAnota } = useAuth()
 
   const idInvalido = !id || Number.isNaN(internacaoId)
   const { data: d, isLoading, isError } = useInternacaoDados(internacaoId)
@@ -116,12 +117,14 @@ export default function Paciente() {
   // Comentário na timeline (22/12/2026): só a equipe interna lê.
   const [comentando, setComentando] = useState(false)
   const podeComentar = !foraDaArea && podeExecutar(role, 'registrarComentario')
+  // Anotação ou relatório duplicado a excluir (29/12/2026): a janela pede o motivo.
+  const [excluindo, setExcluindo] = useState<RegistroExcluir | null>(null)
   const edicao = useEdicaoFicha(internacaoId, d, { onSalvo: setToast })
   // Outra internação ligada a esta pessoa que alguém marcou "Não é este
   // paciente": a confirmação abre antes de desligar.
   const [desligar, setDesligar] = useState<number | null>(null)
   const desvincular = useDesvincularPessoa(internacaoId)
-  const podeVincular = !foraDaArea && podeExecutar(role, 'vincularPessoa')
+  const podeVincular = !foraDaArea && podeExecutar(role, 'vincularPessoa', soAnota)
   const hospitalDesligar = timeline.data?.eventos.find(
     (e) => e.internacao_id === desligar && e.outra_internacao)?.hospital_nome
 
@@ -164,20 +167,20 @@ export default function Paciente() {
             {pausasEncerradas(d) && (
               <> · <span style={{ color: 'var(--muted)', fontWeight: 600 }}>Pausada de {pausasEncerradas(d)}</span></>
             )}
-            {/* Home care (13/11/2026): registrado no relatório, como a
-                prorrogação; o paciente segue internado. Vale o do relatório
-                aprovado mais recente; as respostas ficam no balão. */}
+            {/* Desospitalização (até 29/12/2026, home care): solicitada no relatório,
+                como a prorrogação; o paciente segue internado. Vale a do relatório
+                aprovado mais recente; o tipo e o motivo ficam no balão. */}
             {d.homecare && (
               <> · <span style={{ color: 'var(--success)', fontWeight: 600 }} title={resumoHomecare(d.homecare)}>
-                Home care{d.homecare.data_visita ? ` registrado em ${dataBR(d.homecare.data_visita)}` : ''}
+                Desospitalização {quandoSolicitada(d.homecare)}
               </span></>
             )}
           </>
         ) : undefined,
         actions: (
           <div style={{ display: 'flex', gap: 8 }}>
-            {d && !foraDaArea && podeExecutar(role, 'controlarProrrogacao') && <AcaoPausarProrrogacao d={d} onFeito={setToast} />}
-            {d && !foraDaArea && podeExecutar(role, 'darAlta') && <AcaoAlta d={d} onFeito={setToast} />}
+            {d && !foraDaArea && podeExecutar(role, 'controlarProrrogacao', soAnota) && <AcaoPausarProrrogacao d={d} onFeito={setToast} />}
+            {d && !foraDaArea && podeExecutar(role, 'darAlta', soAnota) && <AcaoAlta d={d} onFeito={setToast} />}
             {/* Imprimir a internação (22/10/2026): dados do paciente e os
                 relatórios, todos ou um. Funciona mesmo sem relatório. */}
             <button className="btn btn-outline btn-sm" style={{ gap: 6 }} disabled={!d}
@@ -193,7 +196,7 @@ export default function Paciente() {
           </div>
         ),
       }),
-      [d, sr, isLoading, navigate, role, foraDaArea],
+      [d, sr, isLoading, navigate, role, soAnota, foraDaArea],
     ),
   )
 
@@ -206,7 +209,7 @@ export default function Paciente() {
       <style>{alertaStyles + colunaStyles}</style>
       <KpisPaciente d={d} />
       {foraDaArea && <AvisoForaDaArea internacaoId={internacaoId} hospitalNome={d.hospital_nome} naFicha />}
-      {!edicao.editando && !foraDaArea && <AlertaCamposFaltantes faltantes={faltantes} />}
+      {!edicao.editando && !foraDaArea && !soAnota && <AlertaCamposFaltantes faltantes={faltantes} />}
       <AlertaInternacaoMaisRecente recente={timeline.data?.internacao_mais_recente} />
       <AlertaSugestoesPessoa
         internacaoId={internacaoId}
@@ -220,12 +223,12 @@ export default function Paciente() {
           dados; a Timeline preenche o espaço restante e rola por dentro. */}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,2fr) minmax(280px,1fr)', gap: 16, alignItems: 'stretch' }}>
         <div className="ficha-col" style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-          <CardDadosPaciente d={d} edicao={edicao} faltaCampo={faltaCampo} podeHomecare={podeExecutar(role, 'leitoHomecare')}
-                             podeEditar={!foraDaArea} />
+          <CardDadosPaciente d={d} edicao={edicao} faltaCampo={faltaCampo} podeHomecare={podeExecutar(role, 'leitoHomecare', soAnota)}
+                             podeEditar={!foraDaArea && !soAnota} />
           <CardCids
             internacaoId={internacaoId}
             sexoPaciente={d.sexo}
-            podeEditar={!foraDaArea && podeExecutar(role, 'atribuirCid')}
+            podeEditar={!foraDaArea && podeExecutar(role, 'atribuirCid', soAnota)}
             onAlterado={setToast}
           />
         </div>
@@ -234,7 +237,7 @@ export default function Paciente() {
             vez de esticar a coluna. */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, minHeight: 0 }}>
           {/* Evento adverso e prorrogação pausada (17/12/2026): a negociação terminou? */}
-          <CardNegociacao d={d} podeEditar={!foraDaArea && podeExecutar(role, 'controlarProrrogacao')}
+          <CardNegociacao d={d} podeEditar={!foraDaArea && podeExecutar(role, 'controlarProrrogacao', soAnota)}
                           onAviso={setToast} />
           <CardRelatorios
             internacaoId={internacaoId}
@@ -242,7 +245,7 @@ export default function Paciente() {
             relatorios={relatorios.data?.relatorios}
             carregando={relatorios.isLoading}
             erro={relatorios.isError}
-            podeRegistrar={(!foraDaArea || relatorioLiberado) && podeExecutar(role, 'registrarRelatorio')}
+            podeRegistrar={(!foraDaArea || relatorioLiberado) && podeExecutar(role, 'registrarRelatorio', soAnota)}
             medicos={medicos}
             enfermeiros={enfermeiros}
             prorrogacao={{ ate: d?.prorrogacao_ate, acomodacao: d?.prorrogacao_acomodacao }}
@@ -277,6 +280,7 @@ export default function Paciente() {
                 className="tl tl-scroll"
                 onDesvincular={podeVincular ? setDesligar : undefined}
                 onAbrirRelatorio={(ev) => setRelatorioAberto({ relatorio_id: ev.relatorio_id, data: ev.data, autor: ev.autor })}
+                onExcluirAnotacao={foraDaArea ? undefined : (eventoId) => setExcluindo({ tipo: 'anotacao', id: eventoId })}
               />
             </div>
           </div>
@@ -327,7 +331,19 @@ export default function Paciente() {
                         acoes={foraDaArea ? undefined : {
                           nomePaciente: identificacaoPaciente(d), onDecidido: relatorioDecidido,
                           onCorrigir: setCorrigindo,
+                          onExcluir: (r) => setExcluindo({
+                            tipo: 'relatorio', id: r.id, valia: (r.aprovacao ?? 'aprovado') === 'aprovado',
+                          }),
                         }} />
+      )}
+      {excluindo && (
+        <ExcluirRegistroModal internacaoId={internacaoId} registro={excluindo}
+                              onFechar={() => setExcluindo(null)}
+                              onExcluido={() => {
+                                setExcluindo(null)
+                                if (excluindo.tipo === 'relatorio') fecharRelatorio()
+                                setToast(excluindo.tipo === 'relatorio' ? '✓ Relatório excluído' : '✓ Anotação excluída')
+                              }} />
       )}
       {corrigindo && (
         <CorrigirRelatorio internacaoId={internacaoId} relatorio={corrigindo} paciente={d}

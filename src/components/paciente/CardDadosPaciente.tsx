@@ -81,9 +81,9 @@ export function CardDadosPaciente({ d, edicao, faltaCampo, podeHomecare, podeEdi
           <CampoFicha label="Hora internação" valor={d.hora_entrada ? d.hora_entrada.slice(0, 5) : null} mono />
 
           <CampoFicha label="Data alta" valor={textoDataAlta(d)} />
-          <CampoFicha label="Motivo da alta" valor={rotuloMotivoAlta(d.motivo_alta)} />
           <CampoFicha label="Médico" valor={d.medico} campo="medico" {...ed} />
           <CampoFicha label="Especialidade" valor={d.especialidade} campo="especialidade" {...ed} />
+          <CampoFicha label="Motivo da alta" valor={rotuloMotivoAlta(d.motivo_alta)} span={3} />
 
           <CampoFicha label="Diagnóstico" valor={d.diagnostico} span={4} campo="diagnostico" {...ed} />
           <CampoFicha label="Observações" valor={d.obs} span={4} multiline campo="obs" {...ed} />

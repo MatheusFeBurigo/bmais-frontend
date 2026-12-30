@@ -25,8 +25,8 @@ import { useUsuarios } from '../hooks/useUsuarios'
 import { useTodosHospitais } from '../hooks/useEquipe'
 import { criarUsuario, atualizarUsuario, redefinirSenhaUsuario } from '../services/usuarios.service'
 import { invalidarPorEvento } from '../lib/invalidation'
-import { ROLE_LABEL, ROLE_DESC, ROLES_ORDEM, temAreaNaDistribuicao, temEscopoHospital, temEscopoOperadora } from '../lib/usuarioRoles'
-import type { UserRole } from '../types/api'
+import { ROLES_ORDEM, opcoesDeNivel, rotuloDaConta, temAreaNaDistribuicao, temEscopoHospital, temEscopoOperadora } from '../lib/usuarioRoles'
+import type { TipoTecnico, UserRole } from '../types/api'
 
 type Passo = 'conta' | 'nivel' | 'escopo'
 
@@ -62,7 +62,7 @@ export default function UsuarioForm() {
   // Admin e analista interno gerem contas; o analista não cria nem altera
   // conta de administrador (o backend recusa com 403).
   const gestor = podeGerirOperacoes(minhaRole)
-  const rolesOferecidos = ROLES_ORDEM.filter((r) => podeGerirConta(minhaRole, r))
+  const niveisOferecidos = opcoesDeNivel(ROLES_ORDEM.filter((r) => podeGerirConta(minhaRole, r)))
 
   const { data: usuariosData, isLoading: carregandoUsuarios } = useUsuarios(gestor && editando)
   const { data: hospitais } = useTodosHospitais(gestor)
@@ -82,6 +82,8 @@ export default function UsuarioForm() {
   // Na criação o nível começa SEM escolha: marcar um já conclui a etapa. Com um
   // padrão pré-marcado, a etapa nasceria "ok" sem ninguém ter decidido nada.
   const [role, setRole] = useState<UserRole | null>(null)
+  // Só do técnico: Técnico 1 (Concorrente) ou Técnico 2 (Contas).
+  const [tipoTecnico, setTipoTecnico] = useState<TipoTecnico>('concorrente')
   const [hospitaisSel, setHospitaisSel] = useState<string[]>([])
   const [operadorasSel, setOperadorasSel] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
@@ -96,6 +98,7 @@ export default function UsuarioForm() {
   if (editando && usuario && aplicado !== usuario.user_id) {
     setNome(usuario.nome ?? '')
     setRole(usuario.role)
+    setTipoTecnico(usuario.tipo_tecnico ?? 'concorrente')
     setHospitaisSel(usuario.hospitais ?? [])
     setOperadorasSel(usuario.operadoras ?? [])
     setVisitados(new Set<Passo>(['conta', 'nivel', 'escopo']))
@@ -152,8 +155,9 @@ export default function UsuarioForm() {
     setAberto(aberto === p ? null : p)
   }
 
-  function escolherRole(r: UserRole) {
+  function escolherNivel(r: UserRole, tipo?: TipoTecnico) {
     setRole(r)
+    if (tipo) setTipoTecnico(tipo)
     // Um clique já é a decisão inteira da etapa: avança sozinho. A lista de
     // passos ainda é a do papel anterior, então decide pelo papel escolhido.
     setVisitados((v) => new Set(v).add('nivel'))
@@ -190,12 +194,13 @@ export default function UsuarioForm() {
       const hospitaisArea = temEscopoHospital(role) ? hospitaisSel
         : temAreaNaDistribuicao(role) ? undefined : []
       const operadorasArea = temEscopoOperadora(role) ? operadorasSel : []
+      const tipo = role === 'tecnico' ? tipoTecnico : undefined
       if (editando) {
-        await atualizarUsuario(id!, { role, hospitais: hospitaisArea, operadoras: operadorasArea, nome: nome.trim() })
+        await atualizarUsuario(id!, { role, hospitais: hospitaisArea, operadoras: operadorasArea, nome: nome.trim(), tipo_tecnico: tipo })
         // Só redefine a senha se o admin preencheu o campo (vazio = mantém a atual).
         if (novaSenha) await redefinirSenhaUsuario(id!, novaSenha)
       } else {
-        await criarUsuario(email, password, role, hospitaisArea, nome, operadorasArea)
+        await criarUsuario(email, password, role, hospitaisArea, nome, operadorasArea, tipo)
       }
       // Evento de domínio (não a key crua): criar/editar usuário também muda a
       // trilha de auditoria, e o evento já invalida `auditoria`+`auditoriaResumo`.
@@ -216,7 +221,7 @@ export default function UsuarioForm() {
   // Resumo que aparece no título da etapa fechada.
   const resumo: Record<Passo, string> = {
     conta: editando ? (nome.trim() || usuario?.email || '') : (email.trim() || 'E-mail e senha'),
-    nivel: role ? ROLE_LABEL[role] : 'Escolha um nível',
+    nivel: role ? rotuloDaConta(role, tipoTecnico) : 'Escolha um nível',
     escopo: porOperadora
       ? resumoOperadoras
       : hospitaisSel.length ? `${new Set(hospitaisSel).size} vínculo(s) de hospital` : 'Todos os hospitais',
@@ -324,17 +329,20 @@ export default function UsuarioForm() {
           p: 'nivel',
           children: (
             <div className="uf-niveis" role="radiogroup" aria-label="Nível de acesso">
-              {rolesOferecidos.map((r) => (
-                <label key={r} className={`uf-nivel${role === r ? ' marcado' : ''}`}>
-                  <input type="radio" name="user-role" value={r} checked={role === r}
-                    onChange={() => escolherRole(r)} />
-                  <span className="uf-nivel-textos">
-                    <span className="uf-nivel-nome">{ROLE_LABEL[r]}</span>
-                    <span className="uf-nivel-desc">{ROLE_DESC[r]}</span>
-                  </span>
-                  <span className="uf-nivel-marca" aria-hidden="true">{role === r && IconOk}</span>
-                </label>
-              ))}
+              {niveisOferecidos.map((n) => {
+                const marcado = role === n.role && (!n.tipo || n.tipo === tipoTecnico)
+                return (
+                  <label key={n.id} className={`uf-nivel${marcado ? ' marcado' : ''}`}>
+                    <input type="radio" name="user-role" value={n.id} checked={marcado}
+                      onChange={() => escolherNivel(n.role, n.tipo)} />
+                    <span className="uf-nivel-textos">
+                      <span className="uf-nivel-nome">{n.nome}</span>
+                      <span className="uf-nivel-desc">{n.desc}</span>
+                    </span>
+                    <span className="uf-nivel-marca" aria-hidden="true">{marcado && IconOk}</span>
+                  </label>
+                )
+              })}
             </div>
           ),
         })}

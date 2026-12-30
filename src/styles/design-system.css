@@ -813,6 +813,16 @@ button.qf-chip{line-height:inherit}
 .tl-item.tl-card.tp-comentario{background:var(--caution-bg);border-color:rgba(181,134,6,.3);border-left-width:1px}
 .tl-item.tl-card.tp-comentario .tl-label{color:#7A5A00}
 .tl-item.tl-card.tp-comentario .tl-desc{color:var(--ink-3);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:3px}
+/* Excluir a anotação (29/12/2026): lixeira discreta no canto do card. */
+.tl-excluir{position:absolute;top:6px;right:6px;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:none;color:var(--muted);cursor:pointer}
+.tl-excluir:hover{background:var(--danger-bg);color:var(--danger-2)}
+.tl-excluir:focus-visible{outline:2px solid var(--danger);outline-offset:1px}
+/* Documento da anotação (29/12/2026): clipe e nome; o botão baixa. */
+.tl-anexo{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin-top:6px;padding:0;background:none;border:0;font-family:inherit;font-size:var(--t-sm);color:var(--ink-3);text-align:left}
+.tl-anexo-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.tl-anexo{color:var(--info);cursor:pointer}
+button.tl-anexo:hover:not(:disabled) .tl-anexo-nome{text-decoration:underline;text-underline-offset:2px}
+button.tl-anexo:disabled{cursor:default}
 /* Evento de OUTRA internação da mesma pessoa: um pouco apagado, para a
    internação aberta seguir sendo a leitura principal. O hospital vai escrito
    (.tl-hosp), então a diferença nunca depende só do tom. */

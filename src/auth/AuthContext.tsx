@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ApiError, apiFetch, getToken, iniciarSessao, iniciarVigiaDeUso, encerrarSessao, getPerfil, setPerfil, tokenPersistente, setUnauthorizedHandler } from '../api/client'
 import { clearSidebarCache } from '../services/dashboard.service'
-import type { LoginResponse, MeResponse, RegisterResponse, UserRole } from '../types/api'
+import type { LoginResponse, MeResponse, RegisterResponse, TipoTecnico, UserRole } from '../types/api'
+import { soRegistraAnotacao } from './permissions'
 
 interface AuthState {
   username: string | null
@@ -11,6 +12,10 @@ interface AuthState {
   // persistido: até o /me responder, a UI cai no username.
   nome: string | null
   role: UserRole | null
+  // Técnico 1 (Concorrente) ou Técnico 2 (Contas); null nos demais papéis.
+  tipoTecnico: TipoTecnico | null
+  // Técnico 2: na ficha do paciente registra apenas anotações.
+  soAnota: boolean
   authenticated: boolean
   loading: boolean
   // True enquanto o papel (/me) ainda está sendo resolvido — no boot com token
@@ -44,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [username, setUsername] = useState<string | null>(perfilSalvo?.username ?? null)
   const [nome, setNome] = useState<string | null>(null)
   const [role, setRole] = useState<UserRole | null>((perfilSalvo?.role as UserRole | null) ?? null)
+  const [tipoTecnico, setTipoTecnico] = useState<TipoTecnico | null>((perfilSalvo?.tipo_tecnico as TipoTecnico | null) ?? null)
   const [senhaProvisoria, setSenhaProvisoria] = useState(false)
   const [loading, setLoading] = useState(true)
   // Perfil (/me) em resolução. Só BLOQUEIA a UI quando há token MAS ainda não
@@ -61,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUsername(null)
     setNome(null)
     setRole(null)
+    setTipoTecnico(null)
     setSenhaProvisoria(false)
     setTokenValido(false)
     // Zera TODO o cache de dados: as respostas são recortadas ao escopo do usuário
@@ -83,10 +90,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUsername(me.username)
           setNome(me.nome ?? null)
           setRole(me.role ?? null)
+          setTipoTecnico(me.tipo_tecnico ?? null)
           setSenhaProvisoria(!!me.senha_provisoria)
           // Atualiza o espelho para o próximo boot já hidratar o papel certo
           // (o /me é a fonte de verdade; o papel pode ter mudado no servidor).
-          setPerfil({ username: me.username, role: me.role ?? null }, tokenPersistente())
+          setPerfil({ username: me.username, role: me.role ?? null, tipo_tecnico: me.tipo_tecnico ?? null }, tokenPersistente())
         }
       } catch (e) {
         // Só derruba a sessão se o /me disser explicitamente que o token é
@@ -98,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUsername(null)
           setNome(null)
           setRole(null)
+          setTipoTecnico(null)
           setTokenValido(false)
         }
       } finally {
@@ -121,6 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUsername(null)
       setNome(null)
       setRole(null)
+      setTipoTecnico(null)
       setTokenValido(false)
       qc.clear()  // não deixa o cache recortado sobreviver à queda de sessão
     })
@@ -149,12 +159,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const me = await apiFetch<MeResponse>('/me', { skipAuthRedirect: true })
       setNome(me.nome ?? null)
       setRole(me.role ?? null)
+      setTipoTecnico(me.tipo_tecnico ?? null)
       setSenhaProvisoria(!!me.senha_provisoria)
       // Espelha o perfil junto do token para o próximo boot hidratar o papel de
       // forma síncrona — sem flash de menu na Sidebar.
-      setPerfil({ username: res.username, role: me.role ?? null })
+      setPerfil({ username: res.username, role: me.role ?? null, tipo_tecnico: me.tipo_tecnico ?? null })
     } catch {
       setRole(null)
+      setTipoTecnico(null)
     } finally {
       setPerfilCarregando(false)
     }
@@ -194,9 +206,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const senhaTrocada = useCallback(() => setSenhaProvisoria(false), [])
 
   const value = useMemo<AuthState>(
-    () => ({ username, nome, role, authenticated, loading, perfilCarregando, senhaProvisoria,
+    () => ({ username, nome, role, tipoTecnico, soAnota: soRegistraAnotacao(role, tipoTecnico), authenticated, loading, perfilCarregando, senhaProvisoria,
       senhaTrocada, login, register, logout }),
-    [username, nome, role, authenticated, loading, perfilCarregando, senhaProvisoria,
+    [username, nome, role, tipoTecnico, authenticated, loading, perfilCarregando, senhaProvisoria,
       senhaTrocada, login, register, logout],
   )
 

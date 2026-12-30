@@ -6,11 +6,19 @@ import { AutorChip, MedicoChip, roleVisual } from '../StatusBadge'
 import { dataBR } from '../../lib/datas'
 import { apresentacaoDoEvento } from '../../lib/timeline'
 import type { TimelineEvento } from '../../types/api'
+import { AnexoAnotacao } from './AnexoAnotacao'
 
 /** Eventos que abrem a ficha do relatório ao clicar (08/10/2026). */
 const ABREM_RELATORIO = new Set(['RELATORIO', 'TROCA_ACOMODACAO'])
 
-export function TimelineItem({ ev, onDesvincular, onAbrirRelatorio }: {
+const Lixeira = () => (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6M14 11v6" />
+  </svg>
+)
+
+export function TimelineItem({ ev, onDesvincular, onAbrirRelatorio, onExcluirAnotacao }: {
   ev: TimelineEvento
   /** Presente só na ficha, para quem pode: o "Não é este paciente" na admissão
    *  de outra internação ligada a esta pessoa. */
@@ -18,6 +26,9 @@ export function TimelineItem({ ev, onDesvincular, onAbrirRelatorio }: {
   /** Abre a ficha do relatório do evento. O relatório de OUTRA internação da
    *  pessoa não abre aqui (a lista é da internação aberta). */
   onAbrirRelatorio?: (ev: TimelineEvento) => void
+  /** Presente só na ficha: a lixeira da anotação que quem abriu pode excluir
+   *  (o servidor diz qual, em `pode_excluir`). */
+  onExcluirAnotacao?: (eventoId: number) => void
 }) {
   const { relatorio, cancelada, cardClass, dotClass, hora, chip } = apresentacaoDoEvento(ev)
   // Relatório: marcador na cor do papel de quem registrou, a mesma do chip.
@@ -53,6 +64,12 @@ export function TimelineItem({ ev, onDesvincular, onAbrirRelatorio }: {
       ) : (
         <div className={`tl-dot ${dotClass}`} style={dotStyle} />
       )}
+      {onExcluirAnotacao && ev.pode_excluir && ev.evento_id != null && (
+        <button type="button" className="tl-excluir" title="Excluir anotação" aria-label="Excluir anotação"
+                onClick={() => onExcluirAnotacao(ev.evento_id!)}>
+          <Lixeira />
+        </button>
+      )}
       <div className="tl-date">
         {ev.hoje ? 'Hoje' : dataBR(ev.data) || '—'}
         {hora && <span className="tl-hora"> às {hora}</span>}
@@ -68,6 +85,7 @@ export function TimelineItem({ ev, onDesvincular, onAbrirRelatorio }: {
         )}
       </div>
       {ev.descricao && <div className="tl-desc">{ev.descricao}</div>}
+      {ev.anexo_nome && ev.evento_id != null && <AnexoAnotacao eventoId={ev.evento_id} nome={ev.anexo_nome} />}
       {ev.outra_internacao && ev.tipo !== 'ADMISSAO' && ev.hospital_nome && (
         <div className="tl-hosp">{ev.hospital_nome}</div>
       )}

@@ -150,7 +150,7 @@ export function ModuloOperacional({ irPara }: Props) {
         <tr><Key>Prorrogados</Key><td>Em <strong>Ocorrências</strong>. Mantém apenas os internados com prorrogação aprovada que ainda não terminou, inclusive as pausadas. Quem teve a prorrogação encerrada sai do filtro. Não vale na lista de altas.</td></tr>
         <tr><Key>Prorrogação pausada</Key><td>Em <strong>Ocorrências</strong>. Mantém apenas os pacientes com a prorrogação pausada, internados ou de alta, inclusive os que tiveram a pausa marcada no relatório sem prorrogação em curso. Saem do filtro quando a prorrogação é retomada.</td></tr>
         <tr><Key>Evento adverso</Key><td>Em <strong>Ocorrências</strong>. Mantém apenas os pacientes com evento adverso registrado num relatório aprovado, internados ou de alta.</td></tr>
-        <tr><Key>Negociação finalizada</Key><td>Em <strong>Ocorrências</strong>, vale com <strong>Prorrogação pausada</strong> ou <strong>Evento adverso</strong> marcados. Desmarcada, a lista mostra as negociações em aberto; marcada, as finalizadas. Quem marca a negociação é a equipe, na ficha do paciente (cartão <strong>Negociação</strong>) ou no próprio relatório. Um evento adverso novo, ou uma pausa nova, volta a ficar em aberto.</td></tr>
+        <tr><Key>Negociação finalizada</Key><td>Em <strong>Ocorrências</strong>, vale com <strong>Prorrogação pausada</strong> ou <strong>Evento adverso</strong> marcados. Desmarcada, a lista mostra as negociações em aberto; marcada, as finalizadas. Quem marca a negociação é a equipe, na ficha do paciente (cartão <strong>Negociação</strong>) ou no próprio relatório. No evento adverso, escolhe-se como terminou: finalizada com desconto / glosa, finalizada sem desconto ou evento descartado. Com desconto / glosa, informa-se também o valor negociado, que pode ficar em branco e ser preenchido depois na ficha. Um evento adverso novo, ou uma pausa nova, volta a ficar em aberto.</td></tr>
         <tr><Key>Ordenação</Key><td>Padrão, mais dias sem relatório, ou mais dias internado. Na primeira opção, quem nunca teve relatório vai ao topo.</td></tr>
         <tr><Key>Limpar</Key><td>Aparece com algum desses campos ligado ou outra ordenação escolhida, e desfaz tudo isso de uma vez, inclusive <strong>Altas</strong>. A busca, o período e o hospital ficam como estão.</td></tr>
       </Tabela>
@@ -223,6 +223,10 @@ export function ModuloPaciente({ irPara }: Props) {
         <tr><Key>Dar e desfazer alta</Key><td><Sim /></td><td><Sim /></td></tr>
         <tr><Key>Juntar ou separar internações da mesma pessoa</Key><td><Sim /></td><td><Sim /></td></tr>
       </Tabela>
+      <p>
+        O <strong>Técnico 2 (Contas)</strong> não tem as ações desta tabela: na ficha dos pacientes
+        dos hospitais dele, registra apenas anotações.
+      </p>
       {todosOsPacientes && (
         <Callout tipo="rule" titulo="Paciente de fora da sua área: só leitura">
           A ficha de um paciente que não é dos hospitais da sua área traz no topo o aviso{' '}
@@ -363,7 +367,7 @@ export function ModuloPaciente({ irPara }: Props) {
         titulo="Dar alta a um paciente que já saiu"
         passos={[
           { n: 1, titulo: "Clique em Alta", corpo: <>No rodapé da ficha rápida ou no topo da ficha completa. Serve para quando o hospital demora a mandar o censo e já se sabe que o paciente saiu: sem censo, ninguém sai da lista sozinho.</> },
-          { n: 2, titulo: "Escolha o motivo da alta", corpo: <>Obrigatório: alta melhorada, alta com home care, transferência, óbito, a pedido, evasão, administrativa ou outro. Use <strong>Alta com Home Care</strong> quando o paciente sai do hospital para o home care. Se ele segue internado, registre no relatório, na seção <strong>Home care</strong>, descrita em Relatórios, mais abaixo.</> },
+          { n: 2, titulo: "Escolha o motivo da alta", corpo: <>Obrigatório. A lista é a padrão TISS/ANS, com o código de cada motivo, separada em alta, transferência, óbito, encerramento e mãe e recém-nascido. Use <strong>32 - Transferência para internação domiciliar (Home Care)</strong> quando o paciente sai do hospital para o home care. Se ele segue internado, registre no relatório, na seção <strong>Home care</strong>, descrita em Relatórios, mais abaixo.</> },
           { n: 3, titulo: "Informe a data da alta", corpo: <>Obrigatória. Vai da data de internação até hoje.</> },
           { n: 4, titulo: "Informe o horário, se souber", corpo: <>Opcional.</> },
           { n: 5, titulo: "Clique em Confirmar alta", corpo: <>O botão só libera com o motivo e a data. O paciente sai da lista de internados e passa a constar nas altas. Se havia visita agendada, ela é cancelada. A alta fica registrada na timeline, com o seu nome e o motivo.</> },
@@ -491,14 +495,17 @@ export function ModuloPaciente({ irPara }: Props) {
           vale, o subtítulo da ficha mostra <strong>Prorrogado até</strong> e a data final, com{' '}
           <strong>(pausada desde ...)</strong> quando for o caso; passada a data, mostra{' '}
           <strong>Prorrogação terminou em</strong>.</li>
-        <li><strong>Home care</strong>: marque <strong>Registrar home care</strong> e responda o que
-          souber: solicitado, oxigenioterapia, mobilização, nível de consciência, acesso venoso,
-          traqueostomia, curativo, ostomias e alimentação. Nenhuma pergunta é obrigatória: marcar já
-          registra, e a que ficar em branco sai como não informada. O paciente segue internado: home
-          care não é alta. Quando o relatório passa a valer, o
-          subtítulo da ficha mostra <strong>Home care registrado em</strong> e a data da visita, e o
-          paciente entra na coluna <strong>Home care</strong> da aba Acompanhamento, em Tarefas.
-          Vale o registro do relatório aprovado mais recente.</li>
+        <li><strong>Desospitalização</strong>: marque{' '}
+          <strong>Solicitação de Desospitalização</strong> e preencha o que souber:{' '}
+          <strong>Tipo de solicitação</strong> (home care, hospital de pós-aguda, clínica para
+          reabilitação, longa permanência ou outros), <strong>Motivo da solicitação</strong>,{' '}
+          <strong>Data da solicitação</strong> e <strong>Observações</strong>. Em{' '}
+          <strong>Outros</strong>, um campo abre para escrever qual. Nenhum campo é obrigatório:
+          marcar já registra. O paciente segue internado. Quando o relatório passa a valer, o
+          subtítulo da ficha mostra <strong>Desospitalização solicitada</strong>, com a data, e o
+          paciente entra na coluna <strong>Desospitalização solicitada</strong> da aba
+          Acompanhamento, em Tarefas, onde continua mesmo depois da alta. Vale a solicitação do
+          relatório aprovado mais recente.</li>
 {NEGOCIACAO_NO_RELATORIO && (
         <li><strong>Negociação com o hospital</strong>: glosa de diárias, medicação negada,
           procedimento negado e troca de procedimento.</li>
@@ -510,7 +517,7 @@ export function ModuloPaciente({ irPara }: Props) {
         seguinte abre. Se faltar algo, o aviso aparece no alto da seção, em cima dos campos, e ela
         continua aberta.{' '}
         <strong>Registrar relatório</strong> continua valendo
-        de qualquer ponto. A prorrogação, o home care e os blocos de <strong>No período</strong>
+        de qualquer ponto. A prorrogação, a desospitalização e os blocos de <strong>No período</strong>
         {NEGOCIACAO_NO_RELATORIO && <> e <strong>Negociação com o hospital</strong></>} abrem quando
         marcados. Nas listas, preencha a
         linha e clique em <strong>Adicionar</strong>; a última linha completa também entra ao
@@ -521,7 +528,7 @@ export function ModuloPaciente({ irPara }: Props) {
       <p>
         Cada relatório aparece como um cartão com borda colorida pelo papel de quem o registrou, com
         data e hora, autor, médico responsável, os CIDs informados, um resumo do que foi marcado e,
-        quando há documento anexado, o nome dele. Prorrogação, home care e negociação valem quando o
+        quando há documento anexado, o nome dele. Prorrogação, desospitalização e negociação valem quando o
         relatório é aprovado. Clicar num relatório abre a ficha dele, só para leitura, com o que
         foi preenchido em cada seção, na mesma ordem da janela de registro (as negociações saem
         numa seção própria, <strong>Negociação com o hospital</strong>, no fim), e o botão{' '}
@@ -555,6 +562,14 @@ export function ModuloPaciente({ irPara }: Props) {
         onde foi. Trocar o tipo de leito pelo <strong>Editar</strong> da ficha gera o mesmo card, com
         o nome de quem editou; trocar só o leito gera <strong>Mudança de leito</strong>.
       </p>
+      <Callout tipo="info" titulo="Excluir uma anotação ou um relatório duplicado">
+        Na anotação, clique na lixeira do card: ela aparece para quem escreveu, o coordenador
+        técnico, o coordenador operacional e o admin. No relatório, abra-o e clique em{' '}
+        <strong>Excluir</strong>, no rodapé: podem o técnico, o coordenador técnico, o gestor e o
+        admin. Os dois pedem o <strong>Motivo</strong>, que fica na trilha de Movimentações com o
+        nome de quem excluiu. Se o relatório já valia, a última visita, a prorrogação e a
+        negociação do paciente voltam ao que eram sem ele.
+      </Callout>
       <p>
         Quando o paciente teve outra internação, noutro hospital ou no mesmo, ela entra junto na
         timeline, com o nome do hospital, e o card ganha o selo com o número de internações. Na
@@ -733,6 +748,21 @@ export function ModuloKanban({ irPara }: Props) {
           <td>{ACOES_NO_PAINEL
             ? 'Cobrando o auditor responsável, e registrando o relatório ou remarcando a visita.'
             : 'Cobrando o auditor responsável e registrando o relatório.'}</td></tr>
+      </Tabela>
+
+      <h3>As contas de alto fluxo</h3>
+      <p>
+        O <strong>Técnico 2 (Contas)</strong> não tem a aba Pacientes. No lugar dela, a aba{' '}
+        <strong>Contas</strong> traz as contas dos hospitais dele com valor acima do Controle de Alto
+        Fluxo, definido na Distribuição de tarefas. Clicar no card abre a conta.
+      </p>
+      <Tabela cabecalho={['Coluna', 'O que reúne', 'Como o card sai dela']} larguras={['160px', undefined, '215px']}>
+        <tr><Key>Alto fluxo</Key>
+          <td>Contas acima do valor, ainda não concluídas.</td>
+          <td>Concluir, quando terminar. A situação da conta não muda.</td></tr>
+        <tr><Key>Concluídas</Key>
+          <td>Concluídas nos últimos 30 dias, com quem concluiu.</td>
+          <td>Reabrir, para quem concluiu.</td></tr>
       </Tabela>
 
       <h3>A coluna de aprovação</h3>

@@ -302,7 +302,7 @@ export function emPartes(
 ): KanbanPayload {
   const inteiras = d.tarefas as Record<string, KanbanTarefa[]>
   const de = (cols: ReadonlyArray<{ key: string }>) => cols.flatMap((c) => inteiras[c.key] ?? [])
-  // Cada paciente uma vez: ele pode estar em Prorrogados e em Negociação.
+  // Cada paciente uma vez: ele pode estar em mais de uma coluna.
   const unicos = (cards: KanbanTarefa[]) => [...new Map(cards.map((t) => [t.id, t])).values()]
   const tarefas: Record<string, KanbanTarefa[]> = {}
   const totais: Record<string, number> = {}

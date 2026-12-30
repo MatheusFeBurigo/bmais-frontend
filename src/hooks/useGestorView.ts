@@ -17,7 +17,7 @@ export function useGestorView(aba: 'geral' | 'acompanhamento' | null) {
   const fData = params.get('data') || ''
   const fOperadora = params.get('operadora') || ''
   const fHospital = params.get('hospital') || ''
-  const fRegiao = params.get('regiao') || ''
+  const fEstado = params.get('estado') || ''
   const fJanela = params.get('janela') || '30d'
   // Intervalo (clique numa coluna do gráfico): ancora o painel no período do
   // bucket. Ambos presentes = modo intervalo; têm precedência sobre `data`.
@@ -30,7 +30,7 @@ export function useGestorView(aba: 'geral' | 'acompanhamento' | null) {
   const [situacao, setSituacao] = useState<SituacaoFiltro>('')
 
   // Filtro novo: a lista volta a abrir com os primeiros pacientes.
-  const recorte = [fData, fOperadora, fHospital, fRegiao, fInicio, fFim, faixa, situacao].join('|')
+  const recorte = [fData, fOperadora, fHospital, fEstado, fInicio, fFim, faixa, situacao].join('|')
   const [limite, setLimite] = useState(PACIENTES_POR_VEZ)
   const [recorteAberto, setRecorteAberto] = useState(recorte)
   if (recorte !== recorteAberto) {
@@ -41,7 +41,7 @@ export function useGestorView(aba: 'geral' | 'acompanhamento' | null) {
   // O backend devolve métricas e opções de filtro num único payload aninhado
   // ({ metrics, filtros }) — não há rota /gestor/filtros separada.
   const consulta = {
-    data: fData, operadora: fOperadora, hospital: fHospital, regiao: fRegiao, janela: fJanela,
+    data: fData, operadora: fOperadora, hospital: fHospital, estado: fEstado, janela: fJanela,
     inicio: fInicio, fim: fFim,
   }
   const { data: payload, isLoading, isError, isFetching } = useGestor(consulta, aba !== null)
@@ -107,6 +107,9 @@ export function useGestorView(aba: 'geral' | 'acompanhamento' | null) {
   // Nome do hospital filtrado (via clique no gráfico de hospital ou chip) —
   // deixa explícito no título da lista que ela é só daquele hospital.
   const nomeHospFiltrado = fHospital ? (filtros?.hospitais.find((h) => h.key === fHospital)?.nome || fHospital) : ''
+  // Internados por estado: só quando há o que comparar, ou com um estado escolhido (a
+  // barra dele fica, para desfazer). Ausente com o servidor antigo.
+  const porEstado = m?.por_estado && (m.por_estado.length > 1 || (fEstado && m.por_estado.length > 0)) ? m.por_estado : null
   // Janela do gráfico de fluxo: título descritivo. Todas as janelas são
   // clicáveis — cada coluna ancora o painel no seu período (dia/semana/mês).
   const janelaTitulo = (JANELAS.find((j) => j.key === fJanela) ?? JANELAS[0]).titulo
@@ -142,9 +145,9 @@ export function useGestorView(aba: 'geral' | 'acompanhamento' | null) {
       Record<Exclude<SituacaoFiltro, ''>, number>), [m])
 
   // Todos os recortes ativos como chips removíveis — incluindo o dia. Cada clique
-  // num gráfico (operadora/hospital/região/faixa) ou num dia gera o chip aqui.
-  // Resolve os nomes de operadora/hospital a partir das opções; região e faixa
-  // já têm rótulo. Lista pequena e barata — calculada a cada render (sem useMemo).
+  // num gráfico (operadora/hospital/estado/faixa) ou num dia gera o chip aqui.
+  // Resolve os nomes de operadora/hospital a partir das opções, e o do estado do
+  // próprio gráfico; a faixa já tem rótulo. Lista pequena e barata — calculada a cada render (sem useMemo).
   const chipsFiltros: ChipFiltro[] = []
   {
     const faixaLabel = faixa === 'altas' ? 'Altas'
@@ -153,19 +156,19 @@ export function useGestorView(aba: 'geral' | 'acompanhamento' | null) {
     else if (diaHistorico) chipsFiltros.push({ tipo: 'Dia', label: m!.dia_label, onRemove: () => setFiltro({ data: '' }) })
     if (fOperadora) chipsFiltros.push({ tipo: 'Operadora', label: nomeOpFiltrada, onRemove: () => setFiltro({ operadora: '', hospital: '' }) })
     if (fHospital) chipsFiltros.push({ tipo: 'Hospital', label: nomeHospFiltrado, onRemove: () => setFiltro({ hospital: '' }) })
-    if (fRegiao) chipsFiltros.push({ tipo: 'Região', label: fRegiao, onRemove: () => setFiltro({ regiao: '' }) })
+    if (fEstado) chipsFiltros.push({ tipo: 'Estado', label: m?.por_estado?.find((e) => e.key === fEstado)?.nome ?? fEstado, onRemove: () => setFiltro({ estado: '' }) })
     if (faixa) chipsFiltros.push({ tipo: 'Permanência', label: faixaLabel, onRemove: () => setFaixa('') })
     const sit = SITUACOES.find((s) => s.key === situacao)
     if (sit) chipsFiltros.push({ tipo: 'Situação', label: sit.label, onRemove: () => setSituacao('') })
   }
 
   // Desfaz TUDO de uma vez e restaura o estado inicial: zera os recortes
-  // (operadora/hospital/região/faixa) E limpa o dia — assim o gráfico volta a
+  // (operadora/hospital/estado/faixa) E limpa o dia — assim o gráfico volta a
   // expandir (30 dias) e as médias reaparecem, como no "Ver todo o período".
   const limparTudo = () => {
     setFaixa('')
     setSituacao('')
-    setFiltro({ operadora: '', hospital: '', regiao: '', data: '', inicio: '', fim: '' })
+    setFiltro({ operadora: '', hospital: '', estado: '', data: '', inicio: '', fim: '' })
   }
 
   const subtitle = m
@@ -183,7 +186,7 @@ export function useGestorView(aba: 'geral' | 'acompanhamento' | null) {
 
   return {
     // filtros crus (URL)
-    fOperadora, fHospital, fRegiao, fJanela,
+    fOperadora, fHospital, fEstado, fJanela,
     // dados
     m, filtros, isLoading, isError, atualizando,
     // estado de faixa + acordeão
@@ -192,7 +195,7 @@ export function useGestorView(aba: 'geral' | 'acompanhamento' | null) {
     situacao, toggleSituacao, contagensSituacao,
     // derivações de view
     diaHistorico, modoIntervalo, periodoAtivo, sufixoDia, nomeOpFiltrada, nomeHospFiltrado,
-    janelaTitulo, lista, acompanhamento, chipsFiltros, subtitle,
+    porEstado, janelaTitulo, lista, acompanhamento, chipsFiltros, subtitle,
     // ações
     setFiltro, setPeriodo, setDia, limparTudo,
   }
