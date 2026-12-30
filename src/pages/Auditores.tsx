@@ -15,11 +15,14 @@
 // com que todo auditor abre pendente desde o cadastro, e os outros documentos,
 // que o Operacional insere pelo nome para aquele auditor.
 //
-// A agenda de serviços do auditor (17/11/2026, pedido do usuário: "então faça
-// assim", a ficha do prestador do protótipo do Bloco 2): na lista, a coluna
-// Serviços; na ficha, as etiquetas dos serviços, a produção do mês de cada um e o
-// cartão "Hospitais e serviços" (uma linha por hospital, só postos vigentes). Os
-// postos se lançam em Módulo 2 > Agenda de serviços; aqui só aparecem.
+// Hospitais e serviços (21/12/2026, pedido do usuário: "vamos jogar as informações de
+// hospital e serviços que um auditor presta para dentro de auditores"): vieram de Operações,
+// que ficou com o cadastro e o acesso. Na lista, as colunas Serviços e Hospitais; na ficha, a
+// aba Hospitais e serviços (?aba=hospitais), onde se edita.
+//
+// Quem vê o quê (decisão do usuário, 21/12/2026): o admin vê tudo; o analista, que já editava
+// os hospitais e serviços em Operações, entra só para isso. Documentos, ausências, cadastro e
+// contrato não aparecem para ele (`podeVerDocumentosAuditor`), nem são pedidos ao servidor.
 //
 // Ausências dentro de Auditores (24/11/2026, pedido do usuário: "unifique as telas de Auditores com Ausências;
 // em Auditores são tomadas as decisões e aprovações referentes a ausências e falta de documentações"; depois:
@@ -36,13 +39,16 @@
 // tela só consultam.
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { usePageHeader } from '../components/PageHeader'
 import { AusenciasADecidir, HistoricoAusencias } from '../components/auditores/Ausencias'
 import MenuAcoes, { type ItemMenu } from '../components/MenuAcoes'
 import { useAusencias } from '../hooks/useAusencias'
 import { useAuth } from '../auth/AuthContext'
-import { podeVer } from '../auth/permissions'
+import { podeVer, podeVerDocumentosAuditor } from '../auth/permissions'
+import PostosDoAuditor from '../components/equipe/PostosDoAuditor'
+import { isAtivo, localStyles } from '../components/equipe/equipe.styles'
+import Tabs from '../components/Tabs'
 import { ConfirmarModal } from '../components/ConfirmarModal'
 import Toast from '../components/Toast'
 import { Badge, KpiCard, LoadingState, Modal } from '../components/ui'
@@ -50,7 +56,8 @@ import {
   useAprovarDocumento, useAuditores, useCadastroAuditor, useCancelarPedidoDocumento, useFichaAuditor, useInserirDocumento,
   usePedirDocumentos, useReceberDocumento, useRecusarDocumento, useSalvarCadastroAuditor, useSalvarContratoAuditor,
 } from '../hooks/useAuditores'
-import { useAgendaDoAuditor, useServicosDosAuditores } from '../hooks/usePostos'
+import { useEquipe, useTodosHospitais } from '../hooks/useEquipe'
+import { useAgendaDoAuditor, usePostosDaFicha } from '../hooks/usePostos'
 import { dataBR, dataHora } from '../lib/datas'
 import {
   baixarDocumento,
@@ -145,6 +152,7 @@ const estilos = `
 .aud-dl dd.vazio{color:var(--muted)}
 .aud-trava{display:flex;gap:8px;align-items:center;font-size:var(--t-sm);color:var(--muted);padding:6px 0}
 .aud-dupla{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.aud-hosp-so{max-width:900px}
 `
 
 type Variante = 'success' | 'info' | 'danger' | 'muted' | 'warning'
@@ -176,7 +184,9 @@ const semAcento = (s: string) => s.toLocaleLowerCase('pt-BR').normalize('NFD').r
 // auditores com o mesmo nome levam o id no fim (ana-paula-souza-12).
 const slugDoNome = (nome: string) => semAcento(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'auditor'
 
-function enderecosDosAuditores(lista: Auditor[]): Map<number, string> {
+type AuditorBasico = Pick<Auditor, 'id' | 'nome' | 'tipo'>
+
+function enderecosDosAuditores(lista: AuditorBasico[]): Map<number, string> {
   const vezes = new Map<string, number>()
   for (const a of lista) vezes.set(slugDoNome(a.nome), (vezes.get(slugDoNome(a.nome)) ?? 0) + 1)
   return new Map(lista.map((a) => {
@@ -222,6 +232,24 @@ function BotaoBaixar({ r, children }: { r: RegistroDocumento; children?: ReactNo
   )
 }
 
+/** Os auditores ativos: com os documentos para quem os vê; para o analista, só o cadastro (o
+ *  mesmo que ele vê em Operações). Os serviços e hospitais de cada um vêm da equipe nos dois. */
+function useListaDeAuditores() {
+  const { role } = useAuth()
+  const verDocs = podeVerDocumentosAuditor(role)
+  const docs = useAuditores(verDocs)
+  const equipe = useEquipe()
+  const daEquipe = useMemo(
+    () => new Map([...(equipe.data?.medicos ?? []), ...(equipe.data?.enfermeiros ?? [])].map((p) => [p.id, p])),
+    [equipe.data])
+  const auditores = useMemo<(AuditorBasico & Partial<AuditorNaLista>)[]>(
+    () => (verDocs ? docs.data?.auditores ?? [] : [...daEquipe.values()].filter(isAtivo)
+      .map((p) => ({ id: p.id, nome: p.nome, tipo: p.tipo }))),
+    [verDocs, docs.data, daEquipe])
+  const { isLoading, isError, error } = verDocs ? docs : equipe
+  return { verDocs, auditores, daEquipe, equipePronta: equipe.isSuccess, docs: docs.data, isLoading, isError, error: error as Error | null }
+}
+
 // ── Lista ────────────────────────────────────────────────────────────────
 
 type FiltroTipo = '' | 'M' | 'E'
@@ -230,9 +258,7 @@ type Filtro = SituacaoGeral | 'decisoes' | ''
 
 function ListaDeAuditores() {
   const navigate = useNavigate()
-  const { data, isLoading, isError, error } = useAuditores()
-  const servicos = useServicosDosAuditores()
-  const servicosDe = (id: number) => servicos.data?.servicos[String(id)] ?? []
+  const { verDocs, auditores, daEquipe, equipePronta, docs: data, isLoading, isError, error } = useListaDeAuditores()
   const [tipo, setTipo] = useState<FiltroTipo>('')
   // Quadros e filtro (24/11/2026, pedido do usuário: "no filtro do próprio auditor já pode ter essas duas decisões,
   // não precisa separar em abas"): "Decisões pendentes" acha quem tem documento enviado pelo App para aprovar ou
@@ -244,8 +270,9 @@ function ListaDeAuditores() {
 
   usePageHeader(useMemo(() => ({
     title: 'Auditores',
-    subtitle: 'Serviços, documentos e ausências de cada médico e enfermeiro auditor',
-  }), []))
+    subtitle: verDocs ? 'Hospitais, serviços, documentos e ausências de cada médico e enfermeiro auditor'
+      : 'Hospitais e serviços de cada médico e enfermeiro auditor',
+  }), [verDocs]))
   const { role } = useAuth()
   const verAus = role != null && podeVer(role, 'ausencias')
   const aus = useAusencias(verAus)
@@ -254,30 +281,31 @@ function ListaDeAuditores() {
     if (p.estado === 'pendente') ausAbertas.set(p.profissional_id, (ausAbertas.get(p.profissional_id) ?? 0) + 1)
   }
 
-  const auditores = useMemo(() => data?.auditores ?? [], [data])
   const enderecos = useMemo(() => enderecosDosAuditores(auditores), [auditores])
-  const fichaDe = (a: AuditorNaLista) => `/auditores/${enderecos.get(a.id) ?? a.id}`
-  const docsParaAprovar = (a: AuditorNaLista) => a.resumo.em_analise ?? 0
-  const decisoesDe = (a: AuditorNaLista) => docsParaAprovar(a) + (ausAbertas.get(a.id) ?? 0)
-  const naSituacao = (a: AuditorNaLista, s: Filtro) => (s === 'decisoes' ? decisoesDe(a) > 0 : a.resumo.geral === s)
+  type Linha = (typeof auditores)[number]
+  const fichaDe = (a: Linha) => `/auditores/${enderecos.get(a.id) ?? a.id}`
+  const docsParaAprovar = (a: Linha) => a.resumo?.em_analise ?? 0
+  const decisoesDe = (a: Linha) => docsParaAprovar(a) + (ausAbertas.get(a.id) ?? 0)
+  const naSituacao = (a: Linha, s: Filtro) => (s === 'decisoes' ? decisoesDe(a) > 0 : a.resumo?.geral === s)
   const conta = (s: Filtro) => auditores.filter((a) => naSituacao(a, s)).length
   const termo = semAcento(busca.trim())
   const visiveis = auditores
     .filter((a) => !tipo || a.tipo === tipo)
-    .filter((a) => !situacao || naSituacao(a, situacao))
+    .filter((a) => !verDocs || !situacao || naSituacao(a, situacao))
     .filter((a) => !termo || semAcento(a.nome).includes(termo))
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
   const alterna = (s: Filtro) => setSituacao((v) => (v === s ? '' : s))
 
   if (isLoading) return <LoadingState />
   if (isError) {
-    return <div className="card"><div className="aud-vazio">{(error as Error)?.message || 'Não foi possível carregar os auditores.'}</div></div>
+    return <div className="card"><div className="aud-vazio">{error?.message || 'Não foi possível carregar os auditores.'}</div></div>
   }
+  const vazio = <span style={{ color: 'var(--muted-2)' }}>—</span>
 
   return (
     <div>
       <style>{estilos}</style>
-      {!data?.disponivel && (
+      {verDocs && !data?.disponivel && (
         <div className="card" style={{ marginBottom: 14 }}>
           <div className="aud-aviso">
             Os documentos dos auditores ainda não estão disponíveis.
@@ -285,6 +313,7 @@ function ListaDeAuditores() {
         </div>
       )}
       {/* Sem a faixa colorida à esquerda dos quadros (17/11/2026, pedido do usuário). */}
+      {verDocs && (
       <div className="kpi-grid aud-kpis" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
         <KpiCard label="Auditores" value={auditores.length}
           meta={`${auditores.filter((a) => a.tipo === 'M').length} médicos · ${auditores.filter((a) => a.tipo === 'E').length} enfermeiros`}
@@ -300,6 +329,7 @@ function ListaDeAuditores() {
         <KpiCard label="Sem documento pedido" value={conta('sem')} meta="nada atribuído ainda"
           active={situacao === 'sem'} onClick={() => alterna('sem')} />
       </div>
+      )}
 
       <div className="aud-filtros">
         <div className="aud-seg" role="group" aria-label="Filtrar por tipo">
@@ -314,51 +344,60 @@ function ListaDeAuditores() {
 
       <div className="card" style={{ padding: 0 }}>
         <div style={{ overflow: 'auto' }}>
-          <table className="bmais-table" style={{ minWidth: 760 }}>
+          <table className="bmais-table" style={{ minWidth: verDocs ? 860 : 560 }}>
             <thead>
               <tr>
                 <th>Auditor</th>
                 <th>Serviços</th>
-                <th>Documentos</th>
-                <th>Decisões</th>
-                <th>Último recebido</th>
+                <th>Hospitais</th>
+                {verDocs && <th>Documentos</th>}
+                {verDocs && <th>Decisões</th>}
+                {verDocs && <th>Último recebido</th>}
                 <th style={{ width: 1 }}></th>
               </tr>
             </thead>
             <tbody>
-              {visiveis.map((a: AuditorNaLista) => (
+              {visiveis.map((a) => {
+                const p = daEquipe.get(a.id)
+                return (
                 <tr key={a.id} className="aud-linha" onClick={() => navigate(fichaDe(a))}>
                   <td>
                     <div className="aud-nome">{a.nome}</div>
                     <div className="aud-sub">{tipoAuditor(a.tipo)}</div>
                   </td>
                   <td>
-                    {servicosDe(a.id).length ? (
-                      <div className="aud-servs">{servicosDe(a.id).map((s) => <Badge key={s} variant="muted">{s}</Badge>)}</div>
-                    ) : servicos.isSuccess ? <span style={{ color: 'var(--muted-2)' }}>—</span> : null}
+                    {p?.servicos?.length ? (
+                      <div className="aud-servs">{p.servicos.map((s) => <Badge key={s} variant="muted">{s}</Badge>)}</div>
+                    ) : equipePronta ? vazio : null}
                   </td>
+                  <td style={{ fontVariantNumeric: 'tabular-nums' }}>{p?.n_hospitais || (equipePronta ? vazio : null)}</td>
+                  {verDocs && (
                   <td>
-                    <Badge variant={GERAL[a.resumo.geral].variante}>{GERAL[a.resumo.geral].rotulo}</Badge>
-                    {a.resumo.total > 0 && <div className="aud-sub">{detalheResumo(a.resumo)}</div>}
+                    {a.resumo && <Badge variant={GERAL[a.resumo.geral].variante}>{GERAL[a.resumo.geral].rotulo}</Badge>}
+                    {a.resumo && a.resumo.total > 0 && <div className="aud-sub">{detalheResumo(a.resumo)}</div>}
                   </td>
+                  )}
+                  {verDocs && (
                   <td>
                     {decisoesDe(a) ? (
                       <div className="aud-decisoes">
                         {docsParaAprovar(a) > 0 && <Badge variant="warning">{plural(docsParaAprovar(a), 'documento para aprovar', 'documentos para aprovar')}</Badge>}
                         {(ausAbertas.get(a.id) ?? 0) > 0 && <Badge variant="warning">{plural(ausAbertas.get(a.id) ?? 0, 'ausência a decidir', 'ausências a decidir')}</Badge>}
                       </div>
-                    ) : <span style={{ color: 'var(--muted-2)' }}>—</span>}
+                    ) : vazio}
                   </td>
-                  <td>{a.ultimo_envio ? dataHora(a.ultimo_envio).slice(0, 10) : <span style={{ color: 'var(--muted-2)' }}>—</span>}</td>
+                  )}
+                  {verDocs && <td>{a.ultimo_envio ? dataHora(a.ultimo_envio).slice(0, 10) : vazio}</td>}
                   <td>
                     <Link to={fichaDe(a)} className="btn btn-outline btn-sm"
                       onClick={(e) => e.stopPropagation()}>Abrir</Link>
                   </td>
                 </tr>
-              ))}
+                )
+              })}
               {visiveis.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="aud-vazio">
+                  <td colSpan={verDocs ? 7 : 4} className="aud-vazio">
                     {auditores.length === 0 ? 'Nenhum auditor ativo no cadastro.' : 'Nenhum auditor neste filtro.'}
                   </td>
                 </tr>
@@ -1094,7 +1133,7 @@ function ServicosEProducao({ servicos, prod }: {
       <div className="card-body aud-prod">
         {servicos.length
           ? <div className="aud-servs">{servicos.map((s) => <Badge key={s} variant="info">{s}</Badge>)}</div>
-          : <div className="aud-sub">Nenhum serviço na agenda de serviços.</div>}
+          : <div className="aud-sub">Nenhum serviço ainda.</div>}
         {linhas.map(([rot, n]) => (
           <div key={rot} className="aud-prod-l"><span>{rot}</span><b>{n}</b></div>
         ))}
@@ -1103,30 +1142,38 @@ function ServicosEProducao({ servicos, prod }: {
   )
 }
 
-// "Hospitais e serviços" da ficha do prestador do protótipo: uma linha por
-// hospital, as operadoras e os serviços dos postos vigentes.
-function HospitaisEServicos({ id }: { id: number }) {
-  const { data, isLoading, isError, error } = useAgendaDoAuditor(id)
+/** Os serviços e os hospitais dele, com tudo o que se edita (21/12/2026; antes, na ficha de Operações). */
+function HospitaisEServicos({ id, nome, onAviso }: { id: number; nome: string; onAviso: (msg: string) => void }) {
+  const { data: hospitais } = useTodosHospitais()
+  const { data: equipe } = useEquipe()
   return (
-    <div className="card" style={{ marginBottom: 14 }}>
-      <div className="card-header"><div><div className="card-title">Hospitais e serviços</div></div></div>
-      {isLoading ? <LoadingState /> : isError || !data ? (
-        <div className="aud-vazio">{(error as Error)?.message || 'Não foi possível carregar os postos.'}</div>
+    <>
+      <style>{localStyles}</style>
+      <PostosDoAuditor profissionalId={id} nome={nome} hospitais={hospitais ?? []} opsLista={equipe?.ops_lista ?? []} onToast={onAviso} />
+    </>
+  )
+}
+
+/** A ficha de quem não vê os documentos (o analista): só os hospitais e serviços. */
+function FichaSoHospitais({ id }: { id: number }) {
+  const { data, isError, error } = usePostosDaFicha(id)
+  const [aviso, setAviso] = useState('')
+  const nome = data?.auditor.nome
+  const tipo = data?.auditor.tipo ?? null
+  usePageHeader(useMemo(() => ({
+    title: nome || 'Auditor',
+    subtitle: nome ? `${tipoAuditor(tipo)} · hospitais e serviços` : 'Hospitais e serviços do auditor',
+  }), [nome, tipo]))
+  return (
+    <div>
+      <style>{estilos}</style>
+      <Link to="/auditores" className="aud-voltar">← Todos os auditores</Link>
+      {isError ? (
+        <div className="card"><div className="aud-vazio">{(error as Error)?.message || 'Não foi possível carregar o auditor.'}</div></div>
       ) : (
-        // Uma linha por hospital (lista, na coluna da direita da ficha).
-        <div className="aud-lista">
-          {data.hospitais.map((h) => (
-            <div key={h.hospital_key} className="aud-lista-i">
-              <div style={{ minWidth: 0 }}>
-                <div className="aud-nome">{h.hospital_nome}</div>
-                <div className="aud-sub">{[[h.cidade, h.uf].filter(Boolean).join(', '), h.operadoras.join(', ')].filter(Boolean).join(' · ')}</div>
-              </div>
-              <div className="aud-servs">{h.servicos.map((s) => <Badge key={s} variant="info">{s}</Badge>)}</div>
-            </div>
-          ))}
-          {data.hospitais.length === 0 && <div className="aud-vazio">Sem posto vigente.</div>}
-        </div>
+        <div className="aud-col aud-hosp-so"><HospitaisEServicos id={id} nome={nome ?? ''} onAviso={setAviso} /></div>
       )}
+      {aviso && <Toast message={aviso} onDone={() => setAviso('')} />}
     </div>
   )
 }
@@ -1149,18 +1196,21 @@ function FichaDoAuditor({ id }: { id: number }) {
   const [recebendo, setRecebendo] = useState<DocumentoDoAuditor | null>(null)
   const [cancelando, setCancelando] = useState<DocumentoDoAuditor | null>(null)
   const [aviso, setAviso] = useState('')
+  // Duas abas (21/12/2026): o que se decide (documentos e ausências) e onde e o que ele faz.
+  const [params, setParams] = useSearchParams()
+  const aba = params.get('aba') === 'hospitais' ? 'hospitais' : 'documentos'
   const gerir = !!data?.pode_gerir && !!data?.disponivel
 
   const nome = data?.auditor.nome
   const tipo = data?.auditor.tipo ?? null
-  const acoes = useMemo(() => (gerir ? (
+  const acoes = useMemo(() => (gerir && aba === 'documentos' ? (
     <button type="button" className="btn btn-primary btn-sm" onClick={() => setSolicitando(true)}>
       Solicitar documentos
     </button>
-  ) : undefined), [gerir])
+  ) : undefined), [gerir, aba])
   usePageHeader(useMemo(() => ({
     title: nome || 'Auditor',
-    subtitle: nome ? `${tipoAuditor(tipo)} · documentos e ausências` : 'Documentos e ausências do auditor',
+    subtitle: nome ? tipoAuditor(tipo) : 'Hospitais, serviços, documentos e ausências do auditor',
     actions: acoes,
   }), [nome, tipo, acoes]))
 
@@ -1218,7 +1268,13 @@ function FichaDoAuditor({ id }: { id: number }) {
     <div>
       <style>{estilos}</style>
       {voltar}
-      {!data.disponivel && (
+      <div style={{ marginBottom: 16 }}>
+        <Tabs active={aba} onChange={(k) => setParams(k === 'hospitais' ? { aba: k } : {}, { replace: true })} tabs={[
+          { key: 'documentos', label: 'Documentos e ausências', count: nDecidir || undefined },
+          { key: 'hospitais', label: 'Hospitais e serviços' },
+        ]} />
+      </div>
+      {aba === 'documentos' && !data.disponivel && (
         <div className="card" style={{ marginBottom: 14 }}>
           <div className="aud-aviso">
             Os documentos dos auditores ainda não estão disponíveis.
@@ -1226,9 +1282,12 @@ function FichaDoAuditor({ id }: { id: number }) {
         </div>
       )}
       {/* Duas colunas (24/11/2026, pedido do usuário: "melhore a divisão dos componentes na tela do auditor"): à
-          esquerda o que se decide e acompanha (Para decidir, Documentação, Ausências, Histórico); à direita quem é o
-          auditor (serviços e produção do mês, hospitais, cadastro e contrato). Em tela estreita, uma coluna só. */}
+          esquerda a aba (o que se decide e acompanha, ou os hospitais e serviços); à direita quem é o auditor
+          (serviços e produção do mês, cadastro e contrato). Em tela estreita, uma coluna só. */}
       <div className="aud-ficha">
+        {aba === 'hospitais' ? (
+        <div className="aud-col"><HospitaisEServicos id={id} nome={data.auditor.nome} onAviso={setAviso} /></div>
+        ) : (
         <div className="aud-col">
       <div className={`card aud-dec${nDecidir ? ' tem' : ''}`} style={{ marginBottom: 14 }}>
         <div className="card-header">
@@ -1300,10 +1359,10 @@ function FichaDoAuditor({ id }: { id: number }) {
       </details>
 
         </div>
+        )}
 
         <aside className="aud-col aud-lado" aria-label="Sobre o auditor">
           <ServicosEProducao servicos={agenda.data?.servicos ?? []} prod={prod} />
-          <HospitaisEServicos id={id} />
           <CadastroEContratoCard id={id} tipo={data.auditor.tipo} onAviso={setAviso} />
         </aside>
       </div>
@@ -1354,16 +1413,17 @@ function FichaDoAuditor({ id }: { id: number }) {
 // achando o auditor na lista, troca o endereço pelo nome.
 function AbrirFicha({ endereco }: { endereco: string }) {
   const navigate = useNavigate()
-  const lista = useAuditores()
-  const enderecos = useMemo(() => enderecosDosAuditores(lista.data?.auditores ?? []), [lista.data])
+  const { search } = useLocation()
+  const lista = useListaDeAuditores()
+  const enderecos = useMemo(() => enderecosDosAuditores(lista.auditores), [lista.auditores])
   const porNumero = /^\d+$/.test(endereco) ? Number(endereco) : 0
   const id = porNumero || ([...enderecos].find(([, e]) => e === endereco)?.[0] ?? 0)
   const pelonome = porNumero ? enderecos.get(porNumero) : undefined
   useEffect(() => {
-    if (pelonome) navigate(`/auditores/${pelonome}`, { replace: true })
-  }, [pelonome, navigate])
+    if (pelonome) navigate(`/auditores/${pelonome}${search}`, { replace: true })
+  }, [pelonome, search, navigate])
 
-  if (id > 0) return <FichaDoAuditor key={id} id={id} />
+  if (id > 0) return lista.verDocs ? <FichaDoAuditor key={id} id={id} /> : <FichaSoHospitais key={id} id={id} />
   if (lista.isLoading) return <LoadingState />
   return (
     <div>
@@ -1371,7 +1431,7 @@ function AbrirFicha({ endereco }: { endereco: string }) {
       <Link to="/auditores" className="aud-voltar">← Todos os auditores</Link>
       <div className="card">
         <div className="aud-vazio">
-          {lista.isError ? (lista.error as Error)?.message || 'Não foi possível carregar os auditores.'
+          {lista.isError ? lista.error?.message || 'Não foi possível carregar os auditores.'
             : 'Auditor não encontrado. O nome pode ter mudado: abra pela lista.'}
         </div>
       </div>

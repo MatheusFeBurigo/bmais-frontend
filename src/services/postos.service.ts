@@ -1,7 +1,7 @@
 // Os postos de cada auditor (hospital, operadora, serviço, de quando a quando;
 // 17/11/2026, migration 0066). É o que o App do auditor lê nas abas Senhas, Contas e
-// Visitas. Desde 01/12/2026 a tela é Operações: a ficha do auditor e a aba "Agenda por
-// hospital". Backend: routes/postos.py.
+// Visitas. A tela é Auditores, na ficha do auditor (21/12/2026; antes, Operações). Backend:
+// routes/postos.py.
 import { apiFetch } from '../api/client'
 
 /** vigente (vale hoje), futuro (começa depois), encerrado (já terminou), desfeito (saiu antes de começar). */
@@ -92,11 +92,6 @@ export function desfazerPosto(id: number): Promise<{ posto: Posto }> {
 
 // ── A agenda na tela Auditores (como a ficha do prestador do protótipo) ──
 
-/** Os serviços de cada auditor pelos postos vigentes: { "11": ["Contas", "Visitas"] }. */
-export function fetchServicosDosAuditores(): Promise<{ servicos: Record<string, string[]> }> {
-  return apiFetch('/postos/servicos')
-}
-
 /** Uma linha do cartão "Hospitais e serviços": o hospital, as operadoras e os serviços. */
 export interface HospitalDoAuditor {
   hospital_key: string
@@ -120,7 +115,7 @@ export function fetchAgendaDoAuditor(id: number): Promise<AgendaDoAuditor> {
   return apiFetch(`/postos/auditor/${id}`)
 }
 
-// ── A ficha do auditor em Operações (01/12/2026) ──
+// ── Os hospitais e serviços na ficha do auditor ──
 
 export interface ServicoOpcao { codigo: string; nome: string }
 

@@ -1,50 +1,24 @@
 // Modal: adicionar novo profissional. Extraído de pages/Equipe.tsx.
 //
-// Os hospitais sob responsabilidade dele são escolhidos AQUI, no cadastro.
-// Antes a escala só podia ser montada depois, na ficha, o que obrigava quem
-// cadastra um auditor a fazer dois gestos para uma coisa que ele já sabe de
-// cara: "este médico cuida destes hospitais". Marcar o hospital JÁ é a escolha
-// (sem o passo "incluir na lista", que confundia); tudo vai num pedido só e o
-// backend grava o profissional e os hospitais com o id recém-criado.
-//
-// 01/12/2026 (pedido do usuário: Operações diz onde e o que o auditor faz): os
-// serviços que ele presta se marcam juntos (Senhas, Contas, Visitas...), com o dia em
-// que começam e, em Senhas, o tipo de dia; cada hospital marcado recebe todos. Os
-// campos vêm em três grupos com título (dados, acesso, onde ele trabalha), como pede o
-// UI UX Pro Max ("field-grouping"), e o tipo de dia só aparece com Senhas marcado
-// ("progressive-disclosure"). Serviço diferente por hospital se ajusta na ficha.
-//
-// A escolha é por CIDADE (ver SeletorEscala): um médico auditor costuma cobrir
-// vários hospitais de uma cidade, em mais de uma operadora, e o formulário
-// antigo pedia um por vez tendo a operadora como primeiro passo.
+// Só cadastro e acesso (21/12/2026, pedido do usuário): os hospitais e serviços se
+// escolhem depois, na ficha dele em Auditores. Ao terminar, a tela oferece esse passo.
 //
 // O acesso à plataforma (e-mail + senha) nasce aqui também, como na criação de
 // usuário de sistema, mas sem escolha de papel: médico ou enfermeiro sai do
 // tipo. A conta leva ao portal do profissional, sem nada interno.
 import { useState } from 'react'
 import type { ProfissionalCriado, ProfTipo } from '../../types/api'
-import type { TipoDia } from '../../services/postos.service'
 import { Modal } from '../ui'
 import { criarProfissional } from '../../services/equipe.service'
-import { useTodosHospitais } from '../../hooks/useEquipe'
-import { dataBR, hojeISO } from '../../lib/datas'
-import SeletorEscala from './SeletorEscala'
-import { ServicosEscolha, TipoDiaEscolha } from './ServicosEscolha'
-import { listaDeServicos } from './servicosPosto'
 
-// Mensagem de conclusão: diz o que aconteceu com o profissional E com os
-// postos, porque os dois podem ter destinos diferentes (não há transação: o
-// cadastro fica gravado mesmo que os postos não entrem).
-function mensagemDeConclusao(r: ProfissionalCriado, nHosp: number): string {
+// O acesso tem destino próprio: o cadastro fica gravado mesmo que a conta não possa ser
+// criada (ex.: e-mail já em uso), e a ficha oferece criar depois.
+function mensagemDeConclusao(r: ProfissionalCriado): string {
   const base = r.existing ? 'Profissional já estava cadastrado' : '✓ Profissional adicionado'
-  // O acesso tem destino próprio: o cadastro fica gravado mesmo que a conta
-  // não possa ser criada (ex.: e-mail já em uso), e a ficha oferece criar depois.
   const acesso = r.acesso_erro
     ? ` O acesso à plataforma não foi criado: ${r.acesso_erro} Crie pela ficha dele.`
     : ''
-  if (nHosp === 0) return `${base}${r.acesso ? ' com acesso à plataforma' : ''}.${acesso}`
-  if (r.postos_erro) return `${base}, mas os hospitais não entraram: ${r.postos_erro} Adicione pela ficha dele.${acesso}`
-  return `${base} com ${nHosp} ${nHosp === 1 ? 'hospital' : 'hospitais'}.${acesso}`
+  return `${base}${r.acesso ? ' com acesso à plataforma' : ''}.${acesso}`
 }
 
 // Mesma regra do backend (usuarios.validar_credenciais), checada antes de enviar
@@ -56,30 +30,18 @@ function erroDoAcesso(email: string, senha: string): string | null {
   return null
 }
 
-export default function AddProfModal({ opsLista, onClose, onDone }: {
-  opsLista: Array<{ key: string; nome: string }>
+export default function AddProfModal({ onClose, onDone }: {
   onClose: () => void
-  onDone: (msg: string) => void
-  /** Não é mais usado: o erro fica no próprio formulário (01/12/2026). */
-  onError?: (msg: string) => void
+  /** `novo` = o auditor que acabou de nascer; null quando o nome já estava cadastrado. */
+  onDone: (msg: string, novo: { id: number; nome: string } | null) => void
 }) {
   const [tipo, setTipo] = useState<ProfTipo>('E')
   const [nome, setNome] = useState('')
-  /** hospital_keys marcadas (uma por operadora do hospital). */
-  const [marcados, setMarcados] = useState<Set<string>>(new Set())
-  const [servicos, setServicos] = useState<string[]>([])
-  const [tipoDia, setTipoDia] = useState<TipoDia | ''>('')
-  const [desde, setDesde] = useState(hojeISO())
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [saving, setSaving] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
-
-  // Todos os hospitais de uma vez: a escolha é por cidade, não por operadora,
-  // então não há um passo anterior que estreite a lista.
-  const { data: hospitais, isLoading: carregandoHospitais } = useTodosHospitais()
-  const nHosp = marcados.size
 
   async function adicionar() {
     const n = nome.trim()
@@ -87,17 +49,11 @@ export default function AddProfModal({ opsLista, onClose, onDone }: {
     if (!n) { setErro('Informe o nome do profissional.'); return }
     const e = erroDoAcesso(email, senha)
     if (e) { setErro(`${e}.`); return }
-    if (nHosp > 0 && servicos.length === 0) { setErro('Escolha os serviços que ele presta nos hospitais marcados.'); return }
-    if (nHosp > 0 && !desde) { setErro('Informe a partir de quando ele começa.'); return }
     setErro(null)
     setSaving(true)
     try {
-      const itens = (hospitais ?? []).filter((h) => marcados.has(h.key))
-        .map((h) => ({ hospital_key: h.key, operadora_key: h.operadora_key || '' }))
-      const r = await criarProfissional(n, tipo, [], { email, password: senha }, itens.length ? {
-        itens, servicos, data_inicio: desde, tipo_dia: servicos.includes('S') && tipoDia ? tipoDia : null,
-      } : undefined)
-      onDone(mensagemDeConclusao(r, nHosp))
+      const r = await criarProfissional(n, tipo, { email, password: senha })
+      onDone(mensagemDeConclusao(r), r.existing ? null : { id: r.id, nome: n })
     } catch (err) {
       setErro((err as Error).message || 'Não foi possível adicionar. Tente de novo.')
     } finally {
@@ -108,7 +64,7 @@ export default function AddProfModal({ opsLista, onClose, onDone }: {
   return (
     <Modal
       title="Adicionar auditor"
-      largura={620}
+      largura={560}
       onClose={onClose}
       footer={
         <>
@@ -160,49 +116,6 @@ export default function AddProfModal({ opsLista, onClose, onDone }: {
         </div>
       </div>
 
-      {/* Onde ele trabalha: serviços, desde quando e os hospitais. */}
-      <div className="ops-grupo">
-        <div className="section-label" style={{ margin: '18px 0 2px' }}>Onde ele trabalha</div>
-        <div className="ops-campo">
-          <span className="form-lbl" id="prof-servicos">Serviços que ele presta</span>
-          <ServicosEscolha rotuloId="prof-servicos" valor={servicos} onChange={setServicos} disabled={saving} />
-        </div>
-        <div className="ops-campos">
-          <div className="ops-campo">
-            <label className="form-lbl" htmlFor="prof-desde">A partir de</label>
-            <input id="prof-desde" type="date" className="bm-input" value={desde} onChange={(e) => setDesde(e.target.value)} />
-          </div>
-          {servicos.includes('S') && (
-            <div className="ops-campo">
-              <span className="form-lbl" id="prof-tipo-dia">Senhas em</span>
-              <TipoDiaEscolha rotuloId="prof-tipo-dia" valor={tipoDia} onChange={setTipoDia} disabled={saving} />
-            </div>
-          )}
-        </div>
-        <div className="ops-campo">
-          <span className="form-lbl">
-            Hospitais
-            {nHosp > 0 && <span style={{ marginLeft: 6, color: 'var(--primary-3)' }}>{nHosp}</span>}
-          </span>
-          <SeletorEscala
-            hospitais={hospitais ?? []}
-            opsLista={opsLista}
-            marcados={marcados}
-            onMarcar={setMarcados}
-            onAdicionar={() => {}}
-            loading={carregandoHospitais}
-          />
-        </div>
-        {nHosp > 0 && servicos.length > 0 && (
-          <p className="ops-nota">
-            <b>{listaDeServicos(servicos)}</b> em <b>{nHosp} {nHosp === 1 ? 'hospital' : 'hospitais'}</b>, a partir de {dataBR(desde)}.
-            Serviço diferente em algum hospital se ajusta depois, na ficha dele.
-          </p>
-        )}
-        {nHosp === 0 && (
-          <p className="ops-nota">Sem hospital marcado, ele entra só com o cadastro; os hospitais podem vir depois, pela ficha.</p>
-        )}
-      </div>
       {erro && <p className="ops-erro" role="alert" style={{ marginTop: 12 }}>{erro}</p>}
     </Modal>
   )

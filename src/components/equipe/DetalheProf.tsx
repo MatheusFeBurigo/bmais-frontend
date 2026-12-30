@@ -1,21 +1,16 @@
-// Painel de detalhe/edição de um profissional (dados + hospitais e serviços +
-// ativar/desativar). Extraído de pages/Equipe.tsx.
-//
-// 01/12/2026: "Escala de Hospitais" virou "Hospitais e serviços" (PostosDoAuditor), com
-// datas, troca e encerramento; nada mais se apaga daqui. Dois blocos com título próprio
-// (dados e acesso; hospitais e serviços), cada um com a sua ação.
+// Painel de detalhe/edição de um profissional (dados e acesso + ativar/desativar).
+// Extraído de pages/Equipe.tsx. Os hospitais e serviços dele ficam em Auditores desde
+// 21/12/2026 (pedido do usuário); daqui sai só o atalho.
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { ProfTipo, ProfissionalDetalhe } from '../../types/api'
 import { Badge } from '../ui'
 import { atualizarProfissional, criarAcessoProfissional, definirAtivoProfissional } from '../../services/equipe.service'
-import { useTodosHospitais } from '../../hooks/useEquipe'
 import { TIPO_LABEL, isAtivo } from './equipe.styles'
 import { IconCheck } from './icons'
-import PostosDoAuditor from './PostosDoAuditor'
 
-export default function DetalheProf({ detalhe, opsLista, onToast, onChanged }: {
+export default function DetalheProf({ detalhe, onToast, onChanged }: {
   detalhe: ProfissionalDetalhe
-  opsLista: Array<{ key: string; nome: string }>
   onToast: (m: string) => void
   onChanged: () => void
 }) {
@@ -31,10 +26,6 @@ export default function DetalheProf({ detalhe, opsLista, onToast, onChanged }: {
   const [email, setEmail] = useState('')
   const [senhaInicial, setSenhaInicial] = useState('')
   const [saving, setSaving] = useState(false)
-
-  // Hospitais do cadastro: a cidade de cada um e as operadoras que ele atende
-  // (o mesmo cache da modal de cadastro e do seletor).
-  const { data: hospitais } = useTodosHospitais()
 
   async function salvarEdicao() {
     const n = nome.trim()
@@ -128,16 +119,12 @@ export default function DetalheProf({ detalhe, opsLista, onToast, onChanged }: {
         </div>
       </div>
 
-      {/* Hospitais e serviços: onde e o que ele faz (01/12/2026) */}
-      <div style={{ marginBottom: 16 }}>
-        <PostosDoAuditor profissionalId={p.id} nome={p.nome} hospitais={hospitais ?? []} opsLista={opsLista} onToast={onToast} />
-      </div>
-
       {/* Ações */}
-      <div style={{ paddingTop: 14, borderTop: '1px solid var(--border)', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div style={{ paddingTop: 14, borderTop: '1px solid var(--border)', display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'space-between' }}>
         <button className={`btn btn-sm ${ativo ? 'btn-outline' : 'btn-primary'}`} onClick={toggleAtivo}>
           {ativo ? 'Desativar' : '✓ Reativar'}
         </button>
+        <Link to={`/auditores/${p.id}?aba=hospitais`} className="btn btn-outline btn-sm">Hospitais e serviços</Link>
       </div>
     </div>
   )

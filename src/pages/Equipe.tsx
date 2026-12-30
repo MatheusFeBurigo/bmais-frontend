@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import type { Profissional, ProfTipo } from '../types/api'
 import { usePageHeader } from '../components/PageHeader'
@@ -29,6 +29,9 @@ import { ConfirmarModal } from '../components/ConfirmarModal'
 //   1. secao  -> abas sublinhadas no topo (.ops-nav)
 //   2. filtro -> controle segmentado unico, na barra da lista (.ops-seg)
 //   3. busca  -> campo de texto, que e o que resolve lista grande de verdade
+// 21/12/2026, pedido do usuário: "vamos jogar as informações de hospital e serviços que um
+// auditor presta para dentro de auditores". Aqui fica o cadastro (nome e tipo) e o acesso (conta,
+// senha, desativar, excluir); onde e o que cada um faz fica em Auditores.
 type Aba = 'profissionais' | 'usuarios' | 'malha'
 
 const IconSearch = (
@@ -37,6 +40,7 @@ const IconSearch = (
 
 export default function Equipe() {
   const qc = useQueryClient()
+  const navigate = useNavigate()
   const { role } = useAuth()
   // Admin e analista interno veem a tela completa; a restrição do analista (contas
   // de administrador) é por linha, em UsuariosAcesso e UsuarioForm.
@@ -66,6 +70,8 @@ export default function Equipe() {
   const [showInativos, setShowInativos] = useState(false)
   const [selId, setSelId] = useState<number | null>(null)
   const [addOpen, setAddOpen] = useState(false)
+  // Recém-cadastrado: oferece o passo seguinte, que fica em Auditores (hospitais e serviços).
+  const [criado, setCriado] = useState<{ id: number; nome: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   // Atalho "Senha" da linha: a mesma modal de Usuários de acesso. Sem conta
   // não há senha a redefinir: ela explica e leva à ficha (e-mail + senha inicial).
@@ -158,7 +164,7 @@ export default function Equipe() {
   // Subtitulo por aba: cada secao resume a si mesma, em vez de a tela inteira
   // herdar a contagem de profissionais (que nada diz nas outras abas).
   const subtitle = aba === 'profissionais'
-    ? 'Enfermeiros e médicos auditores da operação'
+    ? 'Enfermeiros e médicos auditores: cadastro e acesso'
     : aba === 'malha'
       ? 'Operadoras e os hospitais que cada uma atende'
       : 'Contas de login e nível de acesso'
@@ -240,7 +246,7 @@ export default function Equipe() {
 
             <button className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)} style={{ flexShrink: 0 }}>
               {IconPlus}
-              Adicionar
+              Adicionar auditor
             </button>
           </div>
 
@@ -303,7 +309,6 @@ export default function Equipe() {
           <DetalheProf
             key={detalhe.profissional.id}
             detalhe={detalhe}
-            opsLista={data?.ops_lista ?? []}
             onToast={setToast}
             onChanged={invalidar}
           />
@@ -312,11 +317,20 @@ export default function Equipe() {
 
       {addOpen && (
         <AddProfModal
-          opsLista={data?.ops_lista ?? []}
           onClose={() => setAddOpen(false)}
-          onDone={(msg) => { setAddOpen(false); setToast(msg); invalidar() }}
-          onError={setToast}
+          onDone={(msg, novo) => { setAddOpen(false); setToast(msg); setCriado(novo); invalidar() }}
         />
+      )}
+      {criado && (
+        <ConfirmarModal
+          titulo="Auditor adicionado"
+          confirmar="Escolher hospitais e serviços"
+          cancelar="Agora não"
+          onConfirmar={() => navigate(`/auditores/${criado.id}?aba=hospitais`)}
+          onCancelar={() => setCriado(null)}
+        >
+          <p style={{ margin: 0 }}><strong>{criado.nome}</strong> ainda não tem hospital. A escolha fica em Auditores.</p>
+        </ConfirmarModal>
       )}
       {senhaAlvo && (
         <ResetSenhaModal

@@ -1,10 +1,10 @@
-// Hooks dos postos de cada auditor (0066): a ficha do auditor e a aba "Agenda por
-// hospital" de Operações, e a leitura da tela Auditores.
+// Hooks dos postos de cada auditor (0066): a ficha do auditor, em Auditores, e Módulo 2 >
+// Agenda de serviços.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys, queryRoots } from '../lib/queryKeys'
 import {
   adicionarAoAuditor, ajustarNoHospital, desfazerPosto, encerrarNoHospital, encerrarPosto, fetchAgendaDoAuditor,
-  fetchPostos, fetchPostosDaFicha, fetchServicosDosAuditores, lancarPosto, trocarNoHospital, trocarPosto,
+  fetchPostos, fetchPostosDaFicha, lancarPosto, trocarNoHospital, trocarPosto,
   type ItemPosto, type NovoPosto, type NovosPostos, type TipoDia,
 } from '../services/postos.service'
 
@@ -19,16 +19,7 @@ export function usePostos() {
   })
 }
 
-/** Os serviços de cada auditor, para a lista de Auditores (coluna Serviços). */
-export function useServicosDosAuditores() {
-  return useQuery({
-    queryKey: queryKeys.postosServicos(),
-    queryFn: fetchServicosDosAuditores,
-    staleTime: LISTA_MS,
-  })
-}
-
-/** A agenda de um auditor na ficha: serviços, produção do mês e hospitais. */
+/** A agenda de um auditor na ficha: serviços e produção do mês. */
 export function useAgendaDoAuditor(id: number) {
   return useQuery({
     queryKey: queryKeys.postosDoAuditor(id),
@@ -38,7 +29,7 @@ export function useAgendaDoAuditor(id: number) {
   })
 }
 
-/** Os postos do auditor na ficha de Operações (valendo, vão começar, encerrados). */
+/** Os postos do auditor na ficha (valendo, vão começar, encerrados). */
 export function usePostosDaFicha(id: number | null) {
   return useQuery({
     queryKey: queryKeys.postosDaFicha(id ?? 0),
@@ -48,9 +39,9 @@ export function usePostosDaFicha(id: number | null) {
   })
 }
 
-// O posto muda o que Fechamentos sugere (o médico e o enfermeiro do posto P), a
-// escala que Operações mostra (lista e ficha) e o que a tela Auditores lê: invalida
-// as raízes de todas.
+// O posto muda o que Fechamentos sugere (o médico e o enfermeiro do posto P) e os
+// serviços e hospitais que a lista de Auditores mostra (vêm da equipe): invalida as
+// raízes de todas.
 function useEscrita<V, R>(fn: (v: V) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({
@@ -82,7 +73,7 @@ export function useDesfazerPosto() {
   return useEscrita((id: number) => desfazerPosto(id))
 }
 
-// ── A ficha do auditor em Operações (01/12/2026) ──
+// ── Os hospitais e serviços na ficha do auditor ──
 
 export function useAdicionarAoAuditor(id: number) {
   return useEscrita((body: NovosPostos) => adicionarAoAuditor(id, body))

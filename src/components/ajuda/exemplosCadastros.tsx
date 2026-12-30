@@ -2,11 +2,10 @@
 // auditores (médicos e enfermeiros), contas de acesso da equipe interna e a
 // malha de hospitais e operadoras.
 //
-// Reusam o que é puro na tela real: ProfTabela, MenuAcoes, SeletorEscala,
-// MultiSelectHospitais e SeletorOperadoras, além dos rótulos e descrições dos
-// papéis (lib/usuarioRoles) e da regra de quem tem escopo por hospital ou por
-// operadora. Assim a réplica
-// do formulário muda sozinha quando um papel novo entra ou muda de descrição.
+// Reusam o que é puro na tela real: ProfTabela, MenuAcoes, MultiSelectHospitais e
+// SeletorOperadoras, além dos rótulos e descrições dos papéis (lib/usuarioRoles) e
+// da regra de quem tem escopo por hospital ou por operadora. Assim a réplica do
+// formulário muda sozinha quando um papel novo entra ou muda de descrição.
 // A lista de usuários, o formulário em etapas, a lista da malha e o cadastro de
 // hospital são páginas/modais com busca de dados embutida, e por isso
 // redesenhados aqui com as mesmas classes (uac-*, uf-*, malha-*, nh-*).
@@ -18,8 +17,6 @@ import type { Hospital, Profissional, UserRole } from '../../types/api'
 import { Badge, OpAvatar } from '../ui'
 import ProfTabela from '../equipe/ProfTabela'
 import { PedirNovaSenhaBotao } from '../equipe/PedirNovaSenha'
-import SeletorEscala from '../equipe/SeletorEscala'
-import { SERVICOS } from '../equipe/equipe.styles'
 import MenuAcoes, { IconesAcao } from '../MenuAcoes'
 import MultiSelectHospitais from '../MultiSelectHospitais'
 import SeletorOperadoras from '../SeletorOperadoras'
@@ -114,10 +111,10 @@ function MenuAberto({ itens, marcas = [] }: {
 // ── Aba Auditores ─────────────────────────────────────────────────────────────
 
 const PROFISSIONAIS: Profissional[] = [
-  { id: 1, nome: 'Ana Clara Souza', tipo: 'E', ativo: true, tem_acesso: true, acesso_user_id: 'u1', acesso_email: 'ana.souza@exemplo.com', n_hospitais: 3 },
-  { id: 2, nome: 'Paulo Mendes', tipo: 'M', ativo: true, tem_acesso: false, n_hospitais: 2 },
-  { id: 3, nome: 'Renata Alves', tipo: 'M', ativo: true, tem_acesso: true, acesso_user_id: 'u3', acesso_email: 'renata.alves@exemplo.com', acesso_senha_provisoria: true, n_hospitais: 4 },
-  { id: 4, nome: 'Marcos Tavares', tipo: 'E', ativo: true, tem_acesso: true, acesso_user_id: 'u4', acesso_email: 'marcos.tavares@exemplo.com', n_hospitais: 1 },
+  { id: 1, nome: 'Ana Clara Souza', tipo: 'E', ativo: true, tem_acesso: true, acesso_user_id: 'u1', acesso_email: 'ana.souza@exemplo.com' },
+  { id: 2, nome: 'Paulo Mendes', tipo: 'M', ativo: true, tem_acesso: false },
+  { id: 3, nome: 'Renata Alves', tipo: 'M', ativo: true, tem_acesso: true, acesso_user_id: 'u3', acesso_email: 'renata.alves@exemplo.com', acesso_senha_provisoria: true },
+  { id: 4, nome: 'Marcos Tavares', tipo: 'E', ativo: true, tem_acesso: true, acesso_user_id: 'u4', acesso_email: 'marcos.tavares@exemplo.com' },
 ]
 
 /** A aba Auditores: busca, filtro por tipo, "Adicionar" e a lista. Na lista,
@@ -130,7 +127,7 @@ export function ReplicaProfissionais({ marcas = {}, menuAberto }: {
 }) {
   return (
     <>
-      <Topo titulo="Operações" sub="Enfermeiros e médicos auditores da operação" />
+      <Topo titulo="Operações" sub="Enfermeiros e médicos auditores: cadastro e acesso" />
       <Abas ativa="profissionais" />
       <div className="ops-toolbar">
         <div className="ops-search">
@@ -143,7 +140,7 @@ export function ReplicaProfissionais({ marcas = {}, menuAberto }: {
           <span className="ops-seg-btn">Médicos <span style={{ opacity: 0.65 }}>2</span></span>
         </div>
         <Marcado n={marcas.adicionar}>
-          <span className="btn btn-primary btn-sm">{IconPlus}Adicionar</span>
+          <span className="btn btn-primary btn-sm">{IconPlus}Adicionar auditor</span>
         </Marcado>
       </div>
       <div className="ops-resumo" style={{ padding: '0 2px 10px' }}><b>4</b> ativos</div>
@@ -170,19 +167,18 @@ export function ReplicaProfissionais({ marcas = {}, menuAberto }: {
   )
 }
 
-/** O modal "Adicionar Profissional", preenchido com um médico e dois hospitais. */
+/** O modal "Adicionar auditor", preenchido com um médico. */
 export function ReplicaAdicionarProfissional({ marcas = {} }: {
-  marcas?: Partial<Record<'tipo' | 'acesso' | 'hospitais' | 'servico' | 'adicionar', number>>
+  marcas?: Partial<Record<'tipo' | 'acesso' | 'adicionar', number>>
 }) {
-  const marcados = new Set(['santa_clara', 'sao_lucas'])
   return (
     <ModalReplica
-      titulo="Adicionar Profissional"
+      titulo="Adicionar auditor"
       largura={480}
       rodape={
         <>
           <span className="btn btn-outline">Cancelar</span>
-          <Marcado n={marcas.adicionar}><span className="btn btn-primary">Adicionar</span></Marcado>
+          <Marcado n={marcas.adicionar}><span className="btn btn-primary">Adicionar auditor</span></Marcado>
         </>
       }
     >
@@ -213,23 +209,6 @@ export function ReplicaAdicionarProfissional({ marcas = {} }: {
             </div>
           </div>
         </Marcado>
-        <Marcado n={marcas.hospitais} bloco>
-          <div>
-            <label className="uppercase t-muted" style={rotulo}>
-              Hospitais <span style={{ marginLeft: 6, color: 'var(--primary-3)' }}>2</span>
-            </label>
-            <SeletorEscala hospitais={HOSPITAIS} opsLista={OPERADORAS} marcados={marcados}
-              onMarcar={nada} onAdicionar={nada} />
-          </div>
-        </Marcado>
-        <Marcado n={marcas.servico} bloco>
-          <div>
-            <label className="uppercase t-muted" style={rotulo}>Serviço</label>
-            <select className="bm-input bm-select" value="P" onChange={nada}>
-              {SERVICOS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-            </select>
-          </div>
-        </Marcado>
       </div>
     </ModalReplica>
   )
@@ -237,7 +216,7 @@ export function ReplicaAdicionarProfissional({ marcas = {} }: {
 
 /** A ficha (Editar) de quem ainda não tem conta: o e-mail de acesso se
  *  informa ali, e a senha inicial aparece junto. Na tela o Salvar fica dentro
- *  do bloco dos dados, sem rodapé; a escala vem logo abaixo. */
+ *  do bloco dos dados, sem rodapé. */
 export function ReplicaCriarAcesso({ marcas = {} }: {
   marcas?: Partial<Record<'dados' | 'salvar', number>>
 }) {

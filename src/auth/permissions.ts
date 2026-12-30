@@ -104,7 +104,10 @@ const EXCLUSIVAS: Partial<Record<Screen, readonly UserRole[]>> = {
   // está em ACOES.gerirDocumentosAuditor. Espelha ROLES_VER_DOCUMENTOS_AUDITOR
   // no backend (application/documentos_auditores.py).
   // O Operacional (administrativo) consulta e baixa os documentos e, desde 17/11/2026, também pede e recebe.
-  auditores: SO_ADMIN,
+  // 21/12/2026, decisão do usuário: os hospitais e serviços do auditor saíram de Operações e vieram para cá, e o
+  // analista, que os editava lá, entra na tela só para isso. Documentos, ausências, cadastro e contrato seguem só
+  // do admin (`podeVerDocumentosAuditor`).
+  auditores: ['admin', 'analista'],
   // Módulo 2 > Fechamentos (16/11/2026, migration 0063): a agenda de fechamentos
   // de contas (`pa-agenda` do protótipo do Bloco 2). Operacional e coordenações
   // lançam; técnico e analista consultam. Quem lança, troca e cancela está em
@@ -297,6 +300,12 @@ export function podeExecutar(role: UserRole | null, acao: AcaoProtegida): boolea
 // A única parte fora do analista são as contas de ADMINISTRADOR (criar, promover,
 // editar, suspender, trocar senha, apagar), que o backend recusa com 403.
 const GESTAO_OPERACOES: ReadonlySet<UserRole> = new Set<UserRole>(['admin', 'analista'])
+
+/** Os documentos, as ausências, o cadastro e o contrato do auditor: só o admin. O analista entra em
+ *  Auditores só para os hospitais e serviços (21/12/2026). */
+export function podeVerDocumentosAuditor(role: UserRole | null): boolean {
+  return role === 'admin'
+}
 
 /** True se o papel gere a tela Operações inteira (inclusive contas de login). */
 export function podeGerirOperacoes(role: UserRole | null): boolean {

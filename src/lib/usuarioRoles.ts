@@ -35,7 +35,7 @@ export const ROLE_DESC: Record<UserRole, string> = {
   gestor: 'Painel do Gestor, Painel Operacional, Tarefas, Envio de censos e Configurações. Não vê Diretoria nem Operações.',
   administrativo: 'Painel Operacional, Upload e Kanban. Não vê Diretoria, Gestor nem Operações.',
   tecnico: 'Análise técnica dos relatórios do auditor externo. Emite o parecer interno.',
-  analista: 'Consulta o Painel Operacional, o Kanban e as Movimentações (trilha de auditoria) e mantém hospitais e operadoras em Operações. Não registra relatórios nem altera dados de paciente. Não vê Diretoria nem Gestor.',
+  analista: 'Consulta o Painel Operacional, o Kanban e as Movimentações (trilha de auditoria) e mantém hospitais e operadoras em Operações e os hospitais e serviços dos auditores em Auditores. Não registra relatórios nem altera dados de paciente. Não vê Diretoria nem Gestor.',
   coordenador_administrativo: 'Distribuição de tarefas: vê a carga de cobranças de censo de cada operacional em horas, define quais operadoras cada um atende e calibra capacidade e parâmetros de carga. Também é da equipe: tem Tarefas e as ações do operacional. Não altera cadastros.',
   coordenador_tecnico: 'Distribuição de tarefas: vê a carga de pacientes de cada técnico em horas de análise, define quais hospitais cada um cobre e calibra capacidade e parâmetros de carga. Também é da equipe: tem Tarefas e as ações do técnico, e aprova e edita o relatório do auditor externo. Não altera cadastros.',
   // Não aparecem na escolha de papel (ROLES_ORDEM): a conta nasce na ficha do

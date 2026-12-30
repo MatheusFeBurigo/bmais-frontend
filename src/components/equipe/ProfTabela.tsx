@@ -3,9 +3,8 @@
 // Editar) e o menu "⋮" com as ações de acesso: desativar (reversível) ou
 // excluir (definitivo).
 //
-// Coluna Serviços (01/12/2026, pedido do usuário: "colocar dentro de operações os
-// serviços que o auditor presta"): os serviços dos postos que valem hoje, com o mesmo
-// selo da lista de Auditores. Fica ao lado de Hospitais: o que ele faz e onde.
+// Só cadastro e acesso: os serviços e os hospitais de cada um ficam na lista de
+// Auditores desde 21/12/2026 (pedido do usuário).
 import type { MouseEvent, ReactNode } from 'react'
 import type { Profissional } from '../../types/api'
 import { Badge } from '../ui'
@@ -48,19 +47,17 @@ export default function ProfTabela({ lista, vazio, onAbrir, acoes }: {
       {children}
     </button>
   )
-  const colunas = acoes ? 6 : 4
+  const colunas = acoes ? 4 : 2
 
   return (
     <div className="card" style={{ padding: 0 }}>
       <div style={{ overflow: 'auto', maxHeight: 35 * 58 + 38 }}>
-        <table className="bmais-table" style={{ minWidth: acoes ? 900 : 560 }}>
+        <table className="bmais-table" style={{ minWidth: acoes ? 760 : 360 }}>
           <thead>
             <tr>
               <th>Nome</th>
               <th>Tipo</th>
               {acoes && <th>E-mail de acesso</th>}
-              <th>Serviços</th>
-              <th>Hospitais</th>
               {acoes && <th style={{ width: 1 }}></th>}
             </tr>
           </thead>
@@ -78,14 +75,6 @@ export default function ProfTabela({ lista, vazio, onAbrir, acoes }: {
                   {acoes && (
                     <td>{p.acesso_email ?? <span style={{ color: 'var(--muted-2)' }}>Sem acesso</span>}</td>
                   )}
-                  <td>
-                    {p.servicos?.length
-                      ? <div className="ops-tags">{p.servicos.map((s) => <Badge key={s} variant="muted">{s}</Badge>)}</div>
-                      : <span style={{ color: 'var(--muted-2)' }}>—</span>}
-                  </td>
-                  <td style={{ fontVariantNumeric: 'tabular-nums' }}>
-                    {p.n_hospitais ? p.n_hospitais : <span style={{ color: 'var(--muted-2)' }}>—</span>}
-                  </td>
                   {acoes && (
                     <td>
                       <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', alignItems: 'center' }}>

@@ -137,8 +137,8 @@ export function ModuloOperacoes() {
       </p>
       <Tabela cabecalho={['Aba', 'O que se cadastra']} larguras={['210px']}>
         <tr><Key>Auditores</Key>
-          <td>Os enfermeiros e médicos auditores, os hospitais que cada um cobre e o acesso deles ao
-            portal do profissional. Os médicos ativos são os oferecidos ao registrar um
+          <td>O cadastro dos enfermeiros e médicos auditores e o acesso deles ao portal do
+            profissional. Os hospitais e serviços de cada um ficam em Auditores. Os médicos ativos são os oferecidos ao registrar um
             relatório{ACOES_NO_PAINEL && ' e ao agendar uma visita'}.</td></tr>
         <tr><Key>Usuários de acesso</Key>
           <td>As contas da equipe interna e o papel de cada uma, que define o que a pessoa vê e o
@@ -165,21 +165,19 @@ export function ModuloOperacoes() {
       <ComoFazer
         titulo="Cadastrar um médico auditor ou um enfermeiro"
         passos={[
-          { n: 1, titulo: 'Clique em Adicionar', corpo: <>Na aba <strong>Auditores</strong> da tela Operações.</> },
+          { n: 1, titulo: 'Clique em Adicionar auditor', corpo: <>Na aba <strong>Auditores</strong> da tela Operações.</> },
           { n: 2, titulo: 'Escolha o tipo e informe o nome', corpo: <><strong>Médico(a) Auditor(a)</strong> ou <strong>Enfermeiro(a)</strong>. O tipo decide o portal que a pessoa vai usar. Ao registrar relatório, os médicos ativos aparecem em <strong>Médico auditor</strong> e os enfermeiros ativos em <strong>Enfermeiro auditor</strong>.</> },
           { n: 3, titulo: 'Informe o e-mail e a senha inicial', corpo: <>São obrigatórios: com eles o profissional entra no portal dele, que não mostra nenhuma informação interna. A senha tem no mínimo 6 caracteres. Ao entrar, ele é convidado a trocá-la por uma só dele.</> },
-          { n: 4, titulo: 'Marque os hospitais que ele cobre', corpo: <>Escolha a cidade e marque os hospitais dela; vários entram de uma vez. Um hospital que atende mais de uma operadora aparece uma vez só e vale para todas; para deixar só algumas, abra a contagem de operadoras ao lado do nome do hospital, aqui mesmo, ou use o botão <strong>Operadoras</strong> da ficha depois. A escala também pode ficar para depois.</> },
-          { n: 5, titulo: 'Escolha o serviço', corpo: <>Aparece quando há hospital marcado e vale para todos eles: análise de conta, auditoria concorrente, ambulatório ou pronto socorro. Serviço diferente por hospital se ajusta na ficha.</> },
-          { n: 6, titulo: 'Clique em Adicionar', corpo: <>O aviso diz o que entrou. Se o e-mail já estiver em uso, o profissional é gravado sem acesso, e o acesso se cria depois pelo <strong>Editar</strong>.</> },
+          { n: 4, titulo: 'Clique em Adicionar auditor', corpo: <>Em seguida, <strong>Escolher hospitais e serviços</strong> leva à ficha dele em Auditores; também dá para deixar para depois. Se o e-mail já estiver em uso, o profissional é gravado sem acesso, e o acesso se cria depois pelo <strong>Editar</strong>.</> },
         ]}
       >
         <Tela nome="Operações" largura={900}
-          descricao="Aba Auditores: a equipe assistencial, com o e-mail de acesso e o número de hospitais de cada um.">
+          descricao="Aba Auditores: a equipe assistencial, com o e-mail de acesso de cada um.">
           <ReplicaProfissionais marcas={{ adicionar: 1 }} />
         </Tela>
         <Tela nome="Operações" largura={600}
-          descricao="Formulário de novo profissional, preenchido com um médico auditor e dois hospitais.">
-          <ReplicaAdicionarProfissional marcas={{ tipo: 2, acesso: 3, hospitais: 4, servico: 5, adicionar: 6 }} />
+          descricao="Formulário de novo auditor, preenchido com um médico.">
+          <ReplicaAdicionarProfissional marcas={{ tipo: 2, acesso: 3, adicionar: 4 }} />
         </Tela>
       </ComoFazer>
 
@@ -272,17 +270,14 @@ export function ModuloOperacoes() {
       <h3>Auditores</h3>
       <ul>
         <li>A lista tem busca por nome e filtro por tipo, com a contagem de cada categoria.</li>
-        <li>Cada linha mostra o tipo, o e-mail de acesso (ou <strong>Sem acesso</strong>) e quantos
-          hospitais o auditor cobre, com os atalhos <strong>Senha</strong> (só redefine a senha de
+        <li>Cada linha mostra o tipo e o e-mail de acesso (ou <strong>Sem acesso</strong>), com os
+          atalhos <strong>Senha</strong> (só redefine a senha de
           quem já tem acesso), <strong>Pedir troca</strong> e <strong>Editar</strong>, e o menu{' '}
           <strong>⋮</strong> com <strong>Desativar acesso</strong> e{' '}
           <strong>Excluir auditor</strong>.</li>
-        <li>Clicar na linha abre a ficha do auditor, com a <strong>escala de hospitais</strong>:
-          em quais unidades ele atende e em qual serviço. O que já está na escala aparece marcado,
-          para não ser incluído duas vezes.</li>
-        <li>Um hospital pode atender várias operadoras sem que o auditor cubra todas. No
-          cartão do hospital, o botão <strong>Operadoras</strong> abre a lista das que o hospital
-          atende: marque as que ele cobre e clique em <strong>Salvar</strong>.</li>
+        <li>Clicar na linha abre a ficha do auditor, com o nome, o tipo e o e-mail de acesso. O botão{' '}
+          <strong>Hospitais e serviços</strong> leva à ficha dele em Auditores, onde se escolhe onde
+          e o que ele faz.</li>
         <li>Desativado, o auditor aparece com a etiqueta <strong>Desativado</strong> e some da
           lista até se marcar <strong>Mostrar desativados</strong>. Excluir é definitivo, mas os
           relatórios e visitas com o nome dele continuam no histórico.</li>

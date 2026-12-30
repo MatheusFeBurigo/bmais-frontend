@@ -1,7 +1,6 @@
-// "Serviços" e "Hospitais e serviços" na ficha do auditor em Operações (01/12/2026).
-// Pedido do usuário: Operações diz onde e o que o auditor faz, e ao editar o médico ou o
-// enfermeiro dá para editar os serviços dele. A visão pelo hospital é Módulo 2 > Agendas
-// (aba Serviços); Auditores só mostra.
+// "Serviços" e "Hospitais e serviços" na ficha do auditor em Auditores: onde e o que ele
+// faz. Nasceu na ficha de Operações (01/12/2026) e veio para cá em 21/12/2026 (pedido do
+// usuário); a visão pelo hospital é Módulo 2 > Agenda de serviços.
 //
 // A unidade é o HOSPITAL, como quem cadastra pensa ("ele faz Senhas e Visitas no São
 // Luiz"): uma linha por hospital, com as operadoras, o período e os serviços. As
@@ -140,14 +139,16 @@ export default function PostosDoAuditor({ profissionalId, nome, hospitais, opsLi
     {/* Os serviços dele, editados de uma vez para todos os hospitais (01/12/2026, pedido do
         usuário: "ao editar um médico auditor ou um enfermeiro, eu devo poder editar os
         serviços deles também"). Serviço diferente por hospital continua no menu ⋮. */}
-    <section aria-labelledby="ops-servicos-t" style={{ marginBottom: 20 }}>
-      <div className="ops-ficha-t"><h3 id="ops-servicos-t">Serviços</h3></div>
-      <ServicosDoAuditor dados={data} grupos={grupos} gerir={gerir} onToast={onToast} />
+    <section className="card" aria-labelledby="ops-servicos-t">
+      <div className="card-header"><div className="card-title" id="ops-servicos-t">Serviços</div></div>
+      <div className="card-body">
+        <ServicosDoAuditor dados={data} grupos={grupos} gerir={gerir} onToast={onToast} />
+      </div>
     </section>
 
-    <section aria-labelledby="ops-postos-t">
-      <div className="ops-ficha-t">
-        <h3 id="ops-postos-t">Hospitais e serviços</h3>
+    <section className="card" aria-labelledby="ops-postos-t">
+      <div className="card-header">
+        <div className="card-title" id="ops-postos-t">Hospitais e serviços</div>
         {gerir && data.auditor.ativo && !adicionando && (
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setAdicionando(true)}>
             {IconPlus}
@@ -155,13 +156,14 @@ export default function PostosDoAuditor({ profissionalId, nome, hospitais, opsLi
           </button>
         )}
       </div>
+      <div className="card-body">
       {!data.disponivel && (
         <p className="ops-nota" style={{ marginBottom: 10 }}>
           Os postos com datas ainda não estão disponíveis: dá para consultar, mas mudar fica para depois.
         </p>
       )}
       {data.disponivel && !data.auditor.ativo && (
-        <p className="ops-nota" style={{ marginBottom: 10 }}>Auditor desativado: reative o cadastro para dar hospitais a ele.</p>
+        <p className="ops-nota" style={{ marginBottom: 10 }}>Auditor desativado: reative o cadastro em Operações para dar hospitais a ele.</p>
       )}
 
       {adicionando && (
@@ -213,6 +215,8 @@ export default function PostosDoAuditor({ profissionalId, nome, hospitais, opsLi
           })}
         </div>
       ))}
+
+      </div>
 
       {acao?.tipo === 'mudar' && (
         <MudarServicos g={acao.g} dados={data} nomeOp={nomeOp} onFechar={() => setAcao(null)} onFeito={feito} />
@@ -278,10 +282,9 @@ function ServicosDoAuditor({ dados, grupos, gerir, onToast }: {
   }
 
   return (
-    <div className="ops-painel" style={{ margin: 0 }}>
+    <div className="ops-grupo">
       <div className="ops-campo">
-        <span className="form-lbl" id="ops-srv-aud">Serviços que ele presta</span>
-        <ServicosEscolha rotuloId="ops-srv-aud" valor={servicos} disabled={!gerir || semHospital || ajustar.isPending}
+        <ServicosEscolha rotuloId="ops-servicos-t" valor={servicos} disabled={!gerir || semHospital || ajustar.isPending}
           onChange={(v) => { setServicos(v); setErro('') }} />
       </div>
       {semHospital ? (

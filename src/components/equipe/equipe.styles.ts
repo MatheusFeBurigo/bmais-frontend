@@ -50,11 +50,12 @@ export const localStyles = `
 .ops-serv-opc:focus-visible{outline:2px solid var(--primary-3);outline-offset:2px}
 .ops-serv-opc:disabled{opacity:.5;cursor:default}
 .ops-tags{display:flex;flex-wrap:wrap;gap:6px}
-/* Hospitais e serviços na ficha */
+/* Hospitais e serviços na ficha (Auditores) */
 .ops-postos-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 4px}
 .ops-cidade{font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);margin:14px 0 6px}
 .ops-hosp{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);margin-bottom:6px}
 .ops-hosp-t{flex:1;min-width:0}
+.ops-hosp .ops-tags{max-width:300px;justify-content:flex-end}
 .ops-hosp-nome{font-weight:600;color:var(--ink);font-size:var(--t-sm)}
 .ops-hosp-sub{font-size:var(--t-sm);color:var(--muted);margin-top:2px}
 .ops-vazio{padding:18px 8px;text-align:center;color:var(--muted);font-size:var(--t-sm)}

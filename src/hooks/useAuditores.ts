@@ -9,10 +9,11 @@ import {
 
 const LISTA_MS = 30_000
 
-export function useAuditores() {
+export function useAuditores(enabled = true) {
   return useQuery({
     queryKey: queryKeys.auditores(),
     queryFn: fetchAuditores,
+    enabled,
     staleTime: LISTA_MS,
     refetchOnWindowFocus: true,
   })

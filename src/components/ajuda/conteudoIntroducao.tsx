@@ -314,8 +314,8 @@ export function ModuloNavegacao() {
         <tr>
           <Key>Analista interno</Key>
           <td>Acompanha o Painel Operacional, as Tarefas, as Movimentações e a Linha do tempo sem
-            alterar nada nelas, e mantém os cadastros da tela Operações: auditores, contas de acesso,
-            hospitais e operadoras. Não registra relatório, não envia censo e não abre a ficha
+            alterar nada nelas, e mantém os cadastros da tela Operações (auditores, contas de acesso,
+            hospitais e operadoras) e os hospitais e serviços de cada auditor, em Auditores. Não registra relatório, não envia censo e não abre a ficha
             completa do paciente.</td>
         </tr>
         <tr>
@@ -364,7 +364,7 @@ export function ModuloNavegacao() {
       <ul>
         <li>O analista <strong>não altera pacientes nem relatórios</strong>. Vê essas telas, mas
           sem os botões de edição, e não envia censos.</li>
-        <li>O analista mantém os cadastros da tela Operações.</li>
+        <li>O analista mantém os cadastros da tela Operações e os hospitais e serviços dos auditores.</li>
       </ul>
 
       <h3>Coordenadores</h3>

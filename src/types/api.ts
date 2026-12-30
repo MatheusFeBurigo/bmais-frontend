@@ -983,15 +983,6 @@ export interface ProfissionalCriado {
   id: number
   /** Já havia profissional com este nome: veio o id dele, sem duplicar. */
   existing?: boolean
-  /** Só quando o cadastro trouxe escala: quantos hospitais entraram... */
-  escala_adicionada?: number
-  /** ...e quais não entraram (não há transação, o resto fica gravado). */
-  escala_falhas?: Array<{ hospital_nome: string; operadora_key: string; servico: string; erro: string }>
-  /** Postos criados junto do cadastro (hospitais × serviços, 01/12/2026)... */
-  postos_criados?: number
-  postos_ja_estavam?: number
-  /** ...ou por que não foram (o cadastro fica gravado mesmo assim). */
-  postos_erro?: string
   /** Conta de login criada junto do cadastro... */
   acesso?: { user_id: string; email: string; role: UserRole }
   /** ...ou por que não foi (o cadastro fica gravado mesmo assim). */
